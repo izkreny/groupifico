@@ -193,7 +193,7 @@ RSpec.describe "JoinRequests", type: :request do
     end
 
     context "when signed in" do
-      # WHY: #504 AC1, active from the moment they ask rather than waiting on an approval, and #517 AC1, landing in the group they just joined rather than back on the join page.
+      # WHY: #504 AC1, active from the moment they ask rather than pending an approval, and #517 AC1, landing in the group they just joined rather than back on the join page.
       it "adds the visitor to the link's group as an active member and takes them to the group's page" do
         user = create(:user)
         sign_in_as user
