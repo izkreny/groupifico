@@ -102,14 +102,16 @@ class Event < ApplicationRecord
 
   scope :preloaded, -> { includes(:address, :group, :registrations, creator: :profile, manager: :profile) }
 
-  # The tallies the event card draws, in one query, with a zero for a status nobody holds so the
-  # card draws the same tags whatever the answers are.
+  # The tallies the event card draws, with a zero for a status nobody holds so the card draws the
+  # same tags whatever the answers are.
   #
   # Ordered here rather than in the card, answers first, then the requested still unanswered, then the
   # places with no response requested, so the set of counted statuses has one home: a view spelling
   # the same five out again would keep drawing five after a sixth status arrived.
+  #
+  # WHY: tallied from the `registrations` association rather than grouped in SQL, because every screen that draws the counts has already loaded it, so a list that preloads it draws every row's counts without a query per row.
   def answer_counts
-    tallies = registrations.group(:status).count
+    tallies = registrations.map(&:status).tally
     counted = (Registration::ANSWERS | Registration.statuses.keys).excluding("reserved") + [ "reserved" ]
 
     counted.index_with { tallies.fetch(it, 0) }

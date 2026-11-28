@@ -189,6 +189,22 @@ RSpec.describe "The group home", type: :system do
     expect(gaps).to all(be_within(0.5).of(12))
   end
 
+  # WHY: GHI-527 AC7. Two-digit counts are what stop the five tags fitting beside Who's coming? on a 320px phone.
+  it "moves the card's Who’s coming tags under the words together on a narrow phone" do
+    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
+    event = next_event_for(member)
+    %i[ yes no ].each { |status| create_list(:member, 10, :active, group: member.group).each { create(:registration, event:, member: it, status:) } }
+    sign_in_as member.user
+    resize_to [ 320, 640 ]
+
+    visit group_path(member.group)
+
+    tops = find("[id^=next_up] a span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
+      (label => [ label, ...label.parentElement.querySelectorAll("svg[role=img]") ].map(el => Math.round(el.getBoundingClientRect().top)))(this)
+    JS
+    expect([ tops.drop(1).uniq.size, tops[0] < tops[1] ]).to eq [ 1, true ]
+  end
+
   # daisyUI grows every paragraph in a card body, so the question would stretch and push the buttons to the card's far edge.
   it "sets the card's answer buttons 16px after the question, as on the event screen" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))

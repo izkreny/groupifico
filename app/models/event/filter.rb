@@ -42,6 +42,9 @@ class Event::Filter
 
   def managed? = @managed
 
+  # WHY: only To do, and only for a member who may edit the group's events, carries each event's Who's coming line under its row, since they are the ones who confirm or conclude what it lists and the line is what they judge that by.
+  def whos_coming? = scope == "to_do" && may_edit?
+
   # WHY: the Miscellaneous group is offered only to a member it can narrow anything for, which is someone managing one of the group's events.
   def managed_offered?
     @managed_offered = member.managed_events.exists? unless defined?(@managed_offered)

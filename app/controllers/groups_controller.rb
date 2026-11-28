@@ -19,7 +19,7 @@ class GroupsController < ApplicationController
 
     # `Current.member` answers nil here: `GroupScoped` assigns `Current.group` from `params[:group_id]`, and this controller is not nested under a group. The membership cannot be nil by the time this runs - `GroupPolicy`'s membership pre-check raises 404 for a non-member above - and the cards tolerate nil anyway, through `Event#registration_for`'s `member&.id`.
     @membership = @group.members.find_by(user: Current.user)
-    # The group decides which rehearsal and which gig are next, not the screen. No preload: each card's "said yes" line queries with the names included itself, and its counts are one grouped query, so the only association a screen leaves it to load is `registrations`.
+    # The group decides which rehearsal and which gig are next, not the screen. No preload: each card's "said yes" line queries with the names included itself, so the only association a screen leaves it to load is `registrations`, which its counts are then tallied from.
     @next_rehearsal = @group.featured_event(:rehearsal)
     @next_gig       = @group.featured_event(:gig)
     # WHY: counted through the events list's own filter and scope, so the number on the gig slot's link is exactly what that link opens, unconfirmed gigs included; the empty gig slot reads it too, to lead to unconfirmed gigs when no confirmed one is ahead.

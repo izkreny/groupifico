@@ -217,6 +217,23 @@ RSpec.describe Event::Filter do
     end
   end
 
+  describe "#whos_coming?" do
+    # WHY: GHI-527 AC1. A member who may edit the group's events judges what waits on them on To do by who is coming.
+    it "holds on To do for a member who may edit the group's events" do
+      expect(described_class.new(member, may_edit: true, scope: "to_do").whos_coming?).to be true
+    end
+
+    # WHY: GHI-527 AC3. Nobody else's To do carries the line, a manager who may edit only their own events included.
+    it "does not hold on To do for a member who may not edit the group's events" do
+      expect(described_class.new(member, may_edit: false, may_edit_managed: true, may_answer: true, scope: "to_do").whos_coming?).to be false
+    end
+
+    # WHY: GHI-527 AC4. The line belongs to To do alone, whoever opens the other lists.
+    it "does not hold on Upcoming, Past or Canceled, even for a member who may edit the group's events" do
+      expect([ described_class.new(member, may_edit: true).whos_coming?, described_class.new(member, may_edit: true, scope: "past").whos_coming?, described_class.new(member, may_edit: true, scope: "canceled").whos_coming? ]).to eq [ false, false, false ]
+    end
+  end
+
   describe "#narrowed?" do
     # WHY: #460 AC7. The funnel says whether anything hides events from the list picked, and the list itself never does.
     it "is false for a list alone and true once a filter is on" do
