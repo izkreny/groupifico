@@ -128,45 +128,48 @@
         <% end %>
       </ul>
 
-      <table class="table hidden sm:table">
-        <thead>
-          <tr>
-            <% [ "Status", "From", "To", "Last written by" ].each do |heading| %>
-              <th scope="col" class="px-0 text-xs font-semibold uppercase tracking-wider"><%= heading %></th>
-            <% end %>
-            <th scope="col" class="px-0"><span class="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-
-        <%# WHY: the last row keeps its divider, written as daisyUI mixes it, as the event roster's table does. %>
-        <tbody class="[&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]">
-          <% rows.each do |change, ends_on| %>
-            <tr id="<%= dom_id change %>">
-              <td class="px-0 py-2"><span class="badge badge-sm badge-ghost"><%= change.status %></span></td>
-              <td class="px-0 py-2"><%= change.starts_on.strftime(MembersHelper::JOINED_FORMAT) %></td>
-              <td class="px-0 py-2">
-                <% if ends_on %>
-                  <%= ends_on.strftime(MembersHelper::JOINED_FORMAT) %>
-                <% else %>
-                  <span aria-hidden="true">—</span><span class="sr-only">no end yet</span>
-                <% end %>
-              </td>
-              <td class="px-0 py-2 text-muted">
-                <% if change.updater %>
-                  <%= link_to change.updater.short_name, group_member_path(@group, change.updater), class: "link link-hover" %>
-                <% end %>
-              </td>
-              <td class="px-0 py-2 text-end">
-                <% if allowed_to?(:edit?, change) %>
-                  <%= link_to edit_group_member_status_change_path(@group, @member, change), class: "btn btn-ghost btn-circle btn-sm text-primary", aria: { label: "Edit #{change.status} from #{change.starts_on.strftime(MembersHelper::JOINED_FORMAT)}" } do %>
-                    <%= icon :edit, class: "size-icon-control" %>
-                  <% end %>
-                <% end %>
-              </td>
+      <%# WHY: daisyUI's `table` is also Tailwind's `display: table` utility, which outranks `hidden`, so the breakpoint sits on a wrapper. %>
+      <div class="hidden sm:block">
+        <table class="table">
+          <thead>
+            <tr>
+              <% [ "Status", "From", "To", "Last written by" ].each do |heading| %>
+                <th scope="col" class="px-0 text-xs font-semibold uppercase tracking-wider text-muted"><%= heading %></th>
+              <% end %>
+              <th scope="col" class="px-0"><span class="sr-only">Actions</span></th>
             </tr>
-          <% end %>
-        </tbody>
-      </table>
+          </thead>
+
+          <%# WHY: the last row keeps its divider, written as daisyUI mixes it, as the event roster's table does. %>
+          <tbody class="[&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]">
+            <% rows.each do |change, ends_on| %>
+              <tr id="<%= dom_id change %>">
+                <td class="px-0 py-2"><span class="badge badge-sm badge-ghost"><%= change.status %></span></td>
+                <td class="px-0 py-2"><%= change.starts_on.strftime(MembersHelper::JOINED_FORMAT) %></td>
+                <td class="px-0 py-2">
+                  <% if ends_on %>
+                    <%= ends_on.strftime(MembersHelper::JOINED_FORMAT) %>
+                  <% else %>
+                    <span aria-hidden="true">—</span><span class="sr-only">no end yet</span>
+                  <% end %>
+                </td>
+                <td class="px-0 py-2 text-muted">
+                  <% if change.updater %>
+                    <%= link_to change.updater.short_name, group_member_path(@group, change.updater), class: "link link-hover" %>
+                  <% end %>
+                </td>
+                <td class="px-0 py-2 text-end">
+                  <% if allowed_to?(:edit?, change) %>
+                    <%= link_to edit_group_member_status_change_path(@group, @member, change), class: "btn btn-ghost btn-circle btn-sm text-primary", aria: { label: "Edit #{change.status} from #{change.starts_on.strftime(MembersHelper::JOINED_FORMAT)}" } do %>
+                      <%= icon :edit, class: "size-icon-control" %>
+                    <% end %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
     </section>
   <% end %>
 

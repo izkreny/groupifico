@@ -35,6 +35,48 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-477 AC1; which drawing of the history shows is the `sm` breakpoint's, so only a browser sees it.
+  it "draws the status history as a timeline on a phone, its current change's dot painted and the table hidden" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(page).to have_css "#status_history .timeline"
+    expect(page).to have_css "#status_history table", visible: :hidden
+    expect(page).to paint "#status_history .timeline-middle .bg-primary"
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-477 AC1.
+  it "draws the status history as a table on a desktop, with the timeline hidden" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    resize_to [ 1280, 800 ]
+
+    visit group_member_path(target.group, target)
+
+    expect(page).to have_css "#status_history table"
+    expect(page).to have_css "#status_history .timeline", visible: :hidden
+    expect(page).to be_accessible
+  end
+
+  it "opens a change's edit page from its pencil" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+    click_link "Edit active from #{Date.current.strftime("%-d %b %Y")}"
+
+    expect(page).to have_current_path edit_group_member_status_change_path(target.group, target, target.status_changes.sole)
+    expect(page).to have_field "Start date", with: Date.current.iso8601
+  end
+
   # WHY: #368; the screen wraps a long name and mobile, and keeps the pencil and the Email and Call buttons inside it, a long email included.
   it "wraps a long one-word name and mobile inside the screen on a phone" do
     owner = create(:member, :active, :owner)
