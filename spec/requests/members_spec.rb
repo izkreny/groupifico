@@ -584,6 +584,18 @@ RSpec.describe "Members", type: :request do
   end
 
   describe "GET /groups/:group_id/members/:id" do
+    # A member active from 2 Jan, paused from 1 Jun and active again from 14 Sep 2026, each change written by `updater`, with today 28 Nov 2026.
+    def three_periods(updater)
+      travel_to Time.zone.local(2026, 1, 2, 12)
+      member = create(:member, :active, group: updater.group)
+      travel_to Time.zone.local(2026, 11, 28, 12)
+      member.change_status(:paused, starts_on: Date.new(2026, 6, 1), updater:)
+      member.change_status(:active, starts_on: Date.new(2026, 9, 14), updater:)
+      member
+    end
+
+    def history_rows(html) = html.css("#status_history table tbody tr").map { |row| row.css("td").first(4).map { it.text.squish } }
+
     context "when not signed in" do
       it "redirects to the sign-in page" do
         member = create(:member)
@@ -613,6 +625,30 @@ RSpec.describe "Members", type: :request do
         get group_member_path(member.group, member)
 
         expect(response).to have_http_status :ok
+      end
+
+      # WHY: GHI-477 AC2.
+      it "draws no status history for a member holding no role" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response.body).to include target.full_name
+        expect(Nokogiri::HTML(response.body).at_css("#status_history")).to be_nil
+      end
+
+      # WHY: GHI-477 AC2.
+      it "draws no status history for an events administrator" do
+        reader = create(:member, :active, :events_administrator)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response.body).to include target.full_name
+        expect(Nokogiri::HTML(response.body).at_css("#status_history")).to be_nil
       end
 
       it "shows the member's email, mobile, joined date, roles and status" do
@@ -721,6 +757,61 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}']")).to be_empty
       end
 
+      # WHY: GHI-477 AC1.
+      it "lists the member's changes newest first, each with its status, start, end and who last wrote it" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq [
+          [ "active", "14 Sep 2026", "—no end yet", actor.short_name ],
+          [ "paused", "1 Jun 2026", "13 Sep 2026", actor.short_name ],
+          [ "active", "2 Jan 2026", "31 May 2026", target.short_name ]
+        ]
+      end
+
+      # WHY: GHI-477 AC1.
+      it "draws each period on the phone's timeline with its shared month and year written once" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        periods = Nokogiri::HTML(response.body).css("#status_history .timeline-end .text-xs:first-of-type").map(&:text)
+        expect(periods).to eq [ "Since 14 Sep 2026", "1 Jun – 13 Sep 2026", "2 Jan – 31 May 2026" ]
+      end
+
+      # WHY: GHI-477 AC1.
+      it "links whoever last wrote a change to their own page, and names nobody for a change whose writer was deleted" do
+        actor  = create(:member, :active, :members_administrator)
+        writer = create(:member, :active, :members_administrator, group: actor.group)
+        target = three_periods(writer)
+        writer.destroy!
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(history_rows(html).map(&:last)).to eq [ "", "", target.short_name ]
+        expect(html.css("#status_history table a.link").map { it["href"] }).to eq [ group_member_path(actor.group, target) ]
+      end
+
+      # WHY: GHI-477 AC1.
+      it "offers the add button and a pencil per change" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("#status_history a[aria-label='Add status change']")["href"]).to eq new_group_member_status_change_path(actor.group, target)
+        expect(html.css("#status_history table a[aria-label^='Edit']").map { it["aria-label"] }).to eq [ "Edit active from 14 Sep 2026", "Edit paused from 1 Jun 2026", "Edit active from 2 Jan 2026" ]
+      end
+
       it "leaves the mark off the page of a member who has never signed in" do
         actor = create(:member, :active, :members_administrator)
         added = create(:member, group: actor.group, user: create(:user, first_signed_in_at: nil))
@@ -733,6 +824,17 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as an owner" do
+      # WHY: GHI-477 AC2.
+      it "draws the member's status history" do
+        actor  = create(:member, :active, :owner)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(history_rows(Nokogiri::HTML(response.body)).size).to eq 1
+      end
+
       it "offers the edit link" do
         actor  = create(:member, :active, :owner)
         target = create(:member, group: actor.group)
@@ -745,6 +847,17 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as an administrator" do
+      # WHY: GHI-477 AC2.
+      it "draws the member's status history" do
+        actor  = create(:member, :active, :administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(history_rows(Nokogiri::HTML(response.body)).size).to eq 1
+      end
+
       it "offers the edit link" do
         actor  = create(:member, :active, :administrator)
         target = create(:member, group: actor.group)
@@ -753,6 +866,21 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         expect(response.body).to include edit_group_member_path(target.group, target)
+      end
+    end
+
+    context "when signed in as a paused members administrator" do
+      # WHY: GHI-477 AC2.
+      it "draws the history, which is a read, with no add button and no pencil" do
+        actor  = create(:member, :paused, :members_administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(history_rows(html).size).to eq 1
+        expect(html.css("#status_history a.btn")).to be_empty
       end
     end
 

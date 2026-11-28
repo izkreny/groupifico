@@ -30,6 +30,23 @@ module MembersHelper
     member.created_at.strftime(JOINED_FORMAT)
   end
 
+  # Each change, newest first, beside the day its period ends: the day before the next newer change starts, and none for the current one, per ADR 0008.
+  def status_history_rows(changes)
+    changes.each_with_index.map { |change, index| [ change, (changes[index - 1].starts_on.prev_day unless index.zero?) ] }
+  end
+
+  # A period as the history row reads it, the shared month and year written once: "Since 14 Sep 2026", "1 Jun – 13 Sep 2026", "8 – 11 Jan 2025".
+  def status_period(starts_on, ends_on)
+    if ends_on.nil?
+      "Since #{starts_on.strftime(JOINED_FORMAT)}"
+    elsif starts_on == ends_on
+      starts_on.strftime(JOINED_FORMAT)
+    else
+      start_format = if starts_on.year != ends_on.year then JOINED_FORMAT elsif starts_on.month != ends_on.month then "%-d %b" else "%-d" end
+      "#{starts_on.strftime(start_format)} – #{ends_on.strftime(JOINED_FORMAT)}"
+    end
+  end
+
   # WHY: the invitation's own change is the one that offers invited, so its form shows the status it holds; no other change may become one.
   def status_change_choices(change)
     choices = member_status_choices
