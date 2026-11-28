@@ -30,6 +30,45 @@ module MembersHelper
     member.created_at.strftime(JOINED_FORMAT)
   end
 
+  # WHY: the invitation's own change is the one that offers invited, so its form shows the status it holds; no other change may become one.
+  def status_change_choices(change)
+    choices = member_status_choices
+    change.invited? ? [ [ "Invited", "invited" ], *choices ] : choices
+  end
+
+  # The start date's rule, stated before anything is refused: the bounds an edited change keeps, or where an added one lands.
+  def status_change_starts_on_hint(change)
+    name = change.member.full_name
+
+    if change.new_record?
+      latest = change.member.status_changes.maximum(:starts_on)
+      "Today or earlier. From #{latest.strftime(JOINED_FORMAT)} on it becomes #{name}'s current status; earlier, it takes its place between the changes around it."
+    else
+      range = change.starts_on_range
+      bounds = range.begin ? "Between #{range.begin.strftime(JOINED_FORMAT)} and #{range.end.strftime(JOINED_FORMAT)}, so it stays between the changes around it." : "#{range.end.strftime(JOINED_FORMAT)} or earlier."
+      change.latest? ? "#{bounds} This is #{name}'s current status." : bounds
+    end
+  end
+
+  # What removing a change does to the periods around it, which the confirm sheet names before anything goes.
+  def status_change_removal_body(change)
+    name = change.member.full_name
+    before, after = change.predecessor, change.successor
+
+    consequence = if after.nil?
+      places = " Their places on events that have not ended are taken off." if change.active?
+      "#{name} goes back to #{before.status}, as from #{before.starts_on.strftime(JOINED_FORMAT)}.#{places}"
+    elsif before&.status == after.status
+      "The #{change.status} period goes, and the #{after.status} periods either side of it join into one, #{after.status} since #{before.starts_on.strftime(JOINED_FORMAT)}."
+    elsif before
+      "The #{change.status} period goes, and the #{before.status} one before it runs on until #{after.starts_on.prev_day.strftime(JOINED_FORMAT)}."
+    else
+      "The #{change.status} period goes, and #{name}'s history starts with the #{after.status} one on #{after.starts_on.strftime(JOINED_FORMAT)}."
+    end
+
+    "#{consequence} This can't be undone."
+  end
+
   private
     def role_hint(name)
       case name

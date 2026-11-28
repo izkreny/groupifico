@@ -1,0 +1,18 @@
+<%# locals: (group:, member:, status_change:, submit:, cancel:, fits_at:, leading: nil) %>
+<% url = status_change.persisted? ? group_member_status_change_path(group, member, status_change) : group_member_status_changes_path(group, member) %>
+<% range = status_change.persisted? ? status_change.starts_on_range : (..Date.current) %>
+<%= form_with(model: status_change, url:, class: "contents") do |form| %>
+  <%= form.with_error_summary do %>
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend">Status change</legend>
+
+      <%= form.segmented_field :status, choices: status_change_choices(status_change) %>
+      <%= form.field :starts_on, as: :date_field, required: true, min: range.begin, max: range.end, hint: status_change_starts_on_hint(status_change) %>
+    </fieldset>
+  <% end %>
+
+  <%= render layout: "shared/form_actions", locals: { fits_at:, leading: } do %>
+    <%= link_to cancel, class: "btn btn-ghost" do %><%= icon :cancel, class: "size-icon-control" %>Cancel<% end %>
+    <%= form.button class: "btn btn-primary" do %><%= icon :save, class: "size-icon-control" %><%= submit %><% end %>
+  <% end %>
+<% end %>

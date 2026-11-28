@@ -48,3 +48,5 @@ en:
         country_code: "Country"
       member:
         status_starts_on: "Starts on"
+      member/status_change:
+        starts_on: "Start date"

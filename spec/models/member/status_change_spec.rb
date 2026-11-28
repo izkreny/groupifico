@@ -125,7 +125,7 @@ RSpec.describe Member::StatusChange, type: :model do
       change = change_on(member, Date.new(2026, 1, 2))
 
       expect([ change.removable?, change.remove(updater: owner) ]).to eq [ false, false ]
-      expect(change.errors[:base]).to eq [ "is the member's only change, so it cannot be removed" ]
+      expect(change.errors[:base]).to eq [ "This is the member's only change, so it cannot be removed." ]
       expect(history(member)).to eq [ [ Date.new(2026, 1, 2), "active" ] ]
     end
 

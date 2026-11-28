@@ -67,7 +67,6 @@ class Member::StatusChange < ApplicationRecord
     end
   end
 
-  # WHY: either attribute may be left out, because the invitation's change is drawn with no status picked, the form's choices leaving out invited.
   def revise(status: self.status, starts_on: self.starts_on, updater: Current.member)
     assign_attributes(status:, starts_on:, updater:)
     return false unless valid?(:history)
@@ -85,7 +84,7 @@ class Member::StatusChange < ApplicationRecord
 
   def remove(updater: Current.member)
     if !removable?
-      errors.add(:base, only? ? "is the member's only change, so it cannot be removed" : "cannot be removed, since the member would be invited again")
+      errors.add(:base, only? ? "This is the member's only change, so it cannot be removed." : "This change cannot be removed, since the member would be invited again.")
       false
     elsif latest?
       remove_the_current_status(updater:)
@@ -112,17 +111,17 @@ class Member::StatusChange < ApplicationRecord
     (predecessor&.starts_on&.next_day)..[ successor&.starts_on&.prev_day, Date.current ].compact.min
   end
 
+  def predecessor
+    siblings.where(starts_on: ...starts_on_in_database).order(:starts_on).last
+  end
+
+  def successor
+    siblings.where(starts_on: starts_on_in_database.next_day..).order(:starts_on).first
+  end
+
   private
     def siblings
       member.status_changes.where.not(id:)
-    end
-
-    def predecessor
-      siblings.where(starts_on: ...starts_on_in_database).order(:starts_on).last
-    end
-
-    def successor
-      siblings.where(starts_on: starts_on_in_database.next_day..).order(:starts_on).first
     end
 
     def only?

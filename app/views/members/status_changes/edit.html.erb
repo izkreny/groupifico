@@ -1,0 +1,24 @@
+<% content_for :title, "Edit status change" %>
+
+<%= render "shared/page_header", title: "Edit status change", back: group_member_path(@group, @member) %>
+
+<%# The removal leads the form's button row, as on every edit screen, with its sheet detached below the form. Drawn only for a change that may go, since removing the member's only change, or the one that would put them back into invited, is refused whoever asks. %>
+<% removable = allowed_to?(:destroy?, @status_change) && @status_change.removable? %>
+<% id = dom_id(@status_change, :confirm_delete) %>
+<%= render layout: "shared/confirm_scope", locals: { enabled: removable, classes: "flex flex-col gap-4 w-full" } do %>
+  <h2 class="text-record wrap-anywhere"><%= @member.full_name %></h2>
+
+  <%= render "members/status_changes/form", group: @group, member: @member, status_change: @status_change, submit: "Save change", fits_at: (removable ? 29 : 19), cancel: group_member_path(@group, @member),
+        leading: (render("shared/confirm_trigger", id:, confirm: "Remove") if removable) %>
+
+  <% if removable %>
+    <%= render "shared/confirm_sheet",
+          id:,
+          url: group_member_status_change_path(@group, @member, @status_change),
+          confirm: "Remove",
+          title: "Remove this status change?",
+          body: status_change_removal_body(@status_change),
+          dismiss: "Keep change",
+          detached: true %>
+  <% end %>
+<% end %>
