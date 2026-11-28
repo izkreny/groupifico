@@ -2,23 +2,15 @@
 <%# `namespace` is the styleguide's, which draws this form once per theme; every screen leaves it out and keeps its ids. %>
 <%= form_with(model: [group, member], namespace:, class: "contents") do |form| %>
   <%= form.with_error_summary do %>
-    <fieldset class="fieldset">
-      <legend class="fieldset-legend">Member details</legend>
+    <%# The address on a new record only: the controller's update never takes an address, so a membership is never handed to somebody else, and its create takes nothing else, because an invitee starts invited with no role and joins by their own Join. A status changes on the member's history, never here. %>
+    <% if member.new_record? %>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Member details</legend>
 
-      <%# The address on a new record only, and the status on an existing one only: the controller's update never takes an address, so a membership is never handed to somebody else, and its create takes nothing else, because an invitee starts invited with no role and joins by their own Join. %>
-      <% if member.new_record? %>
         <%= form.field :email, as: :email_field, required: true, autocomplete: "off",
               hint: "They are emailed an invitation to join, and an account is made for a new address." %>
-      <% else %>
-        <%# The start date shows once a status other than the saved one is picked: `:default` matches the radio the page was served with checked. A form sent back over a refused change shows it from the start, since the picked status is then the served one. %>
-        <div class="group/status contents" data-controller="disable-hidden" data-action="change->disable-hidden#update">
-          <%= form.segmented_field :status, choices: member_status_choices %>
-          <div class="<%= class_names("contents" => member.status_changed?, "hidden group-has-[:checked:not(:default)]/status:contents" => !member.status_changed?) %>">
-            <%= form.field :status_starts_on, as: :date_field, required: true, max: Date.current, hint: "The day the new status takes effect, today or earlier.", data: { disable_hidden_target: "field" } %>
-          </div>
-        </div>
-      <% end %>
-    </fieldset>
+      </fieldset>
+    <% end %>
 
     <%# The hint sits outside the label and reaches the box through `aria-describedby`, so each
         box's accessible name stays the role's own. A greyed row is presentation alone: its box
