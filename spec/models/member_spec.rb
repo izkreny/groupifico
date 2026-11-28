@@ -45,7 +45,19 @@ RSpec.describe Member, type: :model do
   end
 
   describe "(enums)" do
-    it { is_expected.to define_enum_for(:status).with_values(pending: 3, active: 0, paused: 1, inactive: 2).with_default(:active).validating }
+    # WHY: GHI-534 AC1.
+    it { is_expected.to define_enum_for(:status).with_values(invited: 3, active: 0, paused: 1, inactive: 2).with_default(:active).validating }
+  end
+
+  describe "a member invited before the status took its name" do
+    # WHY: GHI-534 AC2. The column stores the integer, so the rows written before the rename read the new name with no migration.
+    it "reads as invited from the integer already stored, every status change of theirs included" do
+      member = create(:member, :invited)
+      described_class.where(id: member.id).update_all(status: 3)
+      Member::StatusChange.where(member:).update_all(status: 3)
+
+      expect([ member.reload.status, member.status_changes.map(&:status) ]).to eq [ "invited", [ "invited" ] ]
+    end
   end
 
   describe "#can_manage?" do
@@ -289,9 +301,9 @@ RSpec.describe Member, type: :model do
     end
   end
 
-  describe "the pending status" do
+  describe "the invited status" do
     it "is where a membership may start" do
-      member = build(:member, :pending)
+      member = build(:member, :invited)
 
       expect(member.save).to be true
     end
@@ -299,8 +311,8 @@ RSpec.describe Member, type: :model do
     it "refuses an update that moves a member into it" do
       member = create(:member, :active)
 
-      expect(member.update(status: :pending)).to be false
-      expect(member.errors[:status]).to eq [ "cannot be changed to pending" ]
+      expect(member.update(status: :invited)).to be false
+      expect(member.errors[:status]).to eq [ "cannot be changed to invited" ]
     end
   end
 

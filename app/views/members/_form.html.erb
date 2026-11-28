@@ -5,7 +5,7 @@
     <fieldset class="fieldset">
       <legend class="fieldset-legend">Member details</legend>
 
-      <%# The address on a new record only, and the status on an existing one only: the controller's update never takes an address, so a membership is never handed to somebody else, and its create takes nothing else, because an invitee starts pending with no role and joins by their own Join. %>
+      <%# The address on a new record only, and the status on an existing one only: the controller's update never takes an address, so a membership is never handed to somebody else, and its create takes nothing else, because an invitee starts invited with no role and joins by their own Join. %>
       <% if member.new_record? %>
         <%= form.field :email, as: :email_field, required: true, autocomplete: "off",
               hint: "They are emailed an invitation to join, and an account is made for a new address." %>

@@ -1,6 +1,6 @@
 <%# locals: (member:, name:) %>
 <%#
-  A pending row's tinted paper plane and the dialog it opens, built as `events/request_again` is: the plane is an ordinary form posting the invitation again, the dialog controller opens the dialog in its place, and Send again submits that same form. With JavaScript off the plane sends on the first press.
+  An invited row's tinted paper plane and the dialog it opens, built as `events/request_again` is: the plane is an ordinary form posting the invitation again, the dialog controller opens the dialog in its place, and Send again submits that same form. With JavaScript off the plane sends on the first press.
 %>
 <% id = dom_id(member, :resend_invitation) %>
 <%= render layout: "shared/confirm_scope" do %>
@@ -12,7 +12,7 @@
     <%= icon :send_invite, class: "size-icon-control" %>
   <% end %>
 
-  <%# WHY: `text-base-content` on the box, because a pending row is dimmed and the dialog, though drawn above the page, still inherits the row's colour. %>
+  <%# WHY: `text-base-content` on the box, because an invited row is dimmed and the dialog, though drawn above the page, still inherits the row's colour. %>
   <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
           aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
           data-dialog-target="sheet">

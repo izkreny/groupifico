@@ -111,17 +111,17 @@ RSpec.describe "The styleguide", type: :request do
 
         get "/styleguide"
 
-        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and pending" }
+        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and invited" }
         expect(section.text).to include "not signed in yet"
       end
 
-      it "draws the plane that resends an invitation on the pending member's row for the owner" do
+      it "draws the plane that resends an invitation on the invited member's row for the owner" do
         plant_styleguide_group(manager: "Ana Horvat")
         sign_in_as(planted_member("Ana Horvat").user)
 
         get "/styleguide"
 
-        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and pending" }
+        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and invited" }
         expect(section.css("button[aria-label]").map { it["aria-label"] }).to include "Resend invitation to Petra Novak"
       end
 
@@ -131,7 +131,7 @@ RSpec.describe "The styleguide", type: :request do
 
         get "/styleguide"
 
-        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and pending" }
+        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and invited" }
         expect(section.text).not_to include "not signed in yet"
       end
 
@@ -425,7 +425,7 @@ RSpec.describe "The styleguide", type: :request do
 
         get "/styleguide"
 
-        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and pending" }
+        section = Nokogiri::HTML(response.body).css("section").find { it.at_css("h2")&.text == "Member rows, owner, paused and invited" }
         expect(section.at_css("[data-theme=organic] li a").text.squish).to eq "Ana Horvat"
       end
 
@@ -483,7 +483,7 @@ RSpec.describe "The styleguide", type: :request do
       end
       # The summary is reached only through the builder, which draws it after the fields it reads,
       # and the confirm sheet through the event's delete partial, which is where its strings live; its scope wraps what it is rendered around, and its trigger is passed into a form's row.
-      # The address fields, the event's list fields with each name in them, a form's button row, the role tags, a requested row's Send again dialog, and a pending row's are each drawn by the one partial that renders them.
+      # The address fields, the event's list fields with each name in them, a form's button row, the role tags, a requested row's Send again dialog, and an invited row's are each drawn by the one partial that renders them.
       # The members list's Add member dialog only frames the content the styleguide draws, and the join link's two confirm sheets are drawn inside that content.
       # A filtered list's bar and closing line wrap what they are rendered around, its tabs, chips and sheet are drawn through the bar, and a list's picks, their groups and each pick are drawn through the shared filter form.
       # The switcher, the Me menu and its detached sign-out form are drawn through the header, the tabs through the layout's own wrappers, and an alert's frame and the roster toggle each wrap what they are rendered around.

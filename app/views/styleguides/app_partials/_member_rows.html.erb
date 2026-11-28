@@ -1,6 +1,6 @@
-<%# locals: (owner:, paused:, pending:, manages:, oversees:) %>
+<%# locals: (owner:, paused:, invited:, manages:, oversees:) %>
 <%= render layout: "shared/filter_list" do %>
   <%= render "members/member", member: owner, manages:, oversees: %>
   <%= render "members/member", member: paused, manages:, oversees: %>
-  <%= render "members/member", member: pending, manages:, oversees: %>
+  <%= render "members/member", member: invited, manages:, oversees: %>
 <% end %>

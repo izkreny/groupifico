@@ -31,9 +31,9 @@ RSpec.describe RegistrationsHelper, type: :helper do
       expect(helper.members_available(event.group, event)).to contain_exactly(event.creator)
     end
 
-    it "omits a pending member, who has not been let into the group yet" do
+    it "omits an invited member, who has not been let into the group yet" do
       event = create(:event)
-      create(:member, :pending, group: event.group)
+      create(:member, :invited, group: event.group)
 
       expect(helper.members_available(event.group, event)).to contain_exactly(event.creator)
     end

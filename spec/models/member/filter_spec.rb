@@ -30,11 +30,11 @@ RSpec.describe Member::Filter do
     context "with values the reader is not offered" do
       # WHY: #484 AC8. Invited and Inactive are the overseers' tabs, so anyone else asking for them gets the Active list.
       it "drops the Invited and Inactive tabs for a reader who does not oversee the list" do
-        expect([ described_class.new(reader, status: "pending").status, described_class.new(reader, status: "inactive").status ]).to eq [ nil, nil ]
+        expect([ described_class.new(reader, status: "invited").status, described_class.new(reader, status: "inactive").status ]).to eq [ nil, nil ]
       end
 
       it "keeps the Invited and Inactive tabs for a reader who oversees the list" do
-        expect([ described_class.new(reader, oversees: true, status: "pending").status, described_class.new(reader, oversees: true, status: "inactive").status ]).to eq [ "pending", "inactive" ]
+        expect([ described_class.new(reader, oversees: true, status: "invited").status, described_class.new(reader, oversees: true, status: "inactive").status ]).to eq [ "invited", "inactive" ]
       end
 
       it "drops a tab and a role the list does not offer" do

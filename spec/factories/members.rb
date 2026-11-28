@@ -54,8 +54,8 @@ FactoryBot.define do
       status { :inactive }
     end
 
-    trait :pending do
-      status { :pending }
+    trait :invited do
+      status { :invited }
     end
 
     # WHY: a drawn status is for the seeds, never a spec, where chance would decide the outcome.

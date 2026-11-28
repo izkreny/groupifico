@@ -7,7 +7,8 @@ RSpec.describe Member::StatusChange, type: :model do
   end
 
   describe "(enums)" do
-    it { is_expected.to define_enum_for(:status).with_values(pending: 3, active: 0, paused: 1, inactive: 2).validating }
+    # WHY: GHI-534 AC1.
+    it { is_expected.to define_enum_for(:status).with_values(invited: 3, active: 0, paused: 1, inactive: 2).validating }
   end
 
   describe "a removed updater" do

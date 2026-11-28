@@ -22,7 +22,7 @@ RSpec.describe "Authentication", type: :system do
   # `sign_in_through_the_browser` already does.
   it "signs an invitee in from the invitation, landing on the profile form" do
     inviter = create(:member, :active, :members_administrator, group: create(:group, name: "Riverside Choir"))
-    member  = Member.create!(group: inviter.group, email: "added@example.com", status: :pending, status_updater: inviter)
+    member  = Member.create!(group: inviter.group, email: "added@example.com", status: :invited, status_updater: inviter)
     link   = sign_in_form_link_in(MemberMailer.invitation(member))
 
     visit link.request_uri

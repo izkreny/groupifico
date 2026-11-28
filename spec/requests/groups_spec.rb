@@ -53,9 +53,9 @@ RSpec.describe "Groups", type: :request do
         expect(response).to redirect_to group_path(member.group)
       end
 
-      it "lands an active member who is pending elsewhere on the active group, per AC4" do
+      it "lands an active member who is invited elsewhere on the active group, per AC4" do
         member = create(:member, :active)
-        create(:member, :pending, user: member.user)
+        create(:member, :invited, user: member.user)
         sign_in_as(member.user)
 
         get root_path
@@ -95,8 +95,8 @@ RSpec.describe "Groups", type: :request do
         expect(response).to have_http_status :ok
       end
 
-      it "shows the groups list to a user whose only membership is pending, per AC3" do
-        member = create(:member, :pending)
+      it "shows the groups list to a user whose only membership is invited, per AC3" do
+        member = create(:member, :invited)
         sign_in_as(member.user)
 
         get root_path
@@ -362,9 +362,9 @@ RSpec.describe "Groups", type: :request do
       end
     end
 
-    context "when signed in as a pending member" do
+    context "when signed in as an invited member" do
       it "returns 404, exactly like a non-member" do
-        member = create(:member, :pending)
+        member = create(:member, :invited)
         sign_in_as(member.user)
 
         get group_path(member.group)
@@ -373,7 +373,7 @@ RSpec.describe "Groups", type: :request do
       end
 
       it "returns 404 on the group's member list and events too" do
-        member = create(:member, :pending)
+        member = create(:member, :invited)
         sign_in_as(member.user)
 
         get group_members_path(member.group)
@@ -1579,9 +1579,9 @@ RSpec.describe "Groups", type: :request do
     end
   end
 
-  describe "a pending member's group list" do
+  describe "an invited member's group list" do
     it "does not include the group they asked to join" do
-      actor = create(:member, :pending, group: create(:group, name: "Not Yet"))
+      actor = create(:member, :invited, group: create(:group, name: "Not Yet"))
       sign_in_as(actor.user)
 
       get groups_path
