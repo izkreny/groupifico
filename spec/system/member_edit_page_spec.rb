@@ -93,6 +93,19 @@ RSpec.describe "The member edit page", type: :system do
     end
   end
 
+  # WHY: GHI-477; the page of a member whose roles this column may not grant holds the name and the removal alone, a layout no form shares.
+  it "draws the name and Remove alone for a members administrator, with no accessibility violations" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+
+    visit edit_group_member_path(actor.group, target)
+
+    expect(page).to have_button "Remove"
+    expect(page).to have_no_button "Save member"
+    expect(page).to be_accessible
+  end
+
   it "removes the member through the confirm sheet and lands on the roster" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :with_all_attributes, group: actor.group)

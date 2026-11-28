@@ -157,7 +157,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
       it "offers no Remove for a joined member's latest change when the one before it is the invitation" do
         actor   = create(:member, :active, :members_administrator)
         invitee = create(:member, :invited, group: actor.group)
-        on(Date.current.year, Date.current.month, Date.current.day + 1)
+        travel 1.day
         invitee.change_status(:active, updater: invitee)
         sign_in_as actor.user
 
