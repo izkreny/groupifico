@@ -57,6 +57,7 @@ A cell marked `x` means the column grants the capability. A blank means it does 
 | See who has left, not joined yet or not signed in yet  |        |   x   |       x       |                      |           x           |
 | Add a person to the group by their email address       |        |   x   |       x       |                      |           x           |
 | Create, regenerate or delete the group's join link     |        |   x   |       x       |                      |           x           |
+| See a member's status history and who made each change |        |   x   |       x       |                      |           x           |
 | Change a member's status                               |        |   x   |       x       |                      |           x           |
 | Grant or revoke a member's roles other than owner      |        |   x   |               |                      |                       |
 | Remove a member from the group                         |        |   x   |       x       |                      |           x           |

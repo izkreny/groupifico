@@ -1,5 +1,5 @@
 class Member::StatusChangePolicy < ApplicationPolicy
-  # The "See a member's status history" and "Change a member's status" rows of docs/AUTHORIZATION.md, the same three columns `MemberPolicy` asks for each, through `can_manage?(:members)`. Seeing the history is a read, so a paused members administrator keeps it; every other rule is a write.
+  # The "See a member's status history and who made each change" and "Change a member's status" rows of docs/AUTHORIZATION.md, the same three columns `MemberPolicy` asks for each, through `can_manage?(:members)`. Seeing the history is a read, so a paused members administrator keeps it; every other rule is a write.
   def index?   = membership.can_manage?(:members)
   def create?  = membership.can_manage?(:members)
   def edit?    = membership.can_manage?(:members)
