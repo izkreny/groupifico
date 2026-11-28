@@ -557,6 +557,50 @@ RSpec.describe "Groups", type: :request do
         end
       end
 
+      # WHY: GHI-538 AC4. A held place is asked on the card, but a paused member may not answer it.
+      it "leaves the pills out for a paused member whose place is reserved" do
+        freeze_time do
+          member = create(:member, :paused)
+          event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+          registration = create(:registration, event:, member:, status: :reserved)
+          sign_in_as(member.user)
+
+          get group_path(member.group)
+
+          expect(response.body).to include "Next rehearsal · in 2 days"
+          expect(response.body).not_to include "Are you coming?"
+          expect(response.body).not_to include %(action="#{group_event_registration_path(member.group, event, registration)}")
+        end
+      end
+
+      # WHY: GHI-538 AC2. Every registration is still reserved, so nobody on the event has been asked.
+      it "asks a member whose place is reserved while nobody has been asked" do
+        member = create(:member, :active)
+        event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        registration = create(:registration, event:, member:, status: :reserved)
+        create(:registration, event:, member: create(:member, group: member.group), status: :reserved)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        expect(response.body).to include "Are you coming?", %(action="#{group_event_registration_path(member.group, event, registration)}")
+        expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
+      end
+
+      # WHY: GHI-538 AC2. Another member's response is requested, which leaves the member's own held place as it was.
+      it "asks a member whose place is reserved while somebody else has been asked" do
+        member = create(:member, :active)
+        event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        registration = create(:registration, event:, member:, status: :reserved)
+        create(:registration, event:, member: create(:member, group: member.group), status: :response_requested)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        expect(response.body).to include "Are you coming?", %(action="#{group_event_registration_path(member.group, event, registration)}")
+        expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
+      end
+
       # Both halves of the no-response-requested state in one example, because they are one behaviour: the tags are absent and a sentence stands where they were. The negative alone was satisfied by a card that drew nothing there at all, which is what this state used to look like.
       it "says no response is requested while every registration is still reserved" do
         freeze_time do

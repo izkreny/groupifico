@@ -137,6 +137,20 @@ RSpec.describe "The event detail", type: :system do
     expect(weights.uniq).to eq [ "600" ]
   end
 
+  # WHY: GHI-538 AC1. Which member is offered the buttons is `spec/requests/events_spec.rb`'s; that the press on a held place lands back on the event with Yes chosen is what a browser adds.
+  it "takes an answer on a held place and lands back on the event" do
+    owner, event, ben = rostered_event
+    sign_in_as ben.user
+
+    visit group_event_path(owner.group, event)
+    click_button "Yes"
+
+    expect(page).to have_css "form.button_to button[aria-current='true']", exact_text: "Yes"
+    expect(page).to have_current_path group_event_path(owner.group, event)
+    expect(event.registration_for(ben).reload).to be_yes
+    expect(page).to be_accessible
+  end
+
   # An answer re-sorts the roster, and the browser's scroll anchoring would follow the moved row; the view stays where it was when the button was pressed. Five yeses ahead of fifteen maybes, the answered one mid-screen, is the shape it was seen jumping on.
   it "keeps the view where it was when an answer re-sorts the roster" do
     owner, event, = rostered_event

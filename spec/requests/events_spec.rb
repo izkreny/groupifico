@@ -497,6 +497,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include "you said response_requested"
       end
 
+      # WHY: GHI-538 AC3.
       # A reserved place puts no question, so the row says where the reader stands by the icon alone.
       it "shows a reserved place as an icon on a compact row, with nothing to answer" do
         member = create(:member, :active)
@@ -558,6 +559,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include "Did you go?", "Are you coming?"
       end
 
+      # WHY: GHI-538 AC5.
       # Once an event has ended, whoever has not said yes or no has a response due, a held place included.
       it "puts whether they went to a held place and a question, with yes and no only" do
         member = create(:member, :active)
@@ -624,6 +626,17 @@ RSpec.describe "Events", type: :request do
 
         expect(Nokogiri::HTML(response.body).at_css("nav[aria-label='Event lists'] a[aria-current=page]").text).to eq "To do (1)"
         expect([ response.body.include?("Advent concert"), response.body.include?("Summer gig") ]).to eq [ true, false ]
+      end
+
+      # WHY: GHI-538 AC3. Nobody has asked the member yet, so a held place on an upcoming event waits on nobody.
+      it "says there is nothing to do for a member whose place is reserved" do
+        member = create(:member, :active)
+        create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :reserved)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, scope: "to_do")
+
+        expect([ Nokogiri::HTML(response.body).at_css("nav[aria-label='Event lists'] a[aria-current=page]")&.text, response.body.include?("Nothing to do.") ]).to eq [ "To do (0)", true ]
       end
 
       # WHY: GHI-502 Q1 on #526. A paused member may not answer, so the question put to them is not theirs to do.
@@ -978,6 +991,20 @@ RSpec.describe "Events", type: :request do
           expect(page_text(response.body)).not_to include "Are you coming?"
         end
       end
+
+      # WHY: GHI-538 AC4. A held place is asked on the event screen, but a paused member may not answer it.
+      it "draws no answer row for their own held place" do
+        travel_to Time.zone.parse("2026-09-01 12:00") do
+          member = create(:member, :paused)
+          event = detailed_event(member, reader_status: :reserved)
+          sign_in_as(member.user)
+
+          get group_event_path(event.group, event)
+
+          expect(page_text(response.body)).to include "Who’s coming"
+          expect(page_text(response.body)).not_to include "Are you coming?"
+        end
+      end
     end
 
     context "when signed in as an inactive member" do
@@ -1281,6 +1308,22 @@ RSpec.describe "Events", type: :request do
         expect(Nokogiri::HTML(response.body).css("th[aria-sort='ascending']").map { it.text.strip }).to eq [ "Name" ]
       end
 
+      # WHY: GHI-538 AC1. The day before `detailed_event`, so the member's held place is asked before anybody has requested a response.
+      it "puts the question to a held place on an upcoming event, with yes, maybe and no" do
+        travel_to Time.zone.parse("2026-09-01 12:00") do
+          member = create(:member, :active)
+          event = detailed_event(member, reader_status: :reserved)
+          sign_in_as(member.user)
+
+          get group_event_path(event.group, event)
+
+          expect(page_text(response.body)).to include "Are you coming?"
+          expect(response.body).to include %(action="#{group_event_registration_path(event.group, event, event.registration_for(member))}")
+          expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
+        end
+      end
+
+      # WHY: GHI-538 AC5.
       # `detailed_event` has ended, so a place held for the reader is now a question about whether they went.
       it "puts whether they went to a held place, with yes and no only" do
         member = create(:member, :active)
