@@ -9,10 +9,12 @@
 <% chosen = { "yes" => "btn-success", "maybe" => "btn-warning", "no" => "btn-error" } %>
 <% if registration && event.open_to_answers? && (registration.response_due? || registration.answered?) && allowed_to?(:update?, registration) %>
   <%# WHY: the buttons sit 16px beside the question while the line has room for both, and wrap below it as one group, 8px down, when it does not. %>
-  <%= tag.div class: [ "flex flex-wrap items-center gap-x-4 gap-y-2", classes ] do %>
+  <%# WHY: a size container, so the buttons below can ask how much room this answer row has; every screen stretches it to its column, so its width is the column's rather than its content's. %>
+  <%= tag.div class: [ "@container flex flex-wrap items-center gap-x-4 gap-y-2", classes ] do %>
     <%# WHY: grow-0, because daisyUI grows every paragraph in a card body, which on the next-up card pushed the buttons to its far edge. %>
     <p class="text-sm font-semibold grow-0"><%= answer_prompt(event) %></p>
-    <div class="flex flex-wrap gap-2">
+    <%# WHY: Yes, Maybe and No take a line each, under the question, once the row is narrower than the three need side by side, 250.5px as measured in Chromium at a 16px root, rather than wrapping two and one. A label change moves that width, which the events list's AC6 examples catch. Two answers always fit, so only three switch. %>
+    <div class="<%= class_names("flex flex-wrap gap-2", "@max-[15.7rem]:basis-full @max-[15.7rem]:flex-col" => event.available_registration_answers.size == 3) %>">
       <%# WHY: `relative z-1` lifts each button above the stretched link to its event on the next-up card and on the events list's row; nothing is stretched on the event screen, so there it changes nothing. %>
       <% event.available_registration_answers.each do |answer| %>
         <% current = registration.status == answer %>

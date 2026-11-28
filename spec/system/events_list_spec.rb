@@ -307,6 +307,34 @@ RSpec.describe "The events list", type: :system do
     expect([ tops[0..2].uniq.size, tops[3..4].uniq.size, tops[2] < tops[3] ]).to eq [ 1, 1, true ]
   end
 
+  # WHY: GHI-527 AC6. Where Yes, Maybe and No cannot share a line they take one each, never two and one; 320px is a phone width where they no longer fit.
+  it "puts each answer button on its own line when the three do not fit" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
+    create(:registration, event:, member:, status: :response_requested)
+    sign_in_as member.user
+    resize_to [ 320, 800 ]
+
+    visit group_events_path(member.group, scope: "to_do")
+
+    boxes = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll('form button') ].map(button => (box => [ Math.round(box.left), Math.round(box.top) ])(button.getBoundingClientRect()))")
+    expect([ boxes.map(&:first).uniq.size, boxes.map(&:last).uniq.size ]).to eq [ 1, 3 ]
+  end
+
+  # WHY: GHI-527 AC6. Where the three fit, they stay in one row.
+  it "keeps the three answer buttons in one row on a phone where they fit" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
+    create(:registration, event:, member:, status: :response_requested)
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_events_path(member.group, scope: "to_do")
+
+    tops = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll('form button') ].map(button => Math.round(button.getBoundingClientRect().top))")
+    expect(tops.uniq.size).to eq 1
+  end
+
   # WHY: GHI-527. A row carrying both the line and the member's own question draws the line first, as the card does, and neither over the other.
   it "draws a To do row's Who’s coming line above its question" do
     member = create(:member, :owner)
