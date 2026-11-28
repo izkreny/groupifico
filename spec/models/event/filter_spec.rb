@@ -230,7 +230,7 @@ RSpec.describe Event::Filter do
 
     # WHY: GHI-527 AC4. The line belongs to To do alone, whoever opens the other lists.
     it "does not hold on Upcoming, Past or Canceled, even for a member who may edit the group's events" do
-      expect([ nil, "past", "canceled" ].map { described_class.new(member, may_edit: true, scope: it).whos_coming? }).to eq [ false, false, false ]
+      expect([ described_class.new(member, may_edit: true).whos_coming?, described_class.new(member, may_edit: true, scope: "past").whos_coming?, described_class.new(member, may_edit: true, scope: "canceled").whos_coming? ]).to eq [ false, false, false ]
     end
   end
 
