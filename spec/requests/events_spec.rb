@@ -770,8 +770,8 @@ RSpec.describe "Events", type: :request do
         expect([ html.at_css("##{ActionView::RecordIdentifier.dom_id(event)}").present?, whos_coming_line(html, event).present? ]).to eq [ true, false ]
       end
 
-      # WHY: GHI-527 AC3. Editing is a write a paused owner is refused, so the waiting event carries no line for them.
-      it "draws no line on the To do of a paused owner" do
+      # WHY: GHI-527 AC3. Editing is a write a paused owner is refused, so a waiting event that would carry the line is not on their To do at all, which is how no line reaches them.
+      it "lists no waiting event, so no line, on the To do of a paused owner" do
         actor = create(:member, :paused, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
         create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
@@ -779,7 +779,7 @@ RSpec.describe "Events", type: :request do
 
         get group_events_path(actor.group, scope: "to_do")
 
-        expect(whos_coming_line(Nokogiri::HTML(response.body), event)).to be_nil
+        expect([ Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(event)}"), response.body.include?("Nothing to do.") ]).to eq [ nil, true ]
       end
 
       # WHY: GHI-527 AC4. The line belongs to To do alone, so an owner's Upcoming row carries none.
