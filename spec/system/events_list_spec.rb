@@ -275,7 +275,7 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(registration, :roster)}", visible: :visible
   end
 
-  # WHY: GHI-527. A row carrying both the line and the reader's own question draws the line first, as the card does, and neither over the other.
+  # WHY: GHI-527. A row carrying both the line and the member's own question draws the line first, as the card does, and neither over the other.
   it "draws a To do row's Who’s coming line above its question" do
     member = create(:member, :owner)
     event = next_event_for(member)
