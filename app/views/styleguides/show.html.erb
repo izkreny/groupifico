@@ -232,7 +232,7 @@
     <%# WHY: the list's + as a bare button rather than `members/add_dialog`, whose dialog would repeat the join link's ids once per theme; its content is drawn under Join link, on. %>
     <% add_member = tag.button(icon(:new, class: "size-icon-control"), type: "button", class: "btn btn-ghost btn-circle btn-sm text-primary", aria: { label: "Add member" }) %>
     <div class="flex flex-col gap-4">
-      <%= render layout: "shared/filter_bar", locals: { group: @group, filter: Member::Filter.new(@owner, oversees: true, status: "paused"), counts: { nil => 19, "paused" => 2, "pending" => 1, "inactive" => 0 }, count: 2, actions: add_member, namespace: "#{theme}_bar" } do %>
+      <%= render layout: "shared/filter_bar", locals: { group: @group, filter: Member::Filter.new(@owner, oversees: true, status: "paused"), counts: { nil => 19, "paused" => 2, "invited" => 1, "inactive" => 0 }, count: 2, actions: add_member, namespace: "#{theme}_bar" } do %>
         <p class="text-meta text-muted">The list itself, drawn under Member rows below.</p>
       <% end %>
       <%= render "shared/filter_form", group: @group, filter: sample, count: 2, namespace: theme %>
@@ -249,8 +249,8 @@
     <% end %>
   <% end %>
 
-  <%= render layout: "styleguides/section", locals: { title: "Member rows, owner, paused and pending" } do %>
-    <%= render "styleguides/app_partials/member_rows", owner: @owner, paused: @paused, pending: @pending, manages:, oversees: %>
+  <%= render layout: "styleguides/section", locals: { title: "Member rows, owner, paused and invited" } do %>
+    <%= render "styleguides/app_partials/member_rows", owner: @owner, paused: @paused, invited: @invited, manages:, oversees: %>
   <% end %>
 
   <% if allowed_to?(:new?, newcomer) %>

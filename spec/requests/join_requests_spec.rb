@@ -134,9 +134,9 @@ RSpec.describe "JoinRequests", type: :request do
         expect(response.body).not_to include(%(action="#{join_request_path}"))
       end
 
-      # WHY: #505's one screen, a pending member being somebody invited, so the join link offers them the invitation's Join and Decline rather than a second ask.
-      it "offers a pending member the invitation's Join and Decline, and no ask" do
-        member = create(:member, :pending)
+      # WHY: #505's one screen, whichever way an invited member reaches it, so the join link offers them the invitation's Join and Decline rather than a second ask.
+      it "offers an invited member the invitation's Join and Decline, and no ask" do
+        member = create(:member, :invited)
         sign_in_as member.user
         token = JoinLink.mint(member.group)
 
@@ -217,7 +217,7 @@ RSpec.describe "JoinRequests", type: :request do
         expect(Member::StatusChange.where(member:).pluck(:status, :starts_on, :updater_id)).to eq [ [ "active", Date.new(2026, 11, 9), member.id ] ]
       end
 
-      # WHY: #504 AC2, the group's page answered as it is for any member, rather than with the 404 a pending member gets.
+      # WHY: #504 AC2, the group's page answered as it is for any member, rather than with the 404 an invited member gets.
       it "lets the new member open the group's page" do
         sign_in_as create(:user)
         group = create(:group)
@@ -252,13 +252,13 @@ RSpec.describe "JoinRequests", type: :request do
         expect(flash[:notice]).to be_nil
       end
 
-      it "leaves a pending member as they are" do
-        member = create(:member, :pending)
+      it "leaves an invited member as they are" do
+        member = create(:member, :invited)
         sign_in_as member.user
         token = JoinLink.mint(member.group)
 
         expect { post join_request_path(token:) }.not_to change(Member, :count)
-        expect(member.reload).to be_pending
+        expect(member.reload).to be_invited
         expect(response).to redirect_to new_join_request_path(token:)
         expect(flash[:notice]).to be_nil
       end

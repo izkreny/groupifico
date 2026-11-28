@@ -42,9 +42,9 @@ class MembersController < ApplicationController
     authorize! @member
   end
 
-  # WHY: pending and holding no role whatever the form posts, because an invitation asks for an address and nothing else and the invitee is let in by their own Join; any status or role is set on the edit form once they have joined.
+  # WHY: invited and holding no role whatever the form posts, because an invitation asks for an address and nothing else and the invitee is let in by their own Join; any status or role is set on the edit form once they have joined.
   def create
-    @member = @group.members.new(email: params.expect(member: [ :email ])[:email], status: :pending)
+    @member = @group.members.new(email: params.expect(member: [ :email ])[:email], status: :invited)
 
     authorize! @member
 
@@ -54,7 +54,7 @@ class MembersController < ApplicationController
       MemberMailer.invitation(@member).deliver_later
 
       # WHY: the Invited tab rather than the invitee's own page, so whoever invited sees where an invitee waits until they join, beside the others still waiting.
-      redirect_to group_members_path(@group, Member::Filter::TAB => "pending"),
+      redirect_to group_members_path(@group, Member::Filter::TAB => "invited"),
         notice: { text: "Invitation sent to %{link}.", link: @member.email, url: group_member_path(@group, @member) }
     else
       render :new, status: :unprocessable_content

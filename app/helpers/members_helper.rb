@@ -21,9 +21,9 @@ module MembersHelper
     end
   end
 
-  # WHY: `pending` is no choice the member form offers, because a member enters it only by being invited and leaves it only by their own Join or Decline.
+  # WHY: `invited` is no choice the member form offers, because a member enters it only by being invited and leaves it only by their own Join or Decline.
   def member_status_choices
-    Member.statuses.keys.excluding("pending").map { [ it.capitalize, it ] }
+    Member.statuses.keys.excluding("invited").map { [ it.capitalize, it ] }
   end
 
   def member_joined_on(member)

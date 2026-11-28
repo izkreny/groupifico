@@ -57,7 +57,7 @@ RSpec.describe "The new member page", type: :system do
     click_button "Send invite"
 
     expect(page).to have_text "Invitation sent to new.person@example.com."
-    expect(page).to have_current_path group_members_path(actor.group, status: "pending")
-    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(actor.group.members.pending.sole, :row)}"
+    expect(page).to have_current_path group_members_path(actor.group, status: "invited")
+    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(actor.group.members.invited.sole, :row)}"
   end
 end

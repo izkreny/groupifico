@@ -97,7 +97,7 @@ RSpec.describe "Sessions", type: :request do
         expect(response).to redirect_to root_path
       end
 
-      # WHY: #505 AC1, an invitation's link is this form carrying their address and the join page as its destination, and an invitee already signed in to another group must still reach that page rather than a root that lists no group they are pending in.
+      # WHY: #505 AC1, an invitation's link is this form carrying their address and the join page as its destination, and an invitee already signed in to another group must still reach that page rather than a root that lists no group they are invited to.
       it "redirects to the destination it is opened with when it names the address signed in, instead of the root page" do
         user = create(:user, email: "invitee@example.com")
         sign_in_as(user)

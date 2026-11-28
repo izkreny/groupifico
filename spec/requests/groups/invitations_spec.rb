@@ -14,7 +14,7 @@ RSpec.describe "Groups::Invitations", type: :request do
 
     context "when signed in as an invitee" do
       it "names the group and offers Join and Decline" do
-        member = create(:member, :pending, group: create(:group, name: "Riverside Choir"))
+        member = create(:member, :invited, group: create(:group, name: "Riverside Choir"))
         sign_in_as member.user
 
         get group_invitation_path(member.group)
@@ -28,7 +28,7 @@ RSpec.describe "Groups::Invitations", type: :request do
 
       # WHY: N2, the profile gate running on this page as it does on the join link's, so an invitee fills in their name and mobile before they see Join.
       it "sends an invitee without a name and a mobile to the profile form, carrying the invitation to come back to" do
-        member = create(:member, :pending, user: create(:user, :not_set_up))
+        member = create(:member, :invited, user: create(:user, :not_set_up))
         sign_in_as member.user
 
         get group_invitation_path(member.group)
@@ -73,9 +73,10 @@ RSpec.describe "Groups::Invitations", type: :request do
     end
 
     context "when signed in as an invitee" do
+      # WHY: GHI-534 AC4. An invited member joins from the join page as before.
       # WHY: #505 AC2, Join making the invitee one of the group's members.
       it "makes them an active member and opens the group" do
-        member = create(:member, :pending)
+        member = create(:member, :invited)
         sign_in_as member.user
 
         patch group_invitation_path(member.group)
@@ -87,18 +88,18 @@ RSpec.describe "Groups::Invitations", type: :request do
       it "records their joining as an active change from the day they join, made by them rather than whoever invited them (#126 AC3)" do
         travel_to Time.zone.local(2026, 11, 2, 12)
         inviter = create(:member, :active, :members_administrator)
-        member  = create(:member, :pending, group: inviter.group, status_updater: inviter)
+        member  = create(:member, :invited, group: inviter.group, status_updater: inviter)
         sign_in_as member.user
         travel_to Time.zone.local(2026, 11, 9, 12)
 
         patch group_invitation_path(member.group)
 
-        expect(Member::StatusChange.where(member:).order(:starts_on).pluck(:status, :starts_on, :updater_id)).to eq [ [ "pending", Date.new(2026, 11, 2), inviter.id ], [ "active", Date.new(2026, 11, 9), member.id ] ]
+        expect(Member::StatusChange.where(member:).order(:starts_on).pluck(:status, :starts_on, :updater_id)).to eq [ [ "invited", Date.new(2026, 11, 2), inviter.id ], [ "active", Date.new(2026, 11, 9), member.id ] ]
       end
 
       # WHY: #505 AC4, the group refused until they join, and reached once they have.
       it "reaches the group's page only once they have joined" do
-        member = create(:member, :pending)
+        member = create(:member, :invited)
         sign_in_as member.user
 
         get group_path(member.group)
@@ -146,9 +147,10 @@ RSpec.describe "Groups::Invitations", type: :request do
     end
 
     context "when signed in as an invitee" do
+      # WHY: GHI-534 AC4. An invited member declines from the join page as before.
       # WHY: #505 AC3, Decline removing the membership and nothing else.
-      it "removes the pending membership, keeps the user and lands on the root page" do
-        member = create(:member, :pending)
+      it "removes the invited membership, keeps the user and lands on the root page" do
+        member = create(:member, :invited)
         sign_in_as member.user
 
         delete group_invitation_path(member.group)

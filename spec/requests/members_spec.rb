@@ -104,16 +104,16 @@ RSpec.describe "Members", type: :request do
       it "lists the active members to a member who may not oversee the list opening the Invited or Inactive tab's URL" do
         member = create(:member, :active)
         create(:member, :inactive, group: member.group)
-        create(:member, :pending, group: member.group)
+        create(:member, :invited, group: member.group)
         sign_in_as(member.user)
 
         get group_members_path(member.group, status: "inactive")
         inactive_page = Nokogiri::HTML(response.body)
-        get group_members_path(member.group, status: "pending")
-        pending_page = Nokogiri::HTML(response.body)
+        get group_members_path(member.group, status: "invited")
+        invited_page = Nokogiri::HTML(response.body)
 
-        expect([ inactive_page, pending_page ].map { it.at_css("nav[aria-label='Member lists'] a[aria-current=page]").text }).to eq [ "Active (1)", "Active (1)" ]
-        expect([ inactive_page, pending_page ].map { it.css("#members li[id]").map { |row| row["id"] } }).to eq [ [ ActionView::RecordIdentifier.dom_id(member, :row) ] ] * 2
+        expect([ inactive_page, invited_page ].map { it.at_css("nav[aria-label='Member lists'] a[aria-current=page]").text }).to eq [ "Active (1)", "Active (1)" ]
+        expect([ inactive_page, invited_page ].map { it.css("#members li[id]").map { |row| row["id"] } }).to eq [ [ ActionView::RecordIdentifier.dom_id(member, :row) ] ] * 2
       end
 
       # WHY: #484 AC8. A role the sheet does not offer narrows nothing.
@@ -295,28 +295,40 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("#join_link_url")["value"]).to eq new_join_request_url(token:)
       end
 
+      # WHY: GHI-534 AC3. The tab is reached at `?status=invited`.
       # WHY: GHI-533 AC2. The Invited tab lists exactly the invitees the Pending tab listed.
       # WHY: #505 AC4, an invitee under Invited only.
       it "lists an invitee under Invited alone" do
         actor   = create(:member, :active, :members_administrator)
-        invitee = create(:member, :pending, group: actor.group)
+        invitee = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
         get group_members_path(actor.group)
         active_rows = Nokogiri::HTML(response.body).css("#members li[id]").map { it["id"] }
-        get group_members_path(actor.group, status: "pending")
+        get group_members_path(actor.group, status: "invited")
 
         expect(active_rows).not_to include ActionView::RecordIdentifier.dom_id(invitee, :row)
         expect(Nokogiri::HTML(response.body).css("#members li[id]").map { it["id"] }).to eq [ ActionView::RecordIdentifier.dom_id(invitee, :row) ]
       end
 
-      # WHY: N7's Resend on an invitee's row, a plane whose dialog names where the invitation goes.
-      it "offers to resend an invitee's invitation" do
-        actor   = create(:member, :active, :members_administrator)
-        invitee = create(:member, :pending, group: actor.group, user: create(:user, first_name: "Casey", last_name: "Moreno", email: "casey@example.com"))
+      # WHY: GHI-534 AC3. The tab's old name is no tab any more, so an old link lands on the Active list as any unknown tab does.
+      it "lists the active members and no invitee at the old ?status=pending" do
+        actor = create(:member, :active, :members_administrator)
+        create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
         get group_members_path(actor.group, status: "pending")
+
+        expect(Nokogiri::HTML(response.body).css("#members li[id]").map { it["id"] }).to eq [ ActionView::RecordIdentifier.dom_id(actor, :row) ]
+      end
+
+      # WHY: N7's Resend on an invitee's row, a plane whose dialog names where the invitation goes.
+      it "offers to resend an invitee's invitation" do
+        actor   = create(:member, :active, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group, user: create(:user, first_name: "Casey", last_name: "Moreno", email: "casey@example.com"))
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "invited")
         row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(invitee, :row)}")
 
         expect(row.at_css(%(form[action="#{group_member_invitation_path(actor.group, invitee)}"] button))["aria-label"]).to eq "Resend invitation to Casey Moreno"
@@ -1040,7 +1052,7 @@ RSpec.describe "Members", type: :request do
 
     context "when signed in as an owner" do
       # WHY: #505 AC5, the invitation taking an address and nothing else, so a status or a role posted with it changes nothing.
-      it "invites the person pending and holding no role, whatever status and roles are posted" do
+      it "invites the person invited and holding no role, whatever status and roles are posted" do
         actor   = create(:member, :active, :owner)
         invitee = create(:user)
         sign_in_as(actor.user)
@@ -1048,14 +1060,14 @@ RSpec.describe "Members", type: :request do
         post group_members_path(actor.group), params: { member: { email: invitee.email, status: "active", roles: [ "events_administrator" ] } }
 
         member = actor.group.members.preloaded.find_by!(user: invitee)
-        expect(member).to be_pending
+        expect(member).to be_invited
         expect(member.roles).to be_empty
       end
     end
 
     context "when signed in as a members administrator" do
-      # WHY: #505 AC1, the invitee a pending member of the group, sent the invitation rather than a welcome.
-      it "invites the person as a pending member and emails them the invitation" do
+      # WHY: #505 AC1, the invitee an invited member of the group, sent the invitation rather than a welcome.
+      it "invites the person as an invited member and emails them the invitation" do
         actor   = create(:member, :active, :members_administrator)
         invitee = create(:user)
         sign_in_as(actor.user)
@@ -1065,8 +1077,8 @@ RSpec.describe "Members", type: :request do
           .and have_enqueued_mail(MemberMailer, :invitation)
 
         member = Member.find_by!(user: invitee, group: actor.group)
-        expect(member).to be_pending
-        expect(response).to redirect_to group_members_path(actor.group, status: "pending")
+        expect(member).to be_invited
+        expect(response).to redirect_to group_members_path(actor.group, status: "invited")
       end
 
       it "names the invitee in the notice as a link to their member page" do
@@ -1077,10 +1089,10 @@ RSpec.describe "Members", type: :request do
         follow_redirect!
 
         link = Nokogiri::HTML(response.body).at_css("#notice a")
-        expect([ link.text, link["href"] ]).to eq [ "new.person@example.com", group_member_path(actor.group, actor.group.members.pending.sole) ]
+        expect([ link.text, link["href"] ]).to eq [ "new.person@example.com", group_member_path(actor.group, actor.group.members.invited.sole) ]
       end
 
-      it "records the invitee's first change as pending from today, made by whoever invited them (#126 AC3)" do
+      it "records the invitee's first change as invited from today, made by whoever invited them (#126 AC3)" do
         actor = create(:member, :active, :members_administrator)
         sign_in_as(actor.user)
         travel_to Time.zone.local(2026, 11, 9, 12)
@@ -1088,7 +1100,7 @@ RSpec.describe "Members", type: :request do
         post group_members_path(actor.group), params: { member: { email: "new.person@example.com" } }
 
         member = actor.group.members.find_by!(user: User.find_by!(email: "new.person@example.com"))
-        expect(Member::StatusChange.where(member:).pluck(:status, :starts_on, :updater_id)).to eq [ [ "pending", Date.new(2026, 11, 9), actor.id ] ]
+        expect(Member::StatusChange.where(member:).pluck(:status, :starts_on, :updater_id)).to eq [ [ "invited", Date.new(2026, 11, 9), actor.id ] ]
       end
 
       it "creates the user too when no account holds the address" do
@@ -1273,12 +1285,12 @@ RSpec.describe "Members", type: :request do
         expect(response).to have_http_status :unprocessable_content
       end
 
-      it "refuses a posted pending status, which the form never offers" do
+      it "refuses a posted invited status, which the form never offers" do
         actor  = create(:member, :active, :members_administrator)
         member = create(:member, :active, group: actor.group)
         sign_in_as(actor.user)
 
-        patch group_member_path(member.group, member), params: { member: { status: "pending" } }
+        patch group_member_path(member.group, member), params: { member: { status: "invited" } }
 
         expect(response).to have_http_status :unprocessable_content
         expect(member.reload).to be_active
@@ -1593,27 +1605,27 @@ RSpec.describe "Members", type: :request do
     end
   end
 
-  # A pending member is seen only by the columns that add a person, and nobody changes or removes one through the member form, per docs/AUTHORIZATION.md.
-  describe "a pending member" do
+  # An invited member is seen only by the columns that add a person, and nobody changes or removes one through the member form, per docs/AUTHORIZATION.md.
+  describe "an invited member" do
     def row_of(member) = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(member, :row)}")
 
     context "when signed in as an owner" do
       it "lists them on the Invited tab, with no edit link" do
         owner   = create(:member, :active, :owner)
-        pending = create(:member, :pending, group: owner.group)
+        invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        get group_members_path(owner.group, status: "pending")
+        get group_members_path(owner.group, status: "invited")
 
-        expect(row_of(pending)).to be_present
-        expect(response.body).not_to include edit_group_member_path(owner.group, pending)
+        expect(row_of(invited)).to be_present
+        expect(response.body).not_to include edit_group_member_path(owner.group, invited)
       end
 
       # WHY: GHI-533 AC1. The invitees' tab reads "Invited" with its count, where "Pending" was.
-      # WHY: #484 AC12. A pending member is counted on the Invited tab alone.
+      # WHY: #484 AC12. An invited member is counted on the Invited tab alone.
       it "counts them on the Invited tab, not the Active one" do
         owner = create(:member, :active, :owner)
-        create(:member, :pending, group: owner.group)
+        create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
         get group_members_path(owner.group)
@@ -1623,103 +1635,103 @@ RSpec.describe "Members", type: :request do
 
       it "shows their page" do
         owner   = create(:member, :active, :owner)
-        pending = create(:member, :pending, group: owner.group)
+        invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        get group_member_path(owner.group, pending)
+        get group_member_path(owner.group, invited)
 
-        expect(response.body).to include pending.email
+        expect(response.body).to include invited.email
       end
 
       it "draws no edit link on their page" do
         owner   = create(:member, :active, :owner)
-        pending = create(:member, :pending, group: owner.group)
+        invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        get group_member_path(owner.group, pending)
+        get group_member_path(owner.group, invited)
 
-        expect(response.body).not_to include edit_group_member_path(owner.group, pending)
+        expect(response.body).not_to include edit_group_member_path(owner.group, invited)
       end
 
       it "refuses their edit form" do
         owner   = create(:member, :active, :owner)
-        pending = create(:member, :pending, group: owner.group)
+        invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        get edit_group_member_path(owner.group, pending)
+        get edit_group_member_path(owner.group, invited)
 
         expect(response).to redirect_to root_path
       end
 
-      it "refuses to change them, leaving them pending" do
+      it "refuses to change them, leaving them invited" do
         owner   = create(:member, :active, :owner)
-        pending = create(:member, :pending, group: owner.group)
+        invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        patch group_member_path(owner.group, pending), params: { member: { status: "active" } }
+        patch group_member_path(owner.group, invited), params: { member: { status: "active" } }
 
         expect(response).to redirect_to root_path
-        expect(pending.reload).to be_pending
+        expect(invited.reload).to be_invited
       end
 
       it "refuses to remove them" do
         owner   = create(:member, :active, :owner)
-        pending = create(:member, :pending, group: owner.group)
+        invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        delete group_member_path(owner.group, pending)
+        delete group_member_path(owner.group, invited)
 
         expect(response).to redirect_to root_path
-        expect(Member.exists?(pending.id)).to be true
+        expect(Member.exists?(invited.id)).to be true
       end
     end
 
     context "when signed in as a members administrator" do
       it "lists them on the Invited tab, with no edit link" do
         actor   = create(:member, :active, :members_administrator)
-        pending = create(:member, :pending, group: actor.group)
+        invited = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
-        get group_members_path(actor.group, status: "pending")
+        get group_members_path(actor.group, status: "invited")
 
-        expect(row_of(pending)).to be_present
-        expect(response.body).not_to include edit_group_member_path(actor.group, pending)
+        expect(row_of(invited)).to be_present
+        expect(response.body).not_to include edit_group_member_path(actor.group, invited)
       end
 
       it "shows their page" do
         actor   = create(:member, :active, :members_administrator)
-        pending = create(:member, :pending, group: actor.group)
+        invited = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
-        get group_member_path(actor.group, pending)
+        get group_member_path(actor.group, invited)
 
-        expect(response.body).to include pending.email
+        expect(response.body).to include invited.email
       end
 
-      it "refuses to change or remove them, leaving them pending" do
+      it "refuses to change or remove them, leaving them invited" do
         actor   = create(:member, :active, :members_administrator)
-        pending = create(:member, :pending, group: actor.group)
+        invited = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
-        patch group_member_path(actor.group, pending), params: { member: { status: "active" } }
+        patch group_member_path(actor.group, invited), params: { member: { status: "active" } }
         expect(response).to redirect_to root_path
 
-        delete group_member_path(actor.group, pending)
+        delete group_member_path(actor.group, invited)
         expect(response).to redirect_to root_path
-        expect(pending.reload).to be_pending
+        expect(invited.reload).to be_invited
       end
     end
 
     context "when signed in as an events administrator" do
       it "neither lists them nor shows their page" do
         actor   = create(:member, :active, :events_administrator)
-        pending = create(:member, :pending, group: actor.group)
+        invited = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
-        get group_members_path(actor.group, status: "pending")
-        expect(row_of(pending)).to be_nil
+        get group_members_path(actor.group, status: "invited")
+        expect(row_of(invited)).to be_nil
 
-        get group_member_path(actor.group, pending)
+        get group_member_path(actor.group, invited)
         expect(response).to have_http_status :not_found
       end
     end
@@ -1727,13 +1739,13 @@ RSpec.describe "Members", type: :request do
     context "when signed in as a member holding no role" do
       it "neither lists them nor shows their page" do
         reader  = create(:member, :active)
-        pending = create(:member, :pending, group: reader.group)
+        invited = create(:member, :invited, group: reader.group)
         sign_in_as(reader.user)
 
         get group_members_path(reader.group)
-        expect(row_of(pending)).to be_nil
+        expect(row_of(invited)).to be_nil
 
-        get group_member_path(reader.group, pending)
+        get group_member_path(reader.group, invited)
         expect(response).to have_http_status :not_found
       end
     end

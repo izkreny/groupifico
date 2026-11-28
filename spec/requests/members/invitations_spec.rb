@@ -4,7 +4,7 @@ RSpec.describe "Members::Invitations", type: :request do
   describe "POST /groups/:group_id/members/:member_id/invitation" do
     context "when not signed in" do
       it "redirects to the sign-in page and sends nothing" do
-        invitee = create(:member, :pending)
+        invitee = create(:member, :invited)
 
         expect { post group_member_invitation_path(invitee.group, invitee) }.not_to have_enqueued_mail
 
@@ -14,7 +14,7 @@ RSpec.describe "Members::Invitations", type: :request do
 
     context "when signed in as a non-member" do
       it "returns 404 and sends nothing" do
-        invitee = create(:member, :pending)
+        invitee = create(:member, :invited)
         sign_in_as create(:user)
 
         expect { post group_member_invitation_path(invitee.group, invitee) }.not_to have_enqueued_mail
@@ -25,48 +25,48 @@ RSpec.describe "Members::Invitations", type: :request do
 
     # The *Add a person* row, one context per column, because resending is inviting again.
     context "when signed in as an owner" do
-      it "sends the pending member their invitation again and returns to the Invited tab" do
+      it "sends the invited member their invitation again and returns to the Invited tab" do
         actor   = create(:member, :active, :owner)
-        invitee = create(:member, :pending, group: actor.group)
+        invitee = create(:member, :invited, group: actor.group)
         sign_in_as actor.user
 
         expect { post group_member_invitation_path(actor.group, invitee) }
           .to have_enqueued_mail(MemberMailer, :invitation).with(invitee)
 
-        expect(response).to redirect_to group_members_path(actor.group, status: "pending")
+        expect(response).to redirect_to group_members_path(actor.group, status: "invited")
       end
     end
 
     context "when signed in as an administrator" do
-      it "sends the pending member their invitation again and returns to the Invited tab" do
+      it "sends the invited member their invitation again and returns to the Invited tab" do
         actor   = create(:member, :active, :administrator)
-        invitee = create(:member, :pending, group: actor.group)
+        invitee = create(:member, :invited, group: actor.group)
         sign_in_as actor.user
 
         expect { post group_member_invitation_path(actor.group, invitee) }
           .to have_enqueued_mail(MemberMailer, :invitation).with(invitee)
 
-        expect(response).to redirect_to group_members_path(actor.group, status: "pending")
+        expect(response).to redirect_to group_members_path(actor.group, status: "invited")
       end
     end
 
     context "when signed in as a members administrator" do
-      it "sends the pending member their invitation again and returns to the Invited tab" do
+      it "sends the invited member their invitation again and returns to the Invited tab" do
         actor   = create(:member, :active, :members_administrator)
-        invitee = create(:member, :pending, group: actor.group)
+        invitee = create(:member, :invited, group: actor.group)
         sign_in_as actor.user
 
         expect { post group_member_invitation_path(actor.group, invitee) }
           .to have_enqueued_mail(MemberMailer, :invitation).with(invitee)
 
-        expect(response).to redirect_to group_members_path(actor.group, status: "pending")
+        expect(response).to redirect_to group_members_path(actor.group, status: "invited")
       end
     end
 
     context "when signed in as an events administrator" do
       it "refuses and sends nothing" do
         actor   = create(:member, :active, :events_administrator)
-        invitee = create(:member, :pending, group: actor.group)
+        invitee = create(:member, :invited, group: actor.group)
         sign_in_as actor.user
 
         expect { post group_member_invitation_path(actor.group, invitee) }.not_to have_enqueued_mail
@@ -76,9 +76,9 @@ RSpec.describe "Members::Invitations", type: :request do
     end
 
     context "when signed in as a member holding no role" do
-      it "refuses alike for a pending member and an id nobody holds, sending nothing" do
+      it "refuses alike for an invited member and an id nobody holds, sending nothing" do
         actor   = create(:member, :active)
-        invitee = create(:member, :pending, group: actor.group)
+        invitee = create(:member, :invited, group: actor.group)
         sign_in_as actor.user
 
         expect { post group_member_invitation_path(actor.group, invitee) }.not_to have_enqueued_mail
@@ -92,7 +92,7 @@ RSpec.describe "Members::Invitations", type: :request do
     context "when signed in as a paused owner" do
       it "refuses, because resending is a write, and sends nothing" do
         actor   = create(:member, :paused, :owner)
-        invitee = create(:member, :pending, group: actor.group)
+        invitee = create(:member, :invited, group: actor.group)
         sign_in_as actor.user
 
         expect { post group_member_invitation_path(actor.group, invitee) }.not_to have_enqueued_mail

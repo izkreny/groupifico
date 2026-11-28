@@ -42,7 +42,7 @@ Rails.application.routes.draw do
 
   resources :groups do
     resources :members do
-      # WHY: resending a pending member's invitation, a singular resource of the member's because they have one invitation, and `create` because each press sends it again.
+      # WHY: resending an invited member's invitation, a singular resource of the member's because they have one invitation, and `create` because each press sends it again.
       resource :invitation, only: :create, module: :members
     end
     # WHY: one link per group, so a singular resource: `create` turns it on or regenerates it, `destroy` turns it off.

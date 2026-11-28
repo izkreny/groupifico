@@ -40,8 +40,8 @@ RSpec.describe GroupPolicy, type: :policy do
 
     succeed "for a member holding no role, who may see the group and its details"
 
-    failed "for a pending member, who has not been let in yet, even holding the owner role" do
-      let(:member) { create(:member, :pending, :owner) }
+    failed "for an invited member, who has not been let in yet, even holding the owner role" do
+      let(:member) { create(:member, :invited, :owner) }
     end
   end
 
@@ -141,9 +141,9 @@ RSpec.describe GroupPolicy, type: :policy do
       expect(scoped).not_to include left
     end
 
-    it "excludes a group the user is pending in" do
+    it "excludes a group the user is invited to" do
       user = create(:user)
-      create(:member, :pending, user:)
+      create(:member, :invited, user:)
       kept = create(:member, :active, user:).group
 
       scoped = described_class.new(nil, user:).apply_scope(Group.all, type: :active_record_relation)

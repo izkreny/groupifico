@@ -28,7 +28,7 @@
   </div>
 
   <div class="flex flex-none gap-controls">
-    <% if manages && member.pending? %>
+    <% if manages && member.invited? %>
       <%= render "members/resend_invitation", member:, name: %>
     <% end %>
 
@@ -42,7 +42,7 @@
       <%= icon :email, class: "size-icon-control" %>
     <% end %>
 
-    <% if manages && !member.pending? %>
+    <% if manages && !member.invited? %>
       <%= link_to edit_group_member_path(member.group, member), class: "btn btn-ghost btn-circle btn-sm relative z-1 text-primary", aria: { label: "Edit #{name}" } do %>
         <%= icon :edit, class: "size-icon-control" %>
       <% end %>

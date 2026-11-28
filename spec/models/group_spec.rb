@@ -264,10 +264,10 @@ RSpec.describe Group, type: :model do
       expect(group.current_members.count).to eq 2
     end
 
-    it "leaves out a pending member, who has not been let in yet" do
+    it "leaves out an invited member, who has not been let in yet" do
       group  = create(:group)
       active = create(:member, :active, group:)
-      create(:member, :pending, group:)
+      create(:member, :invited, group:)
 
       expect(group.current_members).to contain_exactly(active)
     end
@@ -290,10 +290,10 @@ RSpec.describe Group, type: :model do
       expect(group.owned_by_anyone_but?(owner)).to be true
     end
 
-    it "answers false when the only other holder of the owner role is pending, who has not been let in" do
+    it "answers false when the only other holder of the owner role is invited, who has not been let in" do
       group = create(:group)
       owner = create(:member, :owner, group:)
-      create(:member, :owner, :pending, group:)
+      create(:member, :owner, :invited, group:)
 
       expect(group.owned_by_anyone_but?(owner)).to be false
     end

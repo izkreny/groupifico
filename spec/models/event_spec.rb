@@ -632,9 +632,9 @@ RSpec.describe Event, type: :model do
       expect(event.registrations.pluck(:member_id)).to eq [ event.creator_id ]
     end
 
-    it "leaves out a pending member" do
+    it "leaves out an invited member" do
       event = create(:event)
-      create(:member, :pending, group: event.group)
+      create(:member, :invited, group: event.group)
 
       event.reserve_all_active_members
 
@@ -746,13 +746,13 @@ RSpec.describe Event, type: :model do
       expect([ paused.reload.status, gone.reload.status ]).to eq %w[ reserved reserved ]
     end
 
-    it "leaves a pending member's held place reserved, and emails them nothing" do
+    it "leaves an invited member's held place reserved, and emails them nothing" do
       event = create(:event, status: :confirmed)
-      pending = create(:registration, event:, member: create(:member, :pending, group: event.group), status: :reserved)
+      invited = create(:registration, event:, member: create(:member, :invited, group: event.group), status: :reserved)
       create(:registration, event:, member: event.creator, status: :yes)
 
       expect { event.request_all_responses }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
-      expect(pending.reload).to be_reserved
+      expect(invited.reload).to be_reserved
     end
 
     it "emails each member whose held place moved, once, and nobody else" do

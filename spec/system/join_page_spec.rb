@@ -125,7 +125,7 @@ RSpec.describe "The join page", type: :system do
   end
 
   it "has no accessibility violations offering an invitee Join and Decline in light" do
-    member = create(:member, :pending, group: create(:group, name: "Riverside Choir"))
+    member = create(:member, :invited, group: create(:group, name: "Riverside Choir"))
     sign_in_as member.user
     prefer_colour_scheme :light
     resize_to ViewportHelper::MOBILE
@@ -138,7 +138,7 @@ RSpec.describe "The join page", type: :system do
   end
 
   it "has no accessibility violations offering an invitee Join and Decline in dark" do
-    member = create(:member, :pending, group: create(:group, name: "Riverside Choir"))
+    member = create(:member, :invited, group: create(:group, name: "Riverside Choir"))
     sign_in_as member.user
     prefer_colour_scheme :dark
     resize_to ViewportHelper::MOBILE
@@ -151,7 +151,7 @@ RSpec.describe "The join page", type: :system do
 
   # WHY: #505 AC1 walked in the browser up to the inbox, every hop the real one: the invitation's link opens the sign-in form holding the address, and the sign-in link it mails carries the join page.
   it "takes an invitee from the invitation's link to a mailed sign-in link that carries the join page" do
-    member = create(:member, :pending, group: create(:group, name: "Riverside Choir"))
+    member = create(:member, :invited, group: create(:group, name: "Riverside Choir"))
     resize_to ViewportHelper::MOBILE
 
     visit sign_in_form_link_in(MemberMailer.invitation(member)).request_uri
@@ -164,7 +164,7 @@ RSpec.describe "The join page", type: :system do
 
   # WHY: #505 AC1 and AC2 walked on from the inbox: the mailed sign-in link lands on the join page, and Join reaches the group.
   it "takes an invitee from the mailed sign-in link to the join page, and Join into the group" do
-    member = create(:member, :pending, group: create(:group, name: "Riverside Choir"))
+    member = create(:member, :invited, group: create(:group, name: "Riverside Choir"))
     resize_to ViewportHelper::MOBILE
 
     visit sign_in_link_in(SignInMailer.link(member.user, return_to: group_invitation_path(member.group))).request_uri
@@ -178,7 +178,7 @@ RSpec.describe "The join page", type: :system do
 
   # WHY: #505 AC3 in the browser, Decline posting and landing on the root with the group gone from it.
   it "takes an invitee who presses Decline to the root page" do
-    member = create(:member, :pending, group: create(:group, name: "Riverside Choir"))
+    member = create(:member, :invited, group: create(:group, name: "Riverside Choir"))
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
