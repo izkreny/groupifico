@@ -11,7 +11,8 @@ module Member::Statuses
     # The members who belong to their group: `inactive` has left and `invited` has not been let in yet, so neither is one of the group's people nor reaches anything of it. One spelling, because the user's groups, the group's member count and the event list form all ask it, and a status added later has one place to be counted in or out.
     scope :current, -> { where(status: %i[ active paused ]) }
 
-    has_many :status_changes
+    # WHY: `autosave: false`, because a change a manager is adding sits in this association's target while the member's own save runs its transition, and autosaving it there would insert it beside the audit trail's row for the same day.
+    has_many :status_changes, autosave: false
 
     # The day the next change starts on and who makes it, read by the audit trail for the first change and every later one alike, so the start date's refusals land on the form's own field.
     attribute :status_starts_on, :date, default: STARTS_TODAY
@@ -104,7 +105,8 @@ module Member::Statuses
 
       if previous&.status == status
         @days_change.destroy!
-      else
+      # WHY: a day's change that already holds the new status is the one a removed latest change hands the member back to, which keeps whoever wrote it.
+      elsif @days_change.status != status
         @days_change.update!(status:, updater: status_updater)
       end
     end
