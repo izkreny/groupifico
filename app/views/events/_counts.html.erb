@@ -35,7 +35,8 @@
       <%= icon :members, class: "size-icon-inline flex-none text-icon-muted" %>
       <span class="mr-tally-rest<%= " group-hover:underline" if roster_link %>">Who&rsquo;s coming?</span>
 
-      <%= tags %>
+      <%# WHY: the tags are one item of the line, so when they do not fit beside Who's coming? they move under it together, as the answer buttons in `events/_response` move under their question, rather than breaking after whichever tag ran out of room. %>
+      <span class="inline-flex flex-wrap items-center gap-x-icon-text gap-y-1"><%= tags %></span>
     <% end %>
 
     <p class="flex flex-wrap items-center gap-x-icon-text gap-y-1">
