@@ -651,7 +651,7 @@ RSpec.describe "Events", type: :request do
 
         get group_events_path(actor.group, scope: "to_do")
 
-        tags = whos_coming_line(Nokogiri::HTML(response.body), event).css("span.inline-flex").map { [ it.at_css("svg")["aria-label"], it.text.strip, it["class"].split & EventsHelper::STATUS_INKS.values ] }
+        tags = whos_coming_line(Nokogiri::HTML(response.body), event).xpath(".//span[svg[@role='img']]").map { [ it.at_css("svg")["aria-label"], it.text.strip, it["class"].split & EventsHelper::STATUS_INKS.values ] }
         expect(tags).to eq [ [ "yes", "2", [ "text-success" ] ], [ "maybe", "0", [ "text-warning" ] ], [ "no", "0", [ "text-error" ] ], [ "no reply", "1", [ "text-info" ] ], [ "reserved", "1", [] ] ]
       end
 
