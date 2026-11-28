@@ -643,7 +643,10 @@ RSpec.describe "Events", type: :request do
       it "draws on an owner's To do the Who's coming tags the next-up card draws" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        register(event, :yes, :yes, :response_requested, :reserved)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :response_requested)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -656,7 +659,8 @@ RSpec.describe "Events", type: :request do
       it "says on an owner's To do that no response is requested yet, and nothing for an empty list" do
         actor = create(:member, :active, :owner)
         reserved = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        register(reserved, :reserved, :reserved)
+        create(:registration, event: reserved, member: create(:member, :active, group: actor.group), status: :reserved)
+        create(:registration, event: reserved, member: create(:member, :active, group: actor.group), status: :reserved)
         empty = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
         sign_in_as(actor.user)
 
@@ -671,7 +675,7 @@ RSpec.describe "Events", type: :request do
       it "draws the line on an administrator's To do" do
         actor = create(:member, :active, :administrator)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -683,7 +687,7 @@ RSpec.describe "Events", type: :request do
       it "draws the line on an events administrator's To do" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -695,7 +699,8 @@ RSpec.describe "Events", type: :request do
       it "links the line to the event screen with its roster unfolded" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        register(event, :yes, :no)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :no)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -708,7 +713,7 @@ RSpec.describe "Events", type: :request do
         actor = create(:member, :active)
         event = confirmed_event(actor, days: 3)
         create(:registration, member: actor, event:, status: :response_requested)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -722,7 +727,7 @@ RSpec.describe "Events", type: :request do
         actor = create(:member, :active, :members_administrator)
         event = confirmed_event(actor, days: 3)
         create(:registration, member: actor, event:, status: :response_requested)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -735,7 +740,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on the To do of an event's manager" do
         actor = create(:member, :active)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, manager: actor, status: :unconfirmed)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -748,7 +753,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on the To do of a paused owner" do
         actor = create(:member, :paused, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -760,7 +765,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on an owner's Upcoming" do
         actor = create(:member, :active, :owner)
         event = confirmed_event(actor, days: 3)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group)
@@ -773,7 +778,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on an owner's Past" do
         actor = create(:member, :active, :owner)
         event = confirmed_event(actor, days: -3)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "past")
@@ -786,7 +791,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on an owner's Canceled" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :confirmed)
-        register(event, :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
         event.update!(status: :canceled)
         sign_in_as(actor.user)
 
@@ -799,9 +804,9 @@ RSpec.describe "Events", type: :request do
       # WHY: GHI-527 AC5. Every row's line is tallied from the registrations the list preloads, so the registrations table is read once, by that preload, however many rows there are.
       it "reads the registrations once for an owner's To do of three events" do
         actor = create(:member, :active, :owner)
-        register(create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), :yes)
-        register(create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), :no)
-        register(create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed), :yes)
+        create(:registration, event: create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event: create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), member: create(:member, :active, group: actor.group), status: :no)
+        create(:registration, event: create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed), member: create(:member, :active, group: actor.group), status: :yes)
         sign_in_as(actor.user)
         statements = []
 
@@ -2772,11 +2777,6 @@ RSpec.describe "Events", type: :request do
       address: create(:address, name: "Community Hall"),
       starts_at: days.days.from_now,
       ends_at: days.days.from_now + 2.hours)
-  end
-
-  # Puts on the event's list one new member per status named, in that order.
-  def register(event, *statuses)
-    statuses.each { create(:registration, event:, member: create(:member, :active, group: event.group), status: it) }
   end
 
   # The Who's coming line under an event's row, which is the row's one link to its unfolded roster.
