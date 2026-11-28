@@ -291,6 +291,22 @@ RSpec.describe "The events list", type: :system do
     expect(tops.uniq.size).to eq 1
   end
 
+  # WHY: GHI-527, on the owner's order. Where the five tags cannot share a line, the break falls between the answers and the places still waiting on one, never inside either. 320px, the narrowest phone width in common use, is where the tags stop fitting.
+  it "breaks a To do row's Who’s coming tags between the answers and the rest on a narrow phone" do
+    member = create(:member, :active, :events_administrator)
+    event = create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
+    create(:registration, event:, member: create(:member, :active, group: member.group), status: :yes)
+    sign_in_as member.user
+    resize_to [ 320, 640 ]
+
+    visit group_events_path(member.group, scope: "to_do")
+
+    tops = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
+      [ ...this.querySelectorAll("a[href$='responses=show'] svg[role=img]") ].map(tag => Math.round(tag.getBoundingClientRect().top))
+    JS
+    expect([ tops[0..2].uniq.size, tops[3..4].uniq.size, tops[2] < tops[3] ]).to eq [ 1, 1, true ]
+  end
+
   # WHY: GHI-527. A row carrying both the line and the member's own question draws the line first, as the card does, and neither over the other.
   it "draws a To do row's Who’s coming line above its question" do
     member = create(:member, :owner)

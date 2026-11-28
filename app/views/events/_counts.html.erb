@@ -19,11 +19,16 @@
 %>
 <% counts = event.answer_counts %>
 <% if counts.except("reserved").values.any?(&:positive?) %>
+  <%# WHY: the answers and the places still waiting on one are each kept together, so where the tags break onto a second line they break between the two rather than inside either. The split asks `Registration::ANSWERS`, so which statuses count stays the model's business. %>
   <% tags = capture do %>
-    <% counts.each do |status, count| %>
-      <span class="inline-flex items-center gap-1 mr-tally-rest <%= status_ink(status) %>">
-        <%= icon status, label: (status == "response_requested" ? "no reply" : status), class: "size-icon-inline" %>
-        <%= count %>
+    <% counts.partition { |status, _count| Registration::ANSWERS.include?(status) }.each do |group| %>
+      <span class="inline-flex items-center gap-x-icon-text">
+        <% group.each do |status, count| %>
+          <span class="inline-flex items-center gap-1 mr-tally-rest <%= status_ink(status) %>">
+            <%= icon status, label: (status == "response_requested" ? "no reply" : status), class: "size-icon-inline" %>
+            <%= count %>
+          </span>
+        <% end %>
       </span>
     <% end %>
   <% end %>
