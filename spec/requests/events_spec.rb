@@ -655,20 +655,29 @@ RSpec.describe "Events", type: :request do
         expect(tags).to eq [ [ "yes", "2", [ "text-success" ] ], [ "maybe", "0", [ "text-warning" ] ], [ "no", "0", [ "text-error" ] ], [ "no reply", "1", [ "text-info" ] ], [ "reserved", "1", [] ] ]
       end
 
-      # WHY: GHI-527 AC1. The card's words for an event with no response requested yet, and nothing at all for an event nobody is on.
-      it "says on an owner's To do that no response is requested yet, and nothing for an empty list" do
+      # WHY: GHI-527 AC1. The card's words for an event whose every place is held with no response requested yet.
+      it "says on an owner's To do that no response is requested yet" do
         actor = create(:member, :active, :owner)
-        reserved = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        create(:registration, event: reserved, member: create(:member, :active, group: actor.group), status: :reserved)
-        create(:registration, event: reserved, member: create(:member, :active, group: actor.group), status: :reserved)
-        empty = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
 
-        html = Nokogiri::HTML(response.body)
-        expect(html.at_css("##{ActionView::RecordIdentifier.dom_id(reserved)}").text.squish).to include "No responses requested yet · 2 on the list"
-        expect(html.at_css("##{ActionView::RecordIdentifier.dom_id(empty)}").text).not_to include("Who’s coming", "on the list")
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(event)}").text.squish).to include "No responses requested yet · 2 on the list"
+      end
+
+      # WHY: GHI-527 AC1. An event nobody is on draws no line at all, as on the card.
+      it "draws no line on an owner's To do for an event nobody is on" do
+        actor = create(:member, :active, :owner)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(event)}")
+        expect([ row.present?, row.text.include?("Who’s coming"), row.text.include?("on the list") ]).to eq [ true, false, false ]
       end
 
       # WHY: GHI-527 Q3. Nothing in a row's middle column is led by an icon, so the line starts with its words, where the card's starts with the people icon.
