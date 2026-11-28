@@ -28,6 +28,10 @@ The rules live on the model, in `Member::StatusChange` and the `Member::Statuses
 
 A new `Member::StatusChangePolicy` holds the history's rules, each `membership.can_manage?(:members)`: `index?`, a read asked by the member page for the section, so a paused members administrator still sees it, and `create?`, `edit?`, `update?` and `destroy?` as writes (AC2, AC12). `docs/AUTHORIZATION.md` gains its row, per N1. The controller finds the member through `MemberPolicy`'s scope, so a member who may not see an invited member gets the same `404` on that member's history routes as on the member page. An invited member, one who has not joined yet, has their history drawn with no `+` and no pencil and every write on it refused, because the document already refuses every status write on an invited member.
 
+### The member edit form loses its status
+
+Per Q2 the history becomes the one place a status changes, so the member edit form drops its status and start date, and with them `MembersController#update_with_status`, the two permitted keys and `app/javascript/controllers/disable_hidden_controller.js` (delete), whose only user is that field. AC9's "the same transition as changing it on the member form" then reads as the transition `change_status` fires, which the history's writes reuse. The owner's edit page keeps the roles, Save and Remove. An administrator's or members administrator's edit page draws the member's name and Remove alone, with no form and no Save, since a Save with nothing to save is a dead form. The specs that cover the removed field go with it, per the rule that a removed feature loses its tests.
+
 ### What the mockups settled
 
 The mockups carry three facts every option shares. The date field states both bounds in its hint, before any error. Removing a middle change says which periods merge. Removing the latest change says the member's status goes back and, when it leaves `active`, that their places on events that have not ended are taken off. No screen says the member is emailed until #322 sends one. Those three facts follow the GOV.UK date-error wording ("must be between … and …") and NN/g's rule that a confirmation names its consequence. The only change's edit page draws no Remove, rather than a disabled one.
@@ -41,6 +45,8 @@ The mockups carry three facts every option shares. The date field states both bo
 - ::S5:: Draw the Status history section in `app/views/members/show.html.erb` as the timeline below `sm` and the roster-shaped table from `sm` up, per *Two drawings of one list*, with the period and updater labels in `app/helpers/members_helper.rb` and the changes and their updaters' profiles preloaded in `MembersController#show`; add examples to `spec/requests/members_spec.rb` under each column's `GET /groups/:group_id/members/:id` context for the table's rows, their order, their periods and "by" with its link to the updater's page, a deleted updater's change drawing no "by", and for the section's absence for a plain member and an events administrator, headed `# WHY: GHI-477 AC1.` and `# WHY: GHI-477 AC2.`
 - ::S6:: Extend `spec/system/member_detail_spec.rb` with the timeline painting at 390 wide and the table at 1280 wide, each with the other hidden, and the pencil landing on the edit page, and add `spec/system/member_status_change_spec.rb` (new) walking an add, an edit refused and corrected, and a remove through its confirm sheet, each screen asserted `be_accessible`
 - ::S7:: Add the history's row to the Members table in `docs/AUTHORIZATION.md`, marked for `owner`, `administrator` and `members_administrator`, per N1 and N2
+- ::S8:: Remove the status and start date from `app/views/members/_form.html.erb`, `update_with_status` and the `:status` and `:status_starts_on` keys from `app/controllers/members_controller.rb`, and `app/javascript/controllers/disable_hidden_controller.js` (delete), together with the examples in `spec/requests/members_spec.rb` and `spec/system/member_edit_page_spec.rb` that cover them, per *The member edit form loses its status*
+- ::S9:: Draw the edit page in `app/views/members/edit.html.erb` as the member's name and Remove alone for a member `manage_roles?` refuses, and add an example under the administrator's and the members administrator's `GET /groups/:group_id/members/:id/edit` contexts in `spec/requests/members_spec.rb` finding Remove and no form posting to the member
 
 ## Verification
 
@@ -48,8 +54,8 @@ The mockups carry three facts every option shares. The date field states both bo
 - ::V2:: `python3 <skill-dir>/scripts/docs-check.py --root . --plans docs/plans docs/plans/2026-11-28_GHI-477_show-and-edit-a-members-status-history.md` exits 0
 - ::V3:: `mise exec -- bin/rspec spec/models/member/status_change_spec.rb spec/models/member_spec.rb` passes, with each S3 example seen failing on the write it covers left out of the model: the neighbour bounds, the future-date refusal, the same-day fold, the merge, the only-change refusal, the transition on the latest row, the updater assignment and the transaction around the owner check; AC8's examples seen failing on a past-row write routed through `change_status`, watched on the registration count
 - ::V4:: `mise exec -- bin/rspec spec/policies/member/status_change_policy_spec.rb` passes, with its examples seen failing on every rule returning `true`
-- ::V5:: `mise exec -- bin/rspec spec/requests/members/status_changes_spec.rb spec/requests/members_spec.rb` passes, with S4's refusals seen failing on the controller skipping `authorize!`, and S5's examples seen failing on the section drawn for every member and on the rows in oldest-first order
-- ::V6:: `mise exec -- bin/rspec spec/system/member_detail_spec.rb spec/system/member_status_change_spec.rb` passes, with S6's examples seen failing on the section's markup removed from `app/views/members/show.html.erb` and on the timeline's breakpoint class dropped, so it shows at 1280 wide
+- ::V5:: `mise exec -- bin/rspec spec/requests/members/status_changes_spec.rb spec/requests/members_spec.rb` passes, with S4's refusals seen failing on the controller skipping `authorize!`, and S5's examples seen failing on the section drawn for every member and on the rows in oldest-first order, and S9's on the pre-fix edit page, which draws the form for every column
+- ::V6:: `mise exec -- bin/rspec spec/system/member_detail_spec.rb spec/system/member_status_change_spec.rb spec/system/member_edit_page_spec.rb` passes, with S6's examples seen failing on the section's markup removed from `app/views/members/show.html.erb` and on the timeline's breakpoint class dropped, so it shows at 1280 wide
 - ::V7:: `mise exec -- bin/rubocop` exits 0 on every changed Ruby file, and `node_modules/.bin/herb-lint --ignore-disable-comments` exits 0 on every changed view
 - ::V8:: `mise exec -- bin/ci` passes, browser suite included
 
@@ -57,9 +63,10 @@ The gates cannot see whether the confirm sheets' wording reads right for a choir
 
 ## Open questions
 
-- ::Q2:: Does the member edit form keep its status and start date? 1. Keep both (recommended): untouched by this branch. 2. Drop them in a follow-up issue.
+None.
 
 ## Settled
 
 - ::Q1:: Where should the history live and how is it edited? On the member page, as a timeline on phones and a table shaped like the event roster's on desktop, with a pencil as each entry's only control and adding and editing on pushed pages, Remove on the edit page; settled by the owner in the session on 2026-11-28.
 - ::Q3:: Can the invitation's row be touched? Yes: every change of a member who has joined, the invitation's included, is edited and removed under the same rules as any other, so a newcomer's first `active` change can be moved back before the day they were let into the app. Merging two neighbouring changes into one new status is a later milestone's issue; settled by the owner in the session on 2026-11-28.
+- ::Q2:: Does the member edit form keep its status and start date? No: this branch removes both, so a status changes only through the history, and an administrator's or members administrator's edit page draws the member's name and Remove alone until the roles get a form of their own in a later milestone's issue; settled by the owner in the session on 2026-11-28.
