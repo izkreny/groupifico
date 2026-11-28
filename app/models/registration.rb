@@ -72,7 +72,7 @@ class Registration < ApplicationRecord
     ANSWERS.include?(status)
   end
 
-  # WHY: whether the answer row puts the question to this member rather than showing their answer. Before the event ends that is a question still waiting, and a held place has none due. Once it has ended it is anyone whose attendance is still unknown: a held place, a question nobody answered, and a `maybe`, none of which `Event#available_registration_answers` offers any more.
+  # WHY: whether somebody is waiting on this member's answer, which the events list row reads to put the question rather than the registration's icon, and `Event.awaiting_answer_from` mirrors for To do; the event screen and the hero card ask a held place as well, through `events/_response`. Before the event ends that is a question still waiting, and a held place has none due. Once it has ended it is anyone whose attendance is still unknown: a held place, a question nobody answered, and a `maybe`, none of which `Event#available_registration_answers` offers any more.
   def response_due?
     event.ended? ? event.available_registration_answers.exclude?(status) : response_requested?
   end
