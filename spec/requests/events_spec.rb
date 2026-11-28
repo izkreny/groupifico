@@ -671,6 +671,18 @@ RSpec.describe "Events", type: :request do
         expect(html.at_css("##{ActionView::RecordIdentifier.dom_id(empty)}").text).not_to include("Who’s coming", "on the list")
       end
 
+      # WHY: GHI-527 Q3. Nothing in a row's middle column is led by an icon, so the line starts with its words, where the card's starts with the people icon.
+      it "leads an owner's To do line with its words, not the card's people icon" do
+        actor = create(:member, :active, :owner)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        expect(whos_coming_line(Nokogiri::HTML(response.body), event).element_children.first.name).to eq "span"
+      end
+
       # WHY: GHI-527 AC1. The other two columns that may edit the group's events, the owner being proven above.
       it "draws the line on an administrator's To do" do
         actor = create(:member, :active, :administrator)
