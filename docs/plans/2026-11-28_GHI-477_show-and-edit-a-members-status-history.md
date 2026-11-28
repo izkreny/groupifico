@@ -18,7 +18,7 @@ Every refusal the issue names (AC4, AC5, AC7, AC11) arrives from the server, and
 
 The rules live on the model, in `Member::StatusChange` and the `Member::Statuses` concern it already pairs with, and the controller only calls them:
 
-- **Adding** a change dated on or after the latest change's day is a change of the current status, so it goes through `Member#change_status`, which already folds a same-day change into that day's row and runs the transition's callbacks: today the registration cleanup on leaving `active`, and #322's email once it lands (AC5, AC9). Adding one further back writes the row directly, or updates the status of a row already on that day, and fires nothing (AC3, AC5, AC8). An add dated on or before the day of an `invited` row is refused, so no status overwrites or precedes the invitation, per Q3's recommended option.
+- **Adding** a change dated on or after the latest change's day is a change of the current status, so it goes through `Member#change_status`, which already folds a same-day change into that day's row and runs the transition's callbacks: today the registration cleanup on leaving `active`, and #322's email once it lands (AC5, AC9). Adding one further back writes the row directly, or updates the status of a row already on that day, and fires nothing (AC3, AC5, AC8). The invitation's change of a member who has since joined is edited and removed like any other, per Q3, so a newcomer who sang before they were let into the app can have the invitation removed and their first `active` change moved back.
 - **Editing** a change refuses a date that is not strictly between its neighbours' or that is after today, naming both bounds in the message (AC4, AC5), and records the acting member as its updater (AC10). Editing the latest row's status goes through `change_status` with that row's day, so the existing `find_the_days_change` path updates the row instead of adding one and the transition's callbacks run (AC9).
 - **Removing** the member's only change is refused (AC7), and so is removing the join row while it is the latest, since no transition leads back into `invited`. Removing the latest change otherwise moves the current status back to the change before it through `change_status`, and removing any other change fires nothing (AC8, AC9).
 - **After every write** two neighbours sharing a status merge into the earlier one (AC6), which `fold_into_the_days_change` already does for a same-day fold and the history's writes reuse.
@@ -26,7 +26,7 @@ The rules live on the model, in `Member::StatusChange` and the `Member::Statuses
 
 ### Who may do what
 
-A new `Member::StatusChangePolicy` holds the history's rules, each `membership.can_manage?(:members)`: `index?`, a read asked by the member page for the section, so a paused members administrator still sees it, and `create?`, `edit?`, `update?` and `destroy?` as writes (AC2, AC12). `docs/AUTHORIZATION.md` gains its row, per N1. The controller finds the member through `MemberPolicy`'s scope, so a member who may not see an invited member gets the same `404` on that member's history routes as on the member page. An invited member's history is drawn with no `+` and no pencil and every write on it is refused, because the document already refuses every status write on an invited member, which is Q3's recommended option.
+A new `Member::StatusChangePolicy` holds the history's rules, each `membership.can_manage?(:members)`: `index?`, a read asked by the member page for the section, so a paused members administrator still sees it, and `create?`, `edit?`, `update?` and `destroy?` as writes (AC2, AC12). `docs/AUTHORIZATION.md` gains its row, per N1. The controller finds the member through `MemberPolicy`'s scope, so a member who may not see an invited member gets the same `404` on that member's history routes as on the member page. An invited member, one who has not joined yet, has their history drawn with no `+` and no pencil and every write on it refused, because the document already refuses every status write on an invited member.
 
 ### What the mockups settled
 
@@ -58,8 +58,8 @@ The gates cannot see whether the confirm sheets' wording reads right for a choir
 ## Open questions
 
 - ::Q2:: Does the member edit form keep its status and start date? 1. Keep both (recommended): untouched by this branch. 2. Drop them in a follow-up issue.
-- ::Q3:: Can the invitation's row be touched? 1. No (recommended): no pencil on it, no write on an invited member, and no change on or before its day. 2. Its date only.
 
 ## Settled
 
 - ::Q1:: Where should the history live and how is it edited? On the member page, as a timeline on phones and a table shaped like the event roster's on desktop, with a pencil as each entry's only control and adding and editing on pushed pages, Remove on the edit page; settled by the owner in the session on 2026-11-28.
+- ::Q3:: Can the invitation's row be touched? Yes: every change of a member who has joined, the invitation's included, is edited and removed under the same rules as any other, so a newcomer's first `active` change can be moved back before the day they were let into the app. Merging two neighbouring changes into one new status is a later milestone's issue; settled by the owner in the session on 2026-11-28.
