@@ -321,6 +321,19 @@ RSpec.describe "The events list", type: :system do
     expect([ boxes.map(&:first).uniq.size, boxes.map(&:last).uniq.size ]).to eq [ 1, 3 ]
   end
 
+  # WHY: GHI-527 AC6. `events/_response` stacks the three at a fixed 15.7rem, 251.2px, so buttons grown past that by a label or padding change would split two and one just above it; this keeps that width honest, and its number moves with that rule.
+  it "keeps the three answer buttons within the width the stacking switches at" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
+    create(:registration, event:, member:, status: :response_requested)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, scope: "to_do")
+
+    width = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("this.querySelector('form').parentElement.getBoundingClientRect().width")
+    expect(width).to be <= 251.2
+  end
+
   # WHY: GHI-527 AC6. Where the three fit, they stay in one row.
   it "keeps the three answer buttons in one row on a phone where they fit" do
     member = create(:member, :active)
