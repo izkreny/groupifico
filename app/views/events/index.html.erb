@@ -12,7 +12,7 @@
     <% if @events.any? %>
       <%= render layout: "shared/filter_list" do %>
         <% @events.each do |event| %>
-          <%= render "events/row", event: event, registration: event.registration_for(reader) %>
+          <%= render "events/row", event: event, registration: event.registration_for(reader), whos_coming: @filter.whos_coming? %>
         <% end %>
       <% end %>
     <% elsif @filter.narrowed? %>

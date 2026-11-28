@@ -638,6 +638,182 @@ RSpec.describe "Events", type: :request do
       end
     end
 
+    context "when the events on a list carry registrations" do
+      # WHY: GHI-527 AC1. The row draws the next-up card's own line, its tags in the card's order and inks.
+      it "draws on an owner's To do the Who's coming tags the next-up card draws" do
+        actor = create(:member, :active, :owner)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        register(event, :yes, :yes, :response_requested, :reserved)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        tags = whos_coming_line(Nokogiri::HTML(response.body), event).css("span.inline-flex").map { [ it.at_css("svg")["aria-label"], it.text.strip, it["class"].split & EventsHelper::STATUS_INKS.values ] }
+        expect(tags).to eq [ [ "yes", "2", [ "text-success" ] ], [ "maybe", "0", [ "text-warning" ] ], [ "no", "0", [ "text-error" ] ], [ "no reply", "1", [ "text-info" ] ], [ "reserved", "1", [] ] ]
+      end
+
+      # WHY: GHI-527 AC1. The card's words for an event with no response requested yet, and nothing at all for an event nobody is on.
+      it "says on an owner's To do that no response is requested yet, and nothing for an empty list" do
+        actor = create(:member, :active, :owner)
+        reserved = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        register(reserved, :reserved, :reserved)
+        empty = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("##{ActionView::RecordIdentifier.dom_id(reserved)}").text.squish).to include "No responses requested yet · 2 on the list"
+        expect(html.at_css("##{ActionView::RecordIdentifier.dom_id(empty)}").text).not_to include("Who’s coming", "on the list")
+      end
+
+      # WHY: GHI-527 AC1. The other two columns that may edit the group's events, the owner being proven above.
+      it "draws the line on an administrator's To do" do
+        actor = create(:member, :active, :administrator)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        expect(whos_coming_line(Nokogiri::HTML(response.body), event)).to be_present
+      end
+
+      # WHY: GHI-527 AC1.
+      it "draws the line on an events administrator's To do" do
+        actor = create(:member, :active, :events_administrator)
+        event = create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        expect(whos_coming_line(Nokogiri::HTML(response.body), event)).to be_present
+      end
+
+      # WHY: GHI-527 AC2. The whole line, its words and tags, opens the event with its roster unfolded, as the card's does.
+      it "links the line to the event screen with its roster unfolded" do
+        actor = create(:member, :active, :owner)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        register(event, :yes, :no)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        expect(whos_coming_line(Nokogiri::HTML(response.body), event).text.squish).to eq "Who’s coming? 1 0 1 0 0"
+      end
+
+      # WHY: GHI-527 AC3. A member holding no role has a row on To do, the question put to them, and no line under it.
+      it "draws no line on the To do of a member holding no role" do
+        actor = create(:member, :active)
+        event = confirmed_event(actor, days: 3)
+        create(:registration, member: actor, event:, status: :response_requested)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("##{ActionView::RecordIdentifier.dom_id(event)}").present?, whos_coming_line(html, event).present? ]).to eq [ true, false ]
+      end
+
+      # WHY: GHI-527 AC3. A members administrator's role reaches no event, so their To do is a plain member's.
+      it "draws no line on the To do of a members administrator" do
+        actor = create(:member, :active, :members_administrator)
+        event = confirmed_event(actor, days: 3)
+        create(:registration, member: actor, event:, status: :response_requested)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("##{ActionView::RecordIdentifier.dom_id(event)}").present?, whos_coming_line(html, event).present? ]).to eq [ true, false ]
+      end
+
+      # WHY: GHI-527 AC3. A manager may edit only the events they manage, so the waiting one they manage is on their To do without the line.
+      it "draws no line on the To do of an event's manager" do
+        actor = create(:member, :active)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, manager: actor, status: :unconfirmed)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("##{ActionView::RecordIdentifier.dom_id(event)}").present?, whos_coming_line(html, event).present? ]).to eq [ true, false ]
+      end
+
+      # WHY: GHI-527 AC3. Editing is a write a paused owner is refused, so the waiting event carries no line for them.
+      it "draws no line on the To do of a paused owner" do
+        actor = create(:member, :paused, :owner)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "to_do")
+
+        expect(whos_coming_line(Nokogiri::HTML(response.body), event)).to be_nil
+      end
+
+      # WHY: GHI-527 AC4. The line belongs to To do alone, so an owner's Upcoming row carries none.
+      it "draws no line on an owner's Upcoming" do
+        actor = create(:member, :active, :owner)
+        event = confirmed_event(actor, days: 3)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group)
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("##{ActionView::RecordIdentifier.dom_id(event)}").present?, whos_coming_line(html, event).present? ]).to eq [ true, false ]
+      end
+
+      # WHY: GHI-527 AC4.
+      it "draws no line on an owner's Past" do
+        actor = create(:member, :active, :owner)
+        event = confirmed_event(actor, days: -3)
+        register(event, :yes)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "past")
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("##{ActionView::RecordIdentifier.dom_id(event)}").present?, whos_coming_line(html, event).present? ]).to eq [ true, false ]
+      end
+
+      # WHY: GHI-527 AC4.
+      it "draws no line on an owner's Canceled" do
+        actor = create(:member, :active, :owner)
+        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :confirmed)
+        register(event, :yes)
+        event.update!(status: :canceled)
+        sign_in_as(actor.user)
+
+        get group_events_path(actor.group, scope: "canceled")
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("##{ActionView::RecordIdentifier.dom_id(event)}").present?, whos_coming_line(html, event).present? ]).to eq [ true, false ]
+      end
+
+      # WHY: GHI-527 AC5. Every row's line is tallied from the registrations the list preloads, so the registrations table is read once, by that preload, however many rows there are.
+      it "reads the registrations once for an owner's To do of three events" do
+        actor = create(:member, :active, :owner)
+        register(create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), :yes)
+        register(create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), :no)
+        register(create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed), :yes)
+        sign_in_as(actor.user)
+        statements = []
+
+        ActiveSupport::Notifications.subscribed(->(*, payload) { statements << payload[:sql] }, "sql.active_record") do
+          get group_events_path(actor.group, scope: "to_do")
+        end
+
+        # WHY: a statement whose first FROM is the registrations table reads it on its own account, where an events query reading it in a subquery does not.
+        expect(statements.grep(/\ASELECT (?:(?! FROM ).)* FROM "registrations"/)).to contain_exactly(/WHERE "registrations"\."event_id" IN/)
+      end
+    end
+
     context "when the URL carries a filter" do
       # WHY: #460 AC10. The URL is the only place a filter lives, so a link shows what it names.
       it "lists what the URL's filter keeps" do
@@ -2596,5 +2772,15 @@ RSpec.describe "Events", type: :request do
       address: create(:address, name: "Community Hall"),
       starts_at: days.days.from_now,
       ends_at: days.days.from_now + 2.hours)
+  end
+
+  # Puts on the event's list one new member per status named, in that order.
+  def register(event, *statuses)
+    statuses.each { create(:registration, event:, member: create(:member, :active, group: event.group), status: it) }
+  end
+
+  # The Who's coming line under an event's row, which is the row's one link to its unfolded roster.
+  def whos_coming_line(html, event)
+    html.at_css("##{ActionView::RecordIdentifier.dom_id(event)} a[href='#{group_event_path(event.group, event, responses: "show")}']")
   end
 end

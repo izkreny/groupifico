@@ -263,6 +263,57 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css("nav[aria-label='Event lists'] a[aria-current=page]", text: "To do (1)").and have_text("Are you coming?").and be_accessible
   end
 
+  # WHY: GHI-527 AC2. The line is lifted above the row's stretched link to its event, so pressing it lands on the roster rather than on the event alone.
+  it "lands on the event with Who’s coming unfolded from a To do row's line" do
+    member = create(:member, :active, :events_administrator)
+    registration = create(:registration, event: create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours), member: create(:member, :active, group: member.group), status: :yes)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, scope: "to_do")
+    find("a", text: "Who’s coming?").click
+
+    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(registration, :roster)}", visible: :visible
+  end
+
+  # WHY: GHI-527. A row carrying both the line and the reader's own question draws the line first, as the card does, and neither over the other.
+  it "draws a To do row's Who’s coming line above its question" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member: create(:member, :active, group: member.group), status: :yes)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, scope: "to_do")
+
+    line_bottom, question_top = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
+      [ this.querySelector("a[href$='responses=show']").closest("p").getBoundingClientRect().bottom, this.querySelector("form").getBoundingClientRect().top ]
+    JS
+    expect(line_bottom).to be <= question_top
+  end
+
+  # WHY: GHI-527 AC1. The line's tags paint in each theme's status inks, which only a browser composites.
+  it "passes axe on an administrator's To do with its Who’s coming lines, in organic" do
+    member = create(:member, :active, :administrator)
+    create(:registration, event: create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours), member: create(:member, :active, group: member.group), status: :no)
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit group_events_path(member.group, scope: "to_do")
+
+    expect(page).to have_link("Who’s coming?").and be_accessible
+  end
+
+  it "passes axe on an administrator's To do with its Who’s coming lines, in organic-dark" do
+    member = create(:member, :active, :administrator)
+    create(:registration, event: create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours), member: create(:member, :active, group: member.group), status: :no)
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit group_events_path(member.group, scope: "to_do")
+
+    expect(page).to have_link("Who’s coming?").and be_accessible
+  end
+
   # WHY: #460 AC12. The sheet is only in the accessibility tree while it is open, which only a browser can make it, and its picks paint differently in each theme.
   it "passes axe with the filter sheet open, in organic" do
     member = create(:member, :owner)
