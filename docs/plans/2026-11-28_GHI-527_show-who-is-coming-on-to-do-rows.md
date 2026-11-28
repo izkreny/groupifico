@@ -44,4 +44,6 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Should a To do row's Who's coming line and question span under the answer icon and pencil, so they have more room? Settled by the owner in the terminal: no. They stay in the name's column, as lists keep their lower content in the title's column while only cards run it full width, and spanning gained about 48px at 390px without changing what wraps.
+- ::Q2:: Should the Yes, Maybe and No buttons take a line each when all three do not fit, rather than splitting two and one? Settled by the owner in the terminal: yes, wherever they are drawn, added to #527 as AC6.
+- ::Q3:: Does the To do row's Who's coming line keep the people icon the next-up card leads it with? Settled by the owner in the terminal: no. The events list's middle column carries no icons, so on a row the line starts with its words, while the card, whose every fact line is led by an icon, keeps it.
