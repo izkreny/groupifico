@@ -635,8 +635,9 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(response.body).to include target.full_name
-        expect(Nokogiri::HTML(response.body).at_css("#status_history")).to be_nil
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main").text).to include target.full_name
+        expect(html.at_css("#status_history")).to be_nil
       end
 
       # WHY: GHI-477 AC2.
@@ -647,8 +648,9 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(response.body).to include target.full_name
-        expect(Nokogiri::HTML(response.body).at_css("#status_history")).to be_nil
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main").text).to include target.full_name
+        expect(html.at_css("#status_history")).to be_nil
       end
 
       it "shows the member's email, mobile, joined date, roles and status" do
