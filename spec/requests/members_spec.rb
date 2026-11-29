@@ -786,6 +786,19 @@ RSpec.describe "Members", type: :request do
         expect(periods).to eq [ "Since 14 Sep 2026", "1 Jun – 13 Sep 2026", "2 Jan – 31 May 2026" ]
       end
 
+      # WHY: GHI-477 AC1; the column and the line name the `updater`, per ADR 0008.
+      it "labels whoever last wrote each change as its updater, on the table and the timeline" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("#status_history thead th").map { it.text.squish }.first(4)).to eq [ "Status", "From", "To", "Last updated by" ]
+        expect(html.css("#status_history .timeline-end .text-muted").map { it.text.squish }).to eq [ "Updated by #{actor.short_name}", "Updated by #{actor.short_name}", "Updated by #{target.short_name}" ]
+      end
+
       # WHY: GHI-477 AC1.
       it "links whoever last wrote a change to their own page, and names nobody for a change whose writer was deleted" do
         actor  = create(:member, :active, :members_administrator)

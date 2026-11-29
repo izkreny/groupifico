@@ -29,7 +29,7 @@
             <span class="font-semibold"><%= change.status.capitalize %></span>
             <span class="text-xs"><%= status_period(change.starts_on, ends_on) %></span>
             <% if change.updater %>
-              <span class="text-xs text-muted">by <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link link-hover" %></span>
+              <span class="text-xs text-muted">Updated by <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link link-hover" %></span>
             <% end %>
           </div>
 
@@ -49,7 +49,7 @@
     <table class="table">
       <thead>
         <tr>
-          <% [ "Status", "From", "To", "Last written by" ].each do |heading| %>
+          <% [ "Status", "From", "To", "Last updated by" ].each do |heading| %>
             <th scope="col" class="px-0 text-xs font-semibold uppercase tracking-wider text-muted"><%= heading %></th>
           <% end %>
           <th scope="col" class="px-0"><span class="sr-only">Actions</span></th>
