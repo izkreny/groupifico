@@ -795,7 +795,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(actor.group, target)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("#status_history thead th").map { it.text.squish }.first(4)).to eq [ "Status", "From", "To", "Last updated by" ]
+        expect(html.css("#status_history thead th").map { it.text.squish }.first(4)).to eq [ "Status", "From", "To", "Updated by" ]
         expect(html.css("#status_history .timeline-end .text-muted").map { it.text.squish }).to eq [ "Updated by #{actor.short_name}", "Updated by #{actor.short_name}", "Updated by #{target.short_name}" ]
       end
 
