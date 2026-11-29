@@ -149,7 +149,7 @@ RSpec.describe Member::StatusChange, type: :model do
       member.status_changes.new(status: :paused, starts_on: Date.new(2026, 11, 20)).add(updater: owner)
 
       expect([ member.reload.status, Registration.where(member:).count ]).to eq [ "paused", 0 ]
-      expect(history(member).last).to eq [ Date.new(2026, 11, 20), "paused" ]
+      expect(history(member)).to eq [ [ Date.new(2026, 1, 2), "active" ], [ Date.new(2026, 11, 20), "paused" ] ]
     end
 
     # WHY: GHI-477 AC9.
@@ -171,7 +171,7 @@ RSpec.describe Member::StatusChange, type: :model do
       change_on(member, Date.new(2026, 9, 14)).remove(updater: member)
 
       expect([ member.reload.status, Registration.where(member:).count ]).to eq [ "paused", 0 ]
-      expect(member.status_changes.order(:starts_on).pluck(:starts_on, :updater_id).last).to eq [ Date.new(2026, 6, 1), owner.id ]
+      expect(member.status_changes.order(:starts_on).pluck(:starts_on, :updater_id)).to eq [ [ Date.new(2026, 1, 2), member.id ], [ Date.new(2026, 6, 1), owner.id ] ]
     end
 
     # WHY: GHI-477 AC10.
