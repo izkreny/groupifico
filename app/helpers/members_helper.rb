@@ -73,7 +73,7 @@ module MembersHelper
     before, after = change.predecessor, change.successor
 
     consequence = if after.nil?
-      places = " Their places on events that have not ended are taken off." if change.active?
+      places = " Their places on events that have not ended are taken off, and so are their unanswered ones on events since #{before.starts_on.strftime(JOINED_FORMAT)} that are still open to answers." if change.active?
       "#{name} goes back to #{before.status}, as from #{before.starts_on.strftime(JOINED_FORMAT)}.#{places}"
     elsif before&.status == after.status
       "The #{change.status} period goes, and the #{after.status} periods either side of it join into one, #{after.status} since #{before.starts_on.strftime(JOINED_FORMAT)}."
