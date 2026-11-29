@@ -109,7 +109,8 @@ module PrScreenshots
     def shoot(shot, sides, chromium:)
       plan = File.join(dir, "#{shot.name}.json")
       File.write(plan, JSON.pretty_generate(shot.plan(sides, chromium:)))
-      _out, err, status = Open3.capture3("node", tool, plan, dir)
+      # WHY: the tool runs each side's mint step, and `config/boot.rb` picks the export's own Gemfile only where BUNDLE_GEMFILE is unset.
+      _out, err, status = Open3.capture3({ "BUNDLE_GEMFILE" => nil }, "node", tool, plan, dir)
       raise Error, "state #{shot.heading.inspect} could not be shot:\n#{err.strip}" unless status.success?
     end
   end

@@ -191,5 +191,24 @@ RSpec.describe PrScreenshots do
       expect { shooter.shoot(comment.shots.first, sides, chromium: "/usr/bin/chromium") }
         .to raise_error(PrScreenshots::Error, %(state "AC1, AC3 - the dialog opens" could not be shot:\ntimed out waiting for #missing))
     end
+
+    context "when the caller carries a BUNDLE_GEMFILE" do
+      around do |example|
+        original = ENV.fetch("BUNDLE_GEMFILE", nil)
+        ENV["BUNDLE_GEMFILE"] = "/checkout/Gemfile"
+        example.run
+        ENV["BUNDLE_GEMFILE"] = original
+      end
+
+      # WHY: GHI-548 AC3.
+      it "runs the tool without it, so each side's mint step boots on its own export's gems" do
+        tool = File.join(dir, "tool.mjs")
+        File.write(tool, %(process.stderr.write(`BUNDLE_GEMFILE=${process.env.BUNDLE_GEMFILE ?? "unset"}`); process.exit(1);\n))
+        shooter = described_class.new(tool:, dir:)
+
+        expect { shooter.shoot(comment.shots.find { it.heading == "AC2 - the sign-in page" }, sides, chromium: "/usr/bin/chromium") }
+          .to raise_error(PrScreenshots::Error, /BUNDLE_GEMFILE=unset\z/)
+      end
+    end
   end
 end
