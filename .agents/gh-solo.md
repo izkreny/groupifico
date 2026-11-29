@@ -50,9 +50,33 @@ Each section is a Before/After table with a desktop row at 1280×800 and a phone
 
 A criterion nothing on screen can show, such as an absence or an email, gets a section with no image that names the spec example proving it. Screens the branch changed outside any criterion go in a closing "Also changed" section.
 
-The comment is posted only once the review round has finished, which at the end of an `auto` or `go` chain means after the whole chain, never during implementation or before the reviewer has run. A screen that a later fix changes is taken again, and a new comment carrying every section replaces the earlier one, which is deleted with `gh api -X DELETE repos/{owner}/{repo}/issues/comments/<comment-id>`.
+The comment is posted only once the review round has finished, which at the end of an `auto` or `go` chain means after the whole chain, never during implementation or before the reviewer has run. A screen that a later fix changes is taken again, and a new comment carrying every section replaces the earlier one.
 
-The images are attached with `gh`'s `--attach` flag on `gh pr comment`, which rewrites a `![alt](./before.png)` reference in the `--body-file` to the uploaded file's URL, resolving the path against the body file's directory.
+`bin/pr-screenshots <pr-number> <states-file>` takes the pictures and posts the comment, and a rerun replaces the earlier comment, saving its body under `tmp/pr-screenshots/<pr-number>/` first. Choosing the states stays the author's work. The script serves Before from the merge base and After from the pull request's head, both against the checkout's development database, so it refuses where `db/schema.rb` differs between them. It drives an external screenshot tool, which `CAPTURE_PATH` names and without which it refuses.
+
+The states file is YAML: an `intro` paragraph, then `sections` in the comment's order, each a `heading` and optional `text` drawn under it. A section with a `url` is a state to shoot, and also takes:
+
+- `route`, the path printed under each picture, with its parameters named.
+- `as`, the email of the user to sign in as, minted a sign-in link just before it is spent; signed out without it.
+- `steps` and `wait`, the tool's own step list and a selector to wait for before the shot.
+- `alt`, with `before` and `after` descriptions of what each picture shows.
+- `before`, text standing in the Before cell for a state the merge base did not have.
+
+A section without a `url` is prose only, for a spec-example section or "Also changed".
+
+```yaml
+intro: Seen as an owner, on the development data.
+sections:
+  - heading: AC1, AC3 - the dialog opens
+    as: owner.one@example.com
+    url: /groups/1/events/2
+    route: /groups/:group_id/events/:id
+    steps: [ { click: "#cancel" } ]
+    wait: dialog[open]
+    alt: { before: no dialog, after: the dialog }
+  - heading: AC2 - members who may not cancel
+    text: An absence, proven by `spec/requests/events_spec.rb`.
+```
 
 ## Dependencies
 
