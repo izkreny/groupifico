@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+require_relative "../lib/chromium"
+require_relative "../lib/pr_screenshots"
+
+unless ARGV.size == 2 && ARGV.first.match?(/\A\d+\z/)
+  warn "usage: bin/pr-screenshots <pr-number> <states-file>"
+  exit 2
+end
+
+begin
+  PrScreenshots::Run.new(pr: Integer(ARGV[0]), states: File.expand_path(ARGV[1]), checkout: File.expand_path("..", __dir__), chromium: Chromium.path).call
+rescue PrScreenshots::Error, Chromium::NotFound => error
+  warn "pr-screenshots: #{error.message}"
+  exit 1
+end

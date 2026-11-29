@@ -1,0 +1,163 @@
+require "rails_helper"
+
+RSpec.describe PrScreenshots do
+  let(:dir) { Dir.mktmpdir }
+  let(:sides) do
+    [
+      PrScreenshots::Side.new(name: "before", dir: "/exports/before", port: 4001),
+      PrScreenshots::Side.new(name: "after", dir: "/exports/after", port: 4002)
+    ]
+  end
+  let(:comment) do
+    path = File.join(dir, "states.yml")
+    File.write(path, <<~YAML)
+      intro: Seen as an owner, on the development data.
+      sections:
+        - heading: AC1, AC3 - the dialog opens
+          text: The dialog asks before it cancels.
+          as: owner@example.com
+          url: /groups/1/events/2
+          route: /groups/:group_id/events/:id
+          steps: [ { click: "#cancel" } ]
+          wait: dialog[open]
+          alt: { before: no dialog, after: the dialog }
+        - heading: AC2 - the sign-in page
+          url: /session/new
+          route: /session/new
+        - heading: AC4 - the new screen
+          as: owner@example.com
+          url: /groups/1/history
+          route: /groups/:id/history
+          before: No such screen before this branch.
+        - heading: AC5 - members who may not cancel
+          text: An absence, proven by `spec/requests/events_spec.rb`.
+    YAML
+    PrScreenshots::Comment.load(path)
+  end
+
+  after { FileUtils.remove_entry(dir) }
+
+  def plan(heading) = comment.shots.find { it.heading == heading }.plan(sides, chromium: "/usr/bin/chromium")
+
+  describe "a state's capture plan" do
+    # WHY: GHI-548 AC1.
+    it "shoots both sides at 1280×800 and 390×844 in the light theme" do
+      plan = plan("AC1, AC3 - the dialog opens")
+
+      expect(plan).to include(colorScheme: "light", sizes: { "desktop" => [ 1280, 800 ], "phone" => [ 390, 844 ] })
+      expect(plan[:shots]).to eq [ { name: "s1", contexts: %w[ before after ], url: "/groups/1/events/2", steps: [ { "click" => "#cancel" } ], wait: "dialog[open]" } ]
+    end
+
+    # WHY: GHI-548 AC3.
+    it "signs each side in with a link minted in that side's own export, for that side's port" do
+      contexts = plan("AC1, AC3 - the dialog opens")[:contexts]
+
+      expect(contexts.transform_values { it[:base] }).to eq("before" => "http://127.0.0.1:4001", "after" => "http://127.0.0.1:4002")
+      expect(contexts.transform_values { it[:steps].first[:goto] }).to eq(
+        "before" => { cmd: [ "bin/rails", "runner", PrScreenshots::MINT, "owner@example.com", "4001" ], cwd: "/exports/before" },
+        "after" => { cmd: [ "bin/rails", "runner", PrScreenshots::MINT, "owner@example.com", "4002" ], cwd: "/exports/after" }
+      )
+      expect(contexts.values.map { it[:steps].drop(1) }.uniq).to eq [ [ { click: "form[action='/sign_in'] button" }, { waitPathNot: "/sign_in" } ] ]
+    end
+
+    # WHY: GHI-548 AC4.
+    it "removes the development-only picker before every shot" do
+      expect(plan("AC2 - the sign-in page")[:remove]).to eq [ "[data-picker]" ]
+    end
+
+    it "gives a signed-out state's contexts no steps" do
+      expect(plan("AC2 - the sign-in page")[:contexts].values.map { it[:steps] }).to eq [ [], [] ]
+    end
+
+    it "shoots only After for a state the merge base did not have" do
+      plan = plan("AC4 - the new screen")
+
+      expect(plan[:contexts].keys).to eq %w[ after ]
+      expect(plan[:shots].sole[:contexts]).to eq %w[ after ]
+    end
+  end
+
+  describe "the comment" do
+    let(:drawn) do
+      <<~MARKDOWN
+        > 🤖 Written by AI --- read/modified by izkreny! 🤓
+        >
+        > via `bin/pr-screenshots`, screenshots per criterion
+
+        Seen as an owner, on the development data.
+
+        ### AC1, AC3 - the dialog opens
+
+        The dialog asks before it cancels.
+
+        | | Before | After |
+        | --- | --- | --- |
+        | Desktop | ![Before, desktop: no dialog](./s1-before-desktop.png)<br>`/groups/:group_id/events/:id` | ![After, desktop: the dialog](./s1-after-desktop.png)<br>`/groups/:group_id/events/:id` |
+        | Phone | ![Before, phone: no dialog](./s1-before-phone.png)<br>`/groups/:group_id/events/:id` | ![After, phone: the dialog](./s1-after-phone.png)<br>`/groups/:group_id/events/:id` |
+
+        ### AC2 - the sign-in page
+
+        | | Before | After |
+        | --- | --- | --- |
+        | Desktop | ![Before, desktop](./s2-before-desktop.png)<br>`/session/new` | ![After, desktop](./s2-after-desktop.png)<br>`/session/new` |
+        | Phone | ![Before, phone](./s2-before-phone.png)<br>`/session/new` | ![After, phone](./s2-after-phone.png)<br>`/session/new` |
+
+        ### AC4 - the new screen
+
+        | | Before | After |
+        | --- | --- | --- |
+        | Desktop | No such screen before this branch. | ![After, desktop](./s3-after-desktop.png)<br>`/groups/:id/history` |
+        | Phone | No such screen before this branch. | ![After, phone](./s3-after-phone.png)<br>`/groups/:id/history` |
+
+        ### AC5 - members who may not cancel
+
+        An absence, proven by `spec/requests/events_spec.rb`.
+      MARKDOWN
+    end
+
+    it "draws every state as a Before/After table of local images, each over its route path" do
+      expect(comment.body).to eq drawn
+    end
+
+    it "attaches exactly the images its references name" do
+      expect(comment.shots.flat_map(&:pngs)).to eq %w[
+        s1-before-desktop.png s1-after-desktop.png s1-before-phone.png s1-after-phone.png
+        s2-before-desktop.png s2-after-desktop.png s2-before-phone.png s2-after-phone.png
+        s3-after-desktop.png s3-after-phone.png
+      ]
+    end
+  end
+
+  describe ".tool!" do
+    around do |example|
+      original = ENV.fetch("CAPTURE_PATH", nil)
+      example.run
+      ENV["CAPTURE_PATH"] = original
+    end
+
+    # WHY: GHI-548 AC8.
+    it "refuses, naming the variable, when CAPTURE_PATH is unset" do
+      ENV.delete("CAPTURE_PATH")
+
+      expect { described_class.tool! }.to raise_error(PrScreenshots::Error, /CAPTURE_PATH is not set/)
+    end
+
+    it "refuses a CAPTURE_PATH that names no file" do
+      ENV["CAPTURE_PATH"] = File.join(dir, "nothing.mjs")
+
+      expect { described_class.tool! }.to raise_error(PrScreenshots::Error, /CAPTURE_PATH is set to .*nothing\.mjs/)
+    end
+  end
+
+  describe PrScreenshots::Shooter do
+    # WHY: GHI-548 AC7.
+    it "names the state that could not be shot, with the tool's own message" do
+      tool = File.join(dir, "tool.mjs")
+      File.write(tool, %(process.stderr.write("timed out waiting for #missing\\n"); process.exit(1);\n))
+      shooter = described_class.new(tool:, dir:)
+
+      expect { shooter.shoot(comment.shots.first, sides, chromium: "/usr/bin/chromium") }
+        .to raise_error(PrScreenshots::Error, %(state "AC1, AC3 - the dialog opens" could not be shot:\ntimed out waiting for #missing))
+    end
+  end
+end
