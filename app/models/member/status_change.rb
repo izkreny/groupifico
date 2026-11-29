@@ -49,7 +49,7 @@ class Member::StatusChange < ApplicationRecord
 
   # WHY: `:history`, so the audit trail's own inserts, which every transition makes, are never held to rules written for a manager's form.
   validates :starts_on, presence: true, on: :history
-  validate :starts_on_not_after_today, :starts_on_between_its_neighbours, :not_made_invited, on: :history
+  validate :starts_on_not_after_today, :starts_on_between_its_neighbours, :starts_on_from_the_first_change, :not_made_invited, on: :history
 
   # Adds this new change to its member's history. On or after the latest change's day it is a change of the current status; further back it takes its place between its neighbours, or takes over the change already on its day.
   def add(updater: Current.member)
@@ -106,9 +106,13 @@ class Member::StatusChange < ApplicationRecord
     successor.nil?
   end
 
-  # The days this change may start on: after the change before it, before the change after it, and never after today.
+  # The days this change may start on: an added one from the member's first change on, an edited one after the change before it and before the change after it, and never after today.
   def starts_on_range
-    (predecessor&.starts_on&.next_day)..[ successor&.starts_on&.prev_day, Date.current ].compact.min
+    if new_record?
+      member.status_changes.minimum(:starts_on)..Date.current
+    else
+      (predecessor&.starts_on&.next_day)..[ successor&.starts_on&.prev_day, Date.current ].compact.min
+    end
   end
 
   def predecessor
@@ -181,6 +185,12 @@ class Member::StatusChange < ApplicationRecord
       else
         "must be before #{before.strftime(DATE_FORMAT)}"
       end
+    end
+
+    # WHY: a change added before the first one would open the history on a period before the member was ever invited or joined; the first change's own date is moved by editing it, which merges what follows.
+    def starts_on_from_the_first_change
+      first = member.status_changes.minimum(:starts_on)
+      errors.add(:starts_on, "cannot be before #{first.strftime(DATE_FORMAT)}, when the history starts") if new_record? && starts_on && first && starts_on < first
     end
 
     def not_made_invited

@@ -59,7 +59,7 @@ module MembersHelper
 
     if change.new_record?
       latest = change.member.status_changes.maximum(:starts_on)
-      "Today or earlier. From #{latest.strftime(Member::StatusChange::DATE_FORMAT)} on it becomes #{name}'s current status; earlier, it takes its place between the changes around it."
+      "Between #{change.starts_on_range.begin.strftime(Member::StatusChange::DATE_FORMAT)} and today. From #{latest.strftime(Member::StatusChange::DATE_FORMAT)} on it becomes #{name}'s current status; earlier, it takes its place between the changes around it."
     else
       range = change.starts_on_range
       bounds = range.begin ? "Between #{range.begin.strftime(Member::StatusChange::DATE_FORMAT)} and #{range.end.strftime(Member::StatusChange::DATE_FORMAT)}, so it stays between the changes around it." : "#{range.end.strftime(Member::StatusChange::DATE_FORMAT)} or earlier."

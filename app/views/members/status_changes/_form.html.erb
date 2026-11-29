@@ -1,6 +1,6 @@
 <%# locals: (group:, member:, status_change:, submit:, cancel:, fits_at:, leading: nil, namespace: nil) %>
 <% url = status_change.persisted? ? group_member_status_change_path(group, member, status_change) : group_member_status_changes_path(group, member) %>
-<% range = status_change.persisted? ? status_change.starts_on_range : (..Date.current) %>
+<% range = status_change.starts_on_range %>
 <%= form_with(model: status_change, url:, namespace:, class: "contents") do |form| %>
   <%= form.with_error_summary do %>
     <fieldset class="fieldset">

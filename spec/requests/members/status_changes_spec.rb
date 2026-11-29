@@ -37,8 +37,9 @@ RSpec.describe "Members::StatusChanges", type: :request do
         get new_group_member_status_change_path(actor.group, member)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.at_css("form[action='#{group_member_status_changes_path(actor.group, member)}'] input[name='member_status_change[starts_on]']")["max"]).to eq "2026-11-28"
-        expect(html.at_css("#member_status_change_starts_on_hint").text).to eq "Today or earlier. From 14 Sep 2026 on it becomes #{member.full_name}'s current status; earlier, it takes its place between the changes around it."
+        field = html.at_css("form[action='#{group_member_status_changes_path(actor.group, member)}'] input[name='member_status_change[starts_on]']")
+        expect([ field["min"], field["max"] ]).to eq [ "2026-01-02", "2026-11-28" ]
+        expect(html.at_css("#member_status_change_starts_on_hint").text).to eq "Between 2 Jan 2026 and today. From 14 Sep 2026 on it becomes #{member.full_name}'s current status; earlier, it takes its place between the changes around it."
       end
     end
 

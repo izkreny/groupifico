@@ -227,6 +227,16 @@ RSpec.describe Member::StatusChange, type: :model do
       expect(invitee.reload.status).to eq "active"
     end
 
+    # WHY: GHI-477 RF1; the history opens on the member's first change, whose own date moves by editing it.
+    it "refuses adding a change before the member's first one, changing nothing" do
+      added = member.status_changes.new(status: :paused, starts_on: Date.new(2026, 1, 1))
+
+      expect(added.add(updater: owner)).to be false
+
+      expect(added.errors[:starts_on]).to eq [ "cannot be before 2 Jan 2026, when the history starts" ]
+      expect([ member.reload.status, history(member) ]).to eq [ "active", [ [ Date.new(2026, 1, 2), "active" ] ] ]
+    end
+
     it "refuses adding a change into invited" do
       added = member.status_changes.new(status: :invited, starts_on: Date.new(2026, 3, 1))
 
