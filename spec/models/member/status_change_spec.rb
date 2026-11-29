@@ -206,6 +206,16 @@ RSpec.describe Member::StatusChange, type: :model do
       expect([ owner.reload.status, history(owner) ]).to eq [ "active", [ [ Date.new(2026, 1, 2), "active" ] ] ]
     end
 
+    # WHY: GHI-477 AC11.
+    it "refuses adding a change that would pause the last active owner, changing nothing" do
+      change = owner.status_changes.new(status: :paused, starts_on: Date.new(2026, 11, 20))
+
+      expect(change.add(updater: owner)).to be false
+
+      expect(change.errors[:status]).to eq [ "cannot leave the group without an active owner" ]
+      expect([ owner.reload.status, history(owner) ]).to eq [ "active", [ [ Date.new(2026, 1, 2), "active" ] ] ]
+    end
+
     it "refuses removing the latest change when the one before it is the invitation, since nobody goes back to invited" do
       on(2026, 3, 1)
       invitee = create(:member, :invited, group: owner.group)
