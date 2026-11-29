@@ -78,45 +78,8 @@ RSpec.describe PrScreenshots do
   end
 
   describe "the comment" do
-    let(:drawn) do
-      <<~MARKDOWN
-        > 🤖 Written by AI --- read/modified by izkreny! 🤓
-        >
-        > via `bin/pr-screenshots`, screenshots per criterion
-
-        Seen as an owner, on the development data.
-
-        ### AC1, AC3 - the dialog opens
-
-        The dialog asks before it cancels.
-
-        | | Before | After |
-        | --- | --- | --- |
-        | Desktop | ![Before, desktop: no dialog](./s1-before-desktop.png)<br>`/groups/:group_id/events/:id` | ![After, desktop: the dialog](./s1-after-desktop.png)<br>`/groups/:group_id/events/:id` |
-        | Phone | ![Before, phone: no dialog](./s1-before-phone.png)<br>`/groups/:group_id/events/:id` | ![After, phone: the dialog](./s1-after-phone.png)<br>`/groups/:group_id/events/:id` |
-
-        ### AC2 - the sign-in page
-
-        | | Before | After |
-        | --- | --- | --- |
-        | Desktop | ![Before, desktop](./s2-before-desktop.png)<br>`/session/new` | ![After, desktop](./s2-after-desktop.png)<br>`/session/new` |
-        | Phone | ![Before, phone](./s2-before-phone.png)<br>`/session/new` | ![After, phone](./s2-after-phone.png)<br>`/session/new` |
-
-        ### AC4 - the new screen
-
-        | | Before | After |
-        | --- | --- | --- |
-        | Desktop | No such screen before this branch. | ![After, desktop](./s3-after-desktop.png)<br>`/groups/:id/history` |
-        | Phone | No such screen before this branch. | ![After, phone](./s3-after-phone.png)<br>`/groups/:id/history` |
-
-        ### AC5 - members who may not cancel
-
-        An absence, proven by `spec/requests/events_spec.rb`.
-      MARKDOWN
-    end
-
     it "draws every state as a Before/After table of local images, each over its route path" do
-      expect(comment.body).to eq drawn
+      expect(comment.body).to eq file_fixture("pr-screenshots-comment.md").read
     end
 
     it "attaches exactly the images its references name" do
@@ -188,7 +151,7 @@ RSpec.describe PrScreenshots do
       File.write(tool, %(process.stderr.write("timed out waiting for #missing\\n"); process.exit(1);\n))
       shooter = described_class.new(tool:, dir:)
 
-      expect { shooter.shoot(comment.shots.first, sides, chromium: "/usr/bin/chromium") }
+      expect { shooter.shoot(comment.shots.find { it.heading == "AC1, AC3 - the dialog opens" }, sides, chromium: "/usr/bin/chromium") }
         .to raise_error(PrScreenshots::Error, %(state "AC1, AC3 - the dialog opens" could not be shot:\ntimed out waiting for #missing))
     end
 
