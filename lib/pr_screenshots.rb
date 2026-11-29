@@ -28,7 +28,7 @@ module PrScreenshots
 
   # WHY: a comment that only quotes the via line, or another author's, is not one this script posted, and deleting it would destroy somebody's words.
   def self.earlier(comments, login:, posted:)
-    comments.filter_map { it["id"].to_s if it["login"] == login && it["body"].start_with?(HEADER) } - [ posted.to_s ]
+    comments.filter_map { it["id"].to_s if it["login"] == login && it["body"].gsub("\r\n", "\n").start_with?(HEADER) } - [ posted.to_s ]
   end
 
   def self.uploaded?(body, count) = !body.include?("](./") && body.scan(UPLOAD).size == count

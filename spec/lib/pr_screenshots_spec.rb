@@ -104,6 +104,13 @@ RSpec.describe PrScreenshots do
 
       expect(described_class.earlier(comments, login: "izkreny", posted: "4")).to eq %w[ 1 ]
     end
+
+    # WHY: GHI-548 AC6.
+    it "picks one of its own comments that GitHub returns with CRLF line endings" do
+      crlf = "> 🤖 Written by AI --- read/modified by izkreny! 🤓\r\n>\r\n> via `bin/pr-screenshots`, screenshots per criterion\r\n\r\nBefore is"
+
+      expect(described_class.earlier([ { "id" => 5, "login" => "izkreny", "body" => crlf } ], login: "izkreny", posted: "6")).to eq %w[ 5 ]
+    end
   end
 
   describe ".uploaded?" do
