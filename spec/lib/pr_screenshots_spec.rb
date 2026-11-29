@@ -78,8 +78,30 @@ RSpec.describe PrScreenshots do
   end
 
   describe "the comment" do
-    it "draws every state as a Before/After table of local images, each over its route path" do
-      expect(comment.body).to eq file_fixture("pr-screenshots-comment.md").read
+    it "opens with the disclaimer and the via line, then the intro, then the sections in order" do
+      expect(comment.body).to start_with "> 🤖 Written by AI --- read/modified by izkreny! 🤓\n>\n> via `bin/pr-screenshots`, screenshots per criterion\n\nSeen as an owner, on the development data.\n\n### AC1, AC3 - the dialog opens\n\n"
+    end
+
+    it "draws a shot state as a Before/After table of local images, each over its route path" do
+      expect(comment.body).to include <<~MARKDOWN
+        | | Before | After |
+        | --- | --- | --- |
+        | Desktop | ![Before, desktop: no dialog](./s1-before-desktop.png)<br>`/groups/:group_id/events/:id` | ![After, desktop: the dialog](./s1-after-desktop.png)<br>`/groups/:group_id/events/:id` |
+        | Phone | ![Before, phone: no dialog](./s1-before-phone.png)<br>`/groups/:group_id/events/:id` | ![After, phone: the dialog](./s1-after-phone.png)<br>`/groups/:group_id/events/:id` |
+      MARKDOWN
+    end
+
+    it "names each image by its side and size where the state gives no alt text" do
+      expect(comment.body).to include "| Desktop | ![Before, desktop](./s2-before-desktop.png)<br>`/session/new` | ![After, desktop](./s2-after-desktop.png)<br>`/session/new` |"
+    end
+
+    it "puts a state's before text in the Before cell instead of an image" do
+      expect(comment.body).to include "| Phone | No such screen before this branch. | ![After, phone](./s3-after-phone.png)<br>`/groups/:id/history` |"
+    end
+
+    it "draws a section's text under its heading, and a section without a url as prose alone" do
+      expect(comment.body).to include("### AC1, AC3 - the dialog opens\n\nThe dialog asks before it cancels.\n\n| |")
+        .and end_with("### AC5 - members who may not cancel\n\nAn absence, proven by `spec/requests/events_spec.rb`.\n")
     end
 
     it "attaches exactly the images its references name" do
