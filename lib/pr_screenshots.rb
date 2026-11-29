@@ -13,6 +13,7 @@ module PrScreenshots
   VIA = "via `bin/pr-screenshots`, screenshots per criterion".freeze
   DISCLAIMER = "> 🤖 Written by AI --- read/modified by izkreny! 🤓".freeze
   HEADER = "#{DISCLAIMER}\n>\n> #{VIA}".freeze
+  UPLOAD = "](https://github.com/user-attachments/assets/".freeze
   MINT = 'puts Rails.application.routes.url_helpers.sign_in_url(token: SignInToken.mint(User.find_by!(email: ARGV[0])), host: "127.0.0.1", port: ARGV[1])'.freeze
 
   class Error < StandardError; end
@@ -24,6 +25,13 @@ module PrScreenshots
 
     path
   end
+
+  # WHY: a comment that only quotes the via line, or another author's, is not one this script posted, and deleting it would destroy somebody's words.
+  def self.earlier(comments, login:, posted:)
+    comments.filter_map { it["id"].to_s if it["login"] == login && it["body"].start_with?(HEADER) } - [ posted.to_s ]
+  end
+
+  def self.uploaded?(body, count) = !body.include?("](./") && body.scan(UPLOAD).size == count
 
   Side = Data.define(:name, :dir, :port) do
     def base = "http://127.0.0.1:#{port}"
@@ -218,19 +226,23 @@ module PrScreenshots
         id = url[/issuecomment-(\d+)/, 1] or raise Error, "gh pr comment printed no comment URL: #{url.inspect}"
 
         posted = comment_body(id)
-        uploaded = posted.scan("](https://github.com/user-attachments/assets/").size
-        if posted.include?("](./") || uploaded != pngs.size
-          raise Error, "comment #{url} carries #{uploaded} of #{pngs.size} uploaded images or a local reference, so the earlier comment is kept."
+        unless PrScreenshots.uploaded?(posted, pngs.size)
+          rejected = File.join(@out, "rejected-#{id}.md")
+          File.write(rejected, posted)
+          delete(id)
+          raise Error, "comment #{id} came back without every image uploaded, so it is saved to #{rejected} and deleted, and the earlier comment is kept."
         end
 
-        (screenshot_comments - [ id ]).each do |earlier|
-          File.write(File.join(@out, "replaced-#{earlier}.md"), comment_body(earlier))
+        login = run!("gh", "api", "user", "--jq", ".login").strip
+        PrScreenshots.earlier(comments, login:, posted: id).each do |earlier|
+          replaced = File.join(@out, "replaced-#{earlier}.md")
+          File.write(replaced, comment_body(earlier))
           delete(earlier)
-          puts "replaced #{earlier}, saved to #{File.join(@out, "replaced-#{earlier}.md")}"
+          puts "replaced #{earlier}, saved to #{replaced}"
         end
 
-        left = screenshot_comments
-        raise Error, "expected only comment #{id} to carry the via line, found #{left.join(", ")}" unless left == [ id ]
+        left = PrScreenshots.earlier(comments, login:, posted: id)
+        raise Error, "comment #{id} is posted, but #{left.join(", ")} still carry the screenshots header" if left.any?
 
         puts url
       end
@@ -239,8 +251,8 @@ module PrScreenshots
 
       def delete(id) = run!("gh", "api", "-X", "DELETE", "repos/{owner}/{repo}/issues/comments/#{id}")
 
-      def screenshot_comments
-        run!("gh", "api", "--paginate", "repos/{owner}/{repo}/issues/#{@pr}/comments", "--jq", ".[] | select(.body | contains(#{VIA.to_json})) | .id").split
+      def comments
+        run!("gh", "api", "--paginate", "repos/{owner}/{repo}/issues/#{@pr}/comments", "--jq", ".[] | {id, login: .user.login, body}").lines.map { JSON.parse(it) }
       end
 
       def run!(*args, **options)

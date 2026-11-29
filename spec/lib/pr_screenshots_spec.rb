@@ -128,6 +128,38 @@ RSpec.describe PrScreenshots do
     end
   end
 
+  describe ".earlier" do
+    # WHY: GHI-548 AC6.
+    it "picks only the comments this script posted under the login, never the one just posted" do
+      header = "> 🤖 Written by AI --- read/modified by izkreny! 🤓\n>\n> via `bin/pr-screenshots`, screenshots per criterion\n\nBefore is"
+      comments = [
+        { "id" => 1, "login" => "izkreny", "body" => header },
+        { "id" => 2, "login" => "izkreny", "body" => "The last run left `via \\`bin/pr-screenshots\\`, screenshots per criterion` behind.\n\n#{header}" },
+        { "id" => 3, "login" => "mentor", "body" => header },
+        { "id" => 4, "login" => "izkreny", "body" => header }
+      ]
+
+      expect(described_class.earlier(comments, login: "izkreny", posted: "4")).to eq %w[ 1 ]
+    end
+  end
+
+  describe ".uploaded?" do
+    let(:uploaded) { "![Before, desktop](https://github.com/user-attachments/assets/a)<br>`/` | ![After, desktop](https://github.com/user-attachments/assets/b)<br>`/`" }
+
+    # WHY: GHI-548 AC5.
+    it "accepts a body whose every image was uploaded" do
+      expect(described_class.uploaded?(uploaded, 2)).to be true
+    end
+
+    it "refuses a body still carrying a local reference" do
+      expect(described_class.uploaded?("#{uploaded} | ![Before, phone](./s1-before-phone.png)", 2)).to be false
+    end
+
+    it "refuses a body with fewer uploads than images" do
+      expect(described_class.uploaded?(uploaded, 3)).to be false
+    end
+  end
+
   describe ".tool!" do
     around do |example|
       original = ENV.fetch("CAPTURE_PATH", nil)
