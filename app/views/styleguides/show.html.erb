@@ -265,7 +265,7 @@
 
   <%# WHY: the paused sample's own history, whose latest change is the one its form edits. %>
   <% if allowed_to?(:index?, Member::StatusChange.new(member: @paused)) %>
-    <% changes = @paused.status_changes.order(starts_on: :desc).includes(updater: :profile).strict_loading(false) %>
+    <% changes = @paused.status_changes.order(starts_on: :desc).includes(updater: :profile) %>
     <%= render layout: "styleguides/section", locals: { title: "Status history" } do |theme| %>
       <%= render "members/status_history", group: @group, member: @paused, changes:, namespace: theme %>
     <% end %>
