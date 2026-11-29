@@ -263,6 +263,18 @@
     <% end %>
   <% end %>
 
+  <%# WHY: the paused sample's own history, whose latest change is the one its form edits. %>
+  <% if allowed_to?(:index?, Member::StatusChange.new(member: @paused)) %>
+    <% changes = @paused.status_changes.order(starts_on: :desc).includes(updater: :profile) %>
+    <%= render layout: "styleguides/section", locals: { title: "Status history" } do |theme| %>
+      <%= render "members/status_history", group: @group, member: @paused, changes:, namespace: theme %>
+    <% end %>
+
+    <%= render layout: "styleguides/section", locals: { title: "Status change form" } do |theme| %>
+      <%= render "members/status_changes/form", group: @group, member: @paused, status_change: changes.first, submit: "Save change", fits_at: 19, cancel: "#", namespace: "#{theme}_status_change" %>
+    <% end %>
+  <% end %>
+
   <%# WHY: the signed-in user's own profile, the one Edit profile lets anybody reach, rather than a sample's nobody else could open. %>
   <%= render layout: "styleguides/section", locals: { title: "Profile" } do %>
     <%= render "user_profiles/user_profile", user_profile: Current.user.profile %>

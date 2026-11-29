@@ -84,6 +84,10 @@
     </dl>
   </div>
 
+  <% if @status_changes %>
+    <%= render "members/status_history", group: @group, member: @member, changes: @status_changes %>
+  <% end %>
+
   <% if @managed_events.any? %>
     <section class="flex flex-col gap-2" aria-labelledby="manages">
       <h3 id="manages" class="font-semibold">Manages</h3>

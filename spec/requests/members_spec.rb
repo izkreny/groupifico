@@ -584,6 +584,18 @@ RSpec.describe "Members", type: :request do
   end
 
   describe "GET /groups/:group_id/members/:id" do
+    # A member active from 2 Jan, paused from 1 Jun and active again from 14 Sep 2026, each change written by `updater`, with today 28 Nov 2026.
+    def three_periods(updater)
+      travel_to Time.zone.local(2026, 1, 2, 12)
+      member = create(:member, :active, group: updater.group)
+      travel_to Time.zone.local(2026, 11, 28, 12)
+      member.change_status(:paused, starts_on: Date.new(2026, 6, 1), updater:)
+      member.change_status(:active, starts_on: Date.new(2026, 9, 14), updater:)
+      member
+    end
+
+    def history_rows(html) = html.css("#status_history table tbody tr").map { |row| row.css("td").first(4).map { it.text.squish } }
+
     context "when not signed in" do
       it "redirects to the sign-in page" do
         member = create(:member)
@@ -613,6 +625,32 @@ RSpec.describe "Members", type: :request do
         get group_member_path(member.group, member)
 
         expect(response).to have_http_status :ok
+      end
+
+      # WHY: GHI-477 AC2.
+      it "draws no status history for a member holding no role" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main").text).to include target.full_name
+        expect(html.at_css("#status_history")).to be_nil
+      end
+
+      # WHY: GHI-477 AC2.
+      it "draws no status history for an events administrator" do
+        reader = create(:member, :active, :events_administrator)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main").text).to include target.full_name
+        expect(html.at_css("#status_history")).to be_nil
       end
 
       it "shows the member's email, mobile, joined date, roles and status" do
@@ -721,6 +759,74 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}']")).to be_empty
       end
 
+      # WHY: GHI-477 AC1.
+      it "lists the member's changes newest first, each with its status, start, end and who last wrote it" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq [
+          [ "active", "14 Sep 2026", "—no end yet", actor.short_name ],
+          [ "paused", "1 Jun 2026", "13 Sep 2026", actor.short_name ],
+          [ "active", "2 Jan 2026", "31 May 2026", target.short_name ]
+        ]
+      end
+
+      # WHY: GHI-477 AC1.
+      it "draws each period on the phone's timeline with its shared month and year written once" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        periods = Nokogiri::HTML(response.body).css("#status_history .timeline-end .text-xs:first-of-type").map(&:text)
+        expect(periods).to eq [ "Since 14 Sep 2026", "1 Jun – 13 Sep 2026", "2 Jan – 31 May 2026" ]
+      end
+
+      # WHY: GHI-477 AC1; the column and the line name the `updater`, per ADR 0008.
+      it "labels whoever last wrote each change as its updater, on the table and the timeline" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("#status_history thead th").map { it.text.squish }.first(4)).to eq [ "Status", "From", "To", "Updated by" ]
+        expect(html.css("#status_history .timeline-end .text-muted").map { it.text.squish }).to eq [ "Updated by #{actor.short_name}", "Updated by #{actor.short_name}", "Updated by #{target.short_name}" ]
+      end
+
+      # WHY: GHI-477 AC1.
+      it "links whoever last wrote a change to their own page, and names nobody for a change whose writer was deleted" do
+        actor  = create(:member, :active, :members_administrator)
+        writer = create(:member, :active, :members_administrator, group: actor.group)
+        target = three_periods(writer)
+        writer.destroy!
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(history_rows(html).map(&:last)).to eq [ "", "", target.short_name ]
+        expect(html.css("#status_history table a.link").map { it["href"] }).to eq [ group_member_path(actor.group, target) ]
+      end
+
+      # WHY: GHI-477 AC1.
+      it "offers the add button and a pencil per change" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("#status_history a[aria-label='Add status change']")["href"]).to eq new_group_member_status_change_path(actor.group, target)
+        expect(html.css("#status_history table a[aria-label^='Edit']").map { it["aria-label"] }).to eq [ "Edit active from 14 Sep 2026", "Edit paused from 1 Jun 2026", "Edit active from 2 Jan 2026" ]
+      end
+
       it "leaves the mark off the page of a member who has never signed in" do
         actor = create(:member, :active, :members_administrator)
         added = create(:member, group: actor.group, user: create(:user, first_signed_in_at: nil))
@@ -733,6 +839,17 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as an owner" do
+      # WHY: GHI-477 AC2.
+      it "draws the member's status history" do
+        actor  = create(:member, :active, :owner)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(history_rows(Nokogiri::HTML(response.body)).size).to eq 1
+      end
+
       it "offers the edit link" do
         actor  = create(:member, :active, :owner)
         target = create(:member, group: actor.group)
@@ -745,6 +862,17 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as an administrator" do
+      # WHY: GHI-477 AC2.
+      it "draws the member's status history" do
+        actor  = create(:member, :active, :administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(history_rows(Nokogiri::HTML(response.body)).size).to eq 1
+      end
+
       it "offers the edit link" do
         actor  = create(:member, :active, :administrator)
         target = create(:member, group: actor.group)
@@ -753,6 +881,21 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         expect(response.body).to include edit_group_member_path(target.group, target)
+      end
+    end
+
+    context "when signed in as a paused members administrator" do
+      # WHY: GHI-477 AC2.
+      it "draws the history, which is a read, with no add button and no pencil" do
+        actor  = create(:member, :paused, :members_administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(history_rows(html).size).to eq 1
+        expect(html.css("#status_history a.btn")).to be_empty
       end
     end
 
@@ -938,30 +1081,6 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("[name='member[email]']")).to be_empty
       end
 
-      it "offers the status as one radio per status, the member's own checked" do
-        actor  = create(:member, :active, :members_administrator)
-        target = create(:member, :paused, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(target.group, target)
-
-        radios = Nokogiri::HTML(response.body).css("input[type=radio][name='member[status]']")
-        expect(radios.map { it["value"] }).to eq %w[active paused inactive]
-        expect(radios.select { it["checked"] }.map { it["value"] }).to eq [ "paused" ]
-      end
-
-      it "offers a required start date that defaults to today and goes no later (#126 AC4)" do
-        actor  = create(:member, :active, :members_administrator)
-        target = create(:member, :paused, group: actor.group)
-        sign_in_as(actor.user)
-        travel_to Time.zone.local(2026, 11, 9, 12)
-
-        get edit_group_member_path(target.group, target)
-
-        field = Nokogiri::HTML(response.body).at_css("input[type=date][name='member[status_starts_on]']")
-        expect(field.attributes.slice("value", "max", "required").transform_values(&:value)).to eq("value" => "2026-11-09", "max" => "2026-11-09", "required" => "required")
-      end
-
       it "offers Remove" do
         actor  = create(:member, :active, :members_administrator)
         target = create(:member, group: actor.group)
@@ -970,6 +1089,19 @@ RSpec.describe "Members", type: :request do
         get edit_group_member_path(target.group, target)
 
         expect(Nokogiri::HTML(response.body).at_css("form[action='#{group_member_path(target.group, target)}'] button").text.strip).to eq "Remove"
+      end
+
+      # WHY: the roles are the form's only field, and this column may not grant one, so a Save would save nothing.
+      it "draws the member's name and Remove alone, the removal being the page's only write" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main h2").text).to eq target.full_name
+        expect(html.css("main input[name='_method']").map { it["value"] }).to eq [ "delete" ]
       end
 
       it "refuses the form while the member is paused" do
@@ -993,6 +1125,19 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as an administrator" do
+      # WHY: the roles are the form's only field, and this column may not grant one, so a Save would save nothing.
+      it "draws the member's name and Remove alone, the removal being the page's only write" do
+        actor  = create(:member, :active, :administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main h2").text).to eq target.full_name
+        expect(html.css("main input[name='_method']").map { it["value"] }).to eq [ "delete" ]
+      end
+
       it "offers no role checkboxes, so never an owner box" do
         actor  = create(:member, :active, :administrator)
         member = create(:member, :active, group: actor.group)
@@ -1226,7 +1371,7 @@ RSpec.describe "Members", type: :request do
         member = create(:member, :administrator, group: owner.group)
         sign_in_as(owner.user)
 
-        patch group_member_path(member.group, member), params: { member: { status: "active", roles: [ "" ] } }
+        patch group_member_path(member.group, member), params: { member: { roles: [ "" ] } }
 
         expect(response).to redirect_to group_member_path(member.group, member)
         expect(member.reload.roles).to be_empty
@@ -1236,7 +1381,7 @@ RSpec.describe "Members", type: :request do
         owner = create(:member, :active, :owner)
         sign_in_as(owner.user)
 
-        patch group_member_path(owner.group, owner), params: { member: { status: "active", roles: [ "", "owner" ] } }
+        patch group_member_path(owner.group, owner), params: { member: { roles: [ "", "owner" ] } }
 
         expect(flash[:alert]).to be_nil
         expect(flash[:notice]).to eq "Member was successfully updated."
@@ -1265,37 +1410,6 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as a members administrator" do
-      it "changes a member's status" do
-        actor  = create(:member, :active, :members_administrator)
-        member = create(:member, :active, group: actor.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { status: "paused" } }
-
-        expect(member.reload).to be_paused
-      end
-
-      it "re-renders the edit page when the member is invalid" do
-        actor  = create(:member, :active, :members_administrator)
-        member = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { status: "" } }
-
-        expect(response).to have_http_status :unprocessable_content
-      end
-
-      it "refuses a posted invited status, which the form never offers" do
-        actor  = create(:member, :active, :members_administrator)
-        member = create(:member, :active, group: actor.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { status: "invited" } }
-
-        expect(response).to have_http_status :unprocessable_content
-        expect(member.reload).to be_active
-      end
-
       it "ignores a posted group_id, leaving the membership in its own group" do
         actor  = create(:member, :active, :members_administrator)
         member = create(:member, group: actor.group)
@@ -1332,109 +1446,16 @@ RSpec.describe "Members", type: :request do
       end
     end
 
-    # The roles check asks whether the posted set differs from the one the member holds, not whether
-    # a `roles` key arrived. The form posts roles only for an acting user who may grant them, but one
-    # loaded while they could and submitted after they no longer can still carries the unchanged list,
-    # and an administrator must keep their own row.
-    context "when a members administrator changes a status from a start date" do
-      def changes_of(member) = member.status_changes.order(:starts_on).pluck(:status, :starts_on, :updater_id)
-
-      let(:actor)  { create(:member, :active, :members_administrator) }
-      let(:member) { create(:member, :active, group: actor.group) }
-
-      before do
-        travel_to Time.zone.local(2026, 11, 2, 12)
-        member
-        sign_in_as(actor.user)
-        travel_to Time.zone.local(2026, 11, 9, 12)
-      end
-
-      it "records the change from the posted start date, made by the acting member (#126 AC4)" do
-        patch group_member_path(member.group, member), params: { member: { status: "paused", status_starts_on: "2026-11-05" } }
-
-        expect(changes_of(member)).to eq [ [ "active", Date.new(2026, 11, 2), member.id ], [ "paused", Date.new(2026, 11, 5), actor.id ] ]
-      end
-
-      it "refuses a start date after today on the start date field, recording nothing (#126 AC5)" do
-        patch group_member_path(member.group, member), params: { member: { status: "paused", status_starts_on: "2026-11-10" } }
-
-        expect(response).to have_http_status :unprocessable_content
-        expect(Nokogiri::HTML(response.body).at_css("#member_status_starts_on_error").text).to eq "Starts on cannot be after today"
-        expect([ member.reload.status, changes_of(member).size ]).to eq [ "active", 1 ]
-      end
-
-      it "refuses a blank start date on the start date field, recording nothing" do
-        patch group_member_path(member.group, member), params: { member: { status: "paused", status_starts_on: "" } }
-
-        expect(response).to have_http_status :unprocessable_content
-        expect(Nokogiri::HTML(response.body).at_css("#member_status_starts_on_error").text).to eq "Starts on can't be blank"
-        expect([ member.reload.status, changes_of(member).size ]).to eq [ "active", 1 ]
-      end
-
-      it "refuses a start date before the latest change on the start date field, recording nothing (#126 AC12)" do
-        patch group_member_path(member.group, member), params: { member: { status: "paused", status_starts_on: "2026-11-01" } }
-
-        expect(response).to have_http_status :unprocessable_content
-        expect(Nokogiri::HTML(response.body).at_css("#member_status_starts_on_error").text).to eq "Starts on cannot be before 2 Nov 2026, when the current status started"
-        expect([ member.reload.status, changes_of(member).size ]).to eq [ "active", 1 ]
-      end
-
-      it "sends a refused change back with the picked status still checked" do
-        patch group_member_path(member.group, member), params: { member: { status: "paused", status_starts_on: "2026-11-10" } }
-
-        expect(Nokogiri::HTML(response.body).css("input[type=radio][name='member[status]'][checked]").map { it["value"] }).to eq [ "paused" ]
-      end
-
-      it "writes nothing when the status is posted unchanged, whatever start date comes with it" do
-        updated_at = member.updated_at
-        travel 1.hour
-
-        patch group_member_path(member.group, member), params: { member: { status: "active", status_starts_on: "2026-11-05" } }
-
-        expect(response).to redirect_to group_member_path(member.group, member)
-        expect(member.reload.updated_at).to eq updated_at
-      end
-
-      it "records no change when only the roles are saved, whatever start date is posted (#126 AC7)" do
-        owner = create(:member, :active, :owner, group: actor.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(member.group, member), params: { member: { status: "active", status_starts_on: "2026-11-10", roles: [ "events_administrator" ] } }
-
-        expect(response).to redirect_to group_member_path(member.group, member)
-        expect([ member.reload.role_names, changes_of(member).size ]).to eq [ [ "events_administrator" ], 1 ]
-      end
-
-      it "removes the member's registration on an event that has not ended when the form pauses them (#330 AC7)" do
-        registration = create(:registration, member:, event: create(:event, group: member.group, starts_at: Time.zone.local(2026, 11, 12, 18)), status: :yes)
-
-        patch group_member_path(member.group, member), params: { member: { status: "paused", status_starts_on: "2026-11-09" } }
-
-        expect(response).to redirect_to group_member_path(member.group, member)
-        expect(Registration.exists?(registration.id)).to be false
-      end
-
-      it "removes nothing when the form's start date is refused (#330 AC6)" do
-        registration = create(:registration, member:, event: create(:event, group: member.group, starts_at: Time.zone.local(2026, 11, 12, 18)), status: :yes)
-
-        patch group_member_path(member.group, member), params: { member: { status: "paused", status_starts_on: "2026-11-10" } }
-
-        expect(response).to have_http_status :unprocessable_content
-        expect(Registration.exists?(registration.id)).to be true
-      end
-    end
-
     context "when signed in as an administrator" do
-      it "changes a status while posting the roles the member already holds" do
+      it "saves a form posting the roles the member already holds, which grants nothing" do
         actor  = create(:member, :active, :administrator)
         member = create(:member, :active, :events_administrator, group: actor.group)
         sign_in_as(actor.user)
 
-        patch group_member_path(member.group, member),
-          params: { member: { status: "paused", roles: [ "events_administrator" ] } }
+        patch group_member_path(member.group, member), params: { member: { roles: [ "events_administrator" ] } }
 
-        expect(member.reload).to be_paused
-        expect(member.roles.map(&:name)).to eq [ "events_administrator" ]
+        expect(response).to redirect_to group_member_path(member.group, member)
+        expect(member.reload.roles.map(&:name)).to eq [ "events_administrator" ]
       end
 
       it "cannot grant a role" do
@@ -1457,19 +1478,6 @@ RSpec.describe "Members", type: :request do
 
         expect(response).to redirect_to root_path
         expect(member.reload.roles.map(&:name)).to eq [ "events_administrator" ]
-      end
-    end
-
-    context "when the status change would leave the group without an active owner" do
-      it "re-renders the edit page and leaves the member active" do
-        owner = create(:member, :active, :owner)
-        create(:member, group: owner.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(owner.group, owner), params: { member: { status: "paused" } }
-
-        expect(response).to have_http_status :unprocessable_content
-        expect(owner.reload).to be_active
       end
     end
 

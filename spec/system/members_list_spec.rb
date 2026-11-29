@@ -100,7 +100,7 @@ RSpec.describe "The members list", type: :system do
   end
 
   it "lands on a member's edit form from the pencil" do
-    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    actor  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :with_all_attributes, group: actor.group)
     sign_in_as actor.user
 

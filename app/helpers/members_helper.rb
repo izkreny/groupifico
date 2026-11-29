@@ -21,13 +21,69 @@ module MembersHelper
     end
   end
 
-  # WHY: `invited` is no choice the member form offers, because a member enters it only by being invited and leaves it only by their own Join or Decline.
+  # WHY: `invited` is no choice a status change offers, because a member enters it only by being invited and leaves it only by their own Join or Decline.
   def member_status_choices
     Member.statuses.keys.excluding("invited").map { [ it.capitalize, it ] }
   end
 
   def member_joined_on(member)
     member.created_at.strftime(JOINED_FORMAT)
+  end
+
+  # Each change, newest first, beside the day its period ends: the day before the next newer change starts, and none for the current one, per ADR 0008.
+  def status_history_rows(changes)
+    changes.each_with_index.map { |change, index| [ change, (changes[index - 1].starts_on.prev_day unless index.zero?) ] }
+  end
+
+  # A period as the history row reads it, the shared month and year written once: "Since 14 Sep 2026", "1 Jun – 13 Sep 2026", "8 – 11 Jan 2025".
+  def status_period(starts_on, ends_on)
+    if ends_on.nil?
+      "Since #{starts_on.strftime(Member::StatusChange::DATE_FORMAT)}"
+    elsif starts_on == ends_on
+      starts_on.strftime(Member::StatusChange::DATE_FORMAT)
+    else
+      start_format = if starts_on.year != ends_on.year then Member::StatusChange::DATE_FORMAT elsif starts_on.month != ends_on.month then "%-d %b" else "%-d" end
+      "#{starts_on.strftime(start_format)} – #{ends_on.strftime(Member::StatusChange::DATE_FORMAT)}"
+    end
+  end
+
+  # WHY: the invitation's own change is the one that offers invited, so its form shows the status it holds; no other change may become one.
+  def status_change_choices(change)
+    choices = member_status_choices
+    change.invited? ? [ [ "Invited", "invited" ], *choices ] : choices
+  end
+
+  # The start date's rule, stated before anything is refused: the bounds an edited change keeps, or where an added one lands.
+  def status_change_starts_on_hint(change)
+    name = change.member.full_name
+
+    if change.new_record?
+      latest = change.member.status_changes.maximum(:starts_on)
+      "Between #{change.starts_on_range.begin.strftime(Member::StatusChange::DATE_FORMAT)} and today. From #{latest.strftime(Member::StatusChange::DATE_FORMAT)} on it becomes #{name}'s current status; earlier, it takes its place between the changes around it."
+    else
+      range = change.starts_on_range
+      bounds = range.begin ? "Between #{range.begin.strftime(Member::StatusChange::DATE_FORMAT)} and #{range.end.strftime(Member::StatusChange::DATE_FORMAT)}, so it stays between the changes around it." : "#{range.end.strftime(Member::StatusChange::DATE_FORMAT)} or earlier."
+      change.latest? ? "#{bounds} This is #{name}'s current status." : bounds
+    end
+  end
+
+  # What removing a change does to the periods around it, which the confirm sheet names before anything goes.
+  def status_change_removal_body(change)
+    name = change.member.full_name
+    before, after = change.predecessor, change.successor
+
+    consequence = if after.nil?
+      places = " Their places on events that have not ended are taken off, and so are their unanswered ones on events since #{before.starts_on.strftime(Member::StatusChange::DATE_FORMAT)} that are still open to answers." if change.active?
+      "#{name} goes back to #{before.status}, as from #{before.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}.#{places}"
+    elsif before&.status == after.status
+      "The #{change.status} period goes, and the #{after.status} periods either side of it join into one, #{after.status} since #{before.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}."
+    elsif before
+      "The #{change.status} period goes, and the #{before.status} one before it runs on until #{after.starts_on.prev_day.strftime(Member::StatusChange::DATE_FORMAT)}."
+    else
+      "The #{change.status} period goes, and #{name}'s history starts with the #{after.status} one on #{after.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}."
+    end
+
+    "#{consequence} This can't be undone."
   end
 
   private
