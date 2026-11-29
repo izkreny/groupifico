@@ -12,6 +12,7 @@ module PrScreenshots
   PICKER = "[data-picker]".freeze
   VIA = "via `bin/pr-screenshots`, screenshots per criterion".freeze
   DISCLAIMER = "> 🤖 Written by AI --- read/modified by izkreny! 🤓".freeze
+  HEADER = "#{DISCLAIMER}\n>\n> #{VIA}".freeze
   MINT = 'puts Rails.application.routes.url_helpers.sign_in_url(token: SignInToken.mint(User.find_by!(email: ARGV[0])), host: "127.0.0.1", port: ARGV[1])'.freeze
 
   class Error < StandardError; end
@@ -92,7 +93,7 @@ module PrScreenshots
 
     def body
       parts = sections.map { |section| [ "### #{section.heading}", section.text, section.shot&.table ].compact.join("\n\n") }
-      [ "#{DISCLAIMER}\n>\n> #{VIA}", intro, *parts ].compact.join("\n\n") + "\n"
+      [ HEADER, intro, *parts ].compact.join("\n\n") + "\n"
     end
   end
 
@@ -224,7 +225,7 @@ module PrScreenshots
 
         (screenshot_comments - [ id ]).each do |earlier|
           File.write(File.join(@out, "replaced-#{earlier}.md"), comment_body(earlier))
-          run!("gh", "api", "-X", "DELETE", "repos/{owner}/{repo}/issues/comments/#{earlier}")
+          delete(earlier)
           puts "replaced #{earlier}, saved to #{File.join(@out, "replaced-#{earlier}.md")}"
         end
 
@@ -235,6 +236,8 @@ module PrScreenshots
       end
 
       def comment_body(id) = run!("gh", "api", "repos/{owner}/{repo}/issues/comments/#{id}", "--jq", ".body")
+
+      def delete(id) = run!("gh", "api", "-X", "DELETE", "repos/{owner}/{repo}/issues/comments/#{id}")
 
       def screenshot_comments
         run!("gh", "api", "--paginate", "repos/{owner}/{repo}/issues/#{@pr}/comments", "--jq", ".[] | select(.body | contains(#{VIA.to_json})) | .id").split
