@@ -52,7 +52,7 @@ A criterion nothing on screen can show, such as an absence or an email, gets a s
 
 The comment is posted only once the review round has finished, which at the end of an `auto` or `go` chain means after the whole chain, never during implementation or before the reviewer has run. A screen that a later fix changes is taken again, and a new comment carrying every section replaces the earlier one.
 
-`bin/pr-screenshots <pr-number> <states-file>` takes the pictures and posts the comment, and a rerun replaces the earlier comment, saving its body under `tmp/pr-screenshots/<pr-number>/` first. Choosing the states stays the author's work. The script serves Before from the merge base and After from the pull request's head, both against the checkout's development database, so it refuses where `db/schema.rb` differs between them. It drives an external screenshot tool, which `CAPTURE_PATH` names and without which it refuses.
+`bin/pr-screenshots <pr-number> <states-file>` takes the pictures and posts the comment, and a rerun replaces the earlier comment, saving its body under `tmp/pr-screenshots/<pr-number>/` first. Choosing the states stays the author's work. The script serves Before from the merge base and After from the pull request's head, both against the checkout's development database, so it refuses where `db/schema.rb` differs between them. It drives an external screenshot tool, which `CAPTURE_PATH` names and without which it refuses: the tool is `scripts/capture.mjs` in the `browser-verification` skill.
 
 The states file is YAML: an `intro` paragraph, then `sections` in the comment's order, each a `heading` and optional `text` drawn under it. A section with a `url` is a state to shoot, and also takes:
 
