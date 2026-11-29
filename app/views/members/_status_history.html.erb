@@ -34,7 +34,7 @@
           </div>
 
           <% if allowed_to?(:edit?, change) %>
-            <%= link_to edit_group_member_status_change_path(group, member, change), class: "btn btn-ghost btn-circle btn-sm text-primary flex-none", aria: { label: "Edit #{change.status} from #{change.starts_on.strftime(MembersHelper::JOINED_FORMAT)}" } do %>
+            <%= link_to edit_group_member_status_change_path(group, member, change), class: "btn btn-ghost btn-circle btn-sm text-primary flex-none", aria: { label: "Edit #{change.status} from #{change.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}" } do %>
               <%= icon :edit, class: "size-icon-control" %>
             <% end %>
           <% end %>
@@ -61,10 +61,10 @@
         <% rows.each do |change, ends_on| %>
           <tr id="<%= dom_id change, namespace %>">
             <td class="px-0 py-2"><span class="badge badge-sm badge-ghost"><%= change.status %></span></td>
-            <td class="px-0 py-2"><%= change.starts_on.strftime(MembersHelper::JOINED_FORMAT) %></td>
+            <td class="px-0 py-2"><%= change.starts_on.strftime(Member::StatusChange::DATE_FORMAT) %></td>
             <td class="px-0 py-2">
               <% if ends_on %>
-                <%= ends_on.strftime(MembersHelper::JOINED_FORMAT) %>
+                <%= ends_on.strftime(Member::StatusChange::DATE_FORMAT) %>
               <% else %>
                 <span aria-hidden="true">—</span><span class="sr-only">no end yet</span>
               <% end %>
@@ -76,7 +76,7 @@
             </td>
             <td class="px-0 py-2 text-end">
               <% if allowed_to?(:edit?, change) %>
-                <%= link_to edit_group_member_status_change_path(group, member, change), class: "btn btn-ghost btn-circle btn-sm text-primary", aria: { label: "Edit #{change.status} from #{change.starts_on.strftime(MembersHelper::JOINED_FORMAT)}" } do %>
+                <%= link_to edit_group_member_status_change_path(group, member, change), class: "btn btn-ghost btn-circle btn-sm text-primary", aria: { label: "Edit #{change.status} from #{change.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}" } do %>
                   <%= icon :edit, class: "size-icon-control" %>
                 <% end %>
               <% end %>

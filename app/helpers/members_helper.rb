@@ -38,12 +38,12 @@ module MembersHelper
   # A period as the history row reads it, the shared month and year written once: "Since 14 Sep 2026", "1 Jun – 13 Sep 2026", "8 – 11 Jan 2025".
   def status_period(starts_on, ends_on)
     if ends_on.nil?
-      "Since #{starts_on.strftime(JOINED_FORMAT)}"
+      "Since #{starts_on.strftime(Member::StatusChange::DATE_FORMAT)}"
     elsif starts_on == ends_on
-      starts_on.strftime(JOINED_FORMAT)
+      starts_on.strftime(Member::StatusChange::DATE_FORMAT)
     else
-      start_format = if starts_on.year != ends_on.year then JOINED_FORMAT elsif starts_on.month != ends_on.month then "%-d %b" else "%-d" end
-      "#{starts_on.strftime(start_format)} – #{ends_on.strftime(JOINED_FORMAT)}"
+      start_format = if starts_on.year != ends_on.year then Member::StatusChange::DATE_FORMAT elsif starts_on.month != ends_on.month then "%-d %b" else "%-d" end
+      "#{starts_on.strftime(start_format)} – #{ends_on.strftime(Member::StatusChange::DATE_FORMAT)}"
     end
   end
 
@@ -59,10 +59,10 @@ module MembersHelper
 
     if change.new_record?
       latest = change.member.status_changes.maximum(:starts_on)
-      "Today or earlier. From #{latest.strftime(JOINED_FORMAT)} on it becomes #{name}'s current status; earlier, it takes its place between the changes around it."
+      "Today or earlier. From #{latest.strftime(Member::StatusChange::DATE_FORMAT)} on it becomes #{name}'s current status; earlier, it takes its place between the changes around it."
     else
       range = change.starts_on_range
-      bounds = range.begin ? "Between #{range.begin.strftime(JOINED_FORMAT)} and #{range.end.strftime(JOINED_FORMAT)}, so it stays between the changes around it." : "#{range.end.strftime(JOINED_FORMAT)} or earlier."
+      bounds = range.begin ? "Between #{range.begin.strftime(Member::StatusChange::DATE_FORMAT)} and #{range.end.strftime(Member::StatusChange::DATE_FORMAT)}, so it stays between the changes around it." : "#{range.end.strftime(Member::StatusChange::DATE_FORMAT)} or earlier."
       change.latest? ? "#{bounds} This is #{name}'s current status." : bounds
     end
   end
@@ -73,14 +73,14 @@ module MembersHelper
     before, after = change.predecessor, change.successor
 
     consequence = if after.nil?
-      places = " Their places on events that have not ended are taken off, and so are their unanswered ones on events since #{before.starts_on.strftime(JOINED_FORMAT)} that are still open to answers." if change.active?
-      "#{name} goes back to #{before.status}, as from #{before.starts_on.strftime(JOINED_FORMAT)}.#{places}"
+      places = " Their places on events that have not ended are taken off, and so are their unanswered ones on events since #{before.starts_on.strftime(Member::StatusChange::DATE_FORMAT)} that are still open to answers." if change.active?
+      "#{name} goes back to #{before.status}, as from #{before.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}.#{places}"
     elsif before&.status == after.status
-      "The #{change.status} period goes, and the #{after.status} periods either side of it join into one, #{after.status} since #{before.starts_on.strftime(JOINED_FORMAT)}."
+      "The #{change.status} period goes, and the #{after.status} periods either side of it join into one, #{after.status} since #{before.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}."
     elsif before
-      "The #{change.status} period goes, and the #{before.status} one before it runs on until #{after.starts_on.prev_day.strftime(JOINED_FORMAT)}."
+      "The #{change.status} period goes, and the #{before.status} one before it runs on until #{after.starts_on.prev_day.strftime(Member::StatusChange::DATE_FORMAT)}."
     else
-      "The #{change.status} period goes, and #{name}'s history starts with the #{after.status} one on #{after.starts_on.strftime(JOINED_FORMAT)}."
+      "The #{change.status} period goes, and #{name}'s history starts with the #{after.status} one on #{after.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}."
     end
 
     "#{consequence} This can't be undone."

@@ -84,7 +84,7 @@ module Member::Statuses
       elsif status_starts_on.future?
         errors.add(:status_starts_on, "cannot be after today")
       elsif latest && status_starts_on < latest.starts_on
-        errors.add(:status_starts_on, "cannot be before #{latest.starts_on.strftime("%-d %b %Y")}, when the current status started")
+        errors.add(:status_starts_on, "cannot be before #{latest.starts_on.strftime(Member::StatusChange::DATE_FORMAT)}, when the current status started")
       end
     end
 
