@@ -64,8 +64,8 @@
     <%= render "styleguides/foundations/character_set" %>
   <% end %>
 
-  <%= render layout: "styleguides/section", locals: { title: "Alert", docs: "https://daisyui.com/components/alert/" } do %>
-    <%= render "styleguides/components/alert", original: @next_up %>
+  <%= render layout: "styleguides/section", locals: { title: "Alert", docs: "https://daisyui.com/components/alert/" } do |theme| %>
+    <%= render "styleguides/components/alert", original: @next_up, theme: %>
   <% end %>
 
   <%= render layout: "styleguides/section", locals: { title: "Badge", docs: "https://daisyui.com/components/badge/" } do %>

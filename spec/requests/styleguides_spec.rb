@@ -27,6 +27,16 @@ RSpec.describe "The styleguide", type: :request do
         expect(html.css("label[for]").map { it["for"] }.uniq.reject { ids[it] == 1 }).to be_empty
       end
 
+      # WHY: GHI-556 RF3. The To do reminder carries an id of its own, so each twin of the Alert section names its copy after its theme rather than repeating the one the group home uses.
+      it "names each twin's To do reminder after its theme" do
+        plant_styleguide_group
+        sign_in_as(create(:user))
+
+        get "/styleguide"
+
+        expect(Nokogiri::HTML(response.body).css("[id^=to_do_reminder]").map { it["id"] }).to eq %w[ to_do_reminder_organic to_do_reminder_organic-dark ]
+      end
+
       # What reads through SQL: the roster's rows, the credits and the count tags.
       # A table of their own under daisyUI's, so the app's tokens are never read as daisyUI's.
       it "lists the app's own colour tokens apart from daisyUI's" do
