@@ -41,43 +41,43 @@ A cell marked `x` means the column grants the capability. A blank means it does 
 
 ### Group
 
-| Capability                                                               | member | owner | administrator | events_administrator | members_administrator |
-|--------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
-| See the group and its details                                            |   x    |   x   |       x       |          x           |           x           |
-| See the addresses the group and its events point at                      |   x    |   x   |       x       |          x           |           x           |
-| Edit the group's name, type and description                              |        |   x   |               |                      |                       |
-| Set or correct the group's home address                                  |        |   x   |               |                      |                       |
-| Delete the group and everything in it                                    |        |   x   |               |                      |                       |
+| Capability                                                                            | member | owner | administrator | events_administrator | members_administrator |
+|---------------------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
+| See the group and its details                                                         |   x    |   x   |       x       |          x           |           x           |
+| See the addresses the group and its events point at                                   |   x    |   x   |       x       |          x           |           x           |
+| Edit the group's name, type and description                                           |        |   x   |               |                      |                       |
+| Set or correct the group's home address                                               |        |   x   |               |                      |                       |
+| Delete the group and everything in it                                                 |        |   x   |               |                      |                       |
 
 ### Members
 
-| Capability                                                               | member | owner | administrator | events_administrator | members_administrator |
-|--------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
-| See the member list and each active or paused member's details           |   x    |   x   |       x       |          x           |           x           |
-| See who has left, not joined yet or not signed in yet, and their details |        |   x   |       x       |                      |           x           |
-| Add a person to the group by their email address                         |        |   x   |       x       |                      |           x           |
-| Create, regenerate or delete the group's join link                       |        |   x   |       x       |                      |           x           |
-| See a member's status history and who made each change                   |        |   x   |       x       |                      |           x           |
-| Change a member's status                                                 |        |   x   |       x       |                      |           x           |
-| Grant or revoke a member's roles other than owner                        |        |   x   |               |                      |                       |
-| Remove a member from the group                                           |        |   x   |       x       |                      |           x           |
-| Make another member an owner                                             |        |   x   |               |                      |                       |
+| Capability                                                                            | member | owner | administrator | events_administrator | members_administrator |
+|---------------------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
+| See the member list and each active or paused member's details                        |   x    |   x   |       x       |          x           |           x           |
+| See who has left or not joined yet, with their details, and who has not signed in yet |        |   x   |       x       |                      |           x           |
+| Add a person to the group by their email address                                      |        |   x   |       x       |                      |           x           |
+| Create, regenerate or delete the group's join link                                    |        |   x   |       x       |                      |           x           |
+| See a member's status history and who made each change                                |        |   x   |       x       |                      |           x           |
+| Change a member's status                                                              |        |   x   |       x       |                      |           x           |
+| Grant or revoke a member's roles other than owner                                     |        |   x   |               |                      |                       |
+| Remove a member from the group                                                        |        |   x   |       x       |                      |           x           |
+| Make another member an owner                                                          |        |   x   |               |                      |                       |
 
 ### Events
 
-| Capability                                                               | member | owner | administrator | events_administrator | members_administrator | manager |
-|--------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|:-------:|
-| See the group's events and each event's details                          |   x    |   x   |       x       |          x           |           x           |    x    |
-| See who is registered for an event, and their answers                    |   x    |   x   |       x       |          x           |           x           |    x    |
-| See the To do list                                                       |   x    |   x   |       x       |          x           |           x           |    x    |
-| See on To do the events waiting on whoever runs them                     |        |   x   |       x       |          x           |                       |    x    |
-| Create an event, including duplicating an existing one                   |        |   x   |       x       |          x           |                       |         |
-| Edit an event, including its status and location                         |        |   x   |       x       |          x           |                       |    x    |
-| Delete an event                                                          |        |   x   |       x       |          x           |                       |         |
-| Set or change their own answer                                           |   x    |   x   |       x       |          x           |           x           |    x    |
-| Register a member for an event, or request a response                    |        |   x   |       x       |          x           |                       |    x    |
-| Change another member's answer                                           |        |   x   |       x       |          x           |                       |    x    |
-| Remove a registration, their own included                                |        |   x   |       x       |          x           |                       |    x    |
+| Capability                                                                            | member | owner | administrator | events_administrator | members_administrator | manager |
+|---------------------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|:-------:|
+| See the group's events and each event's details                                       |   x    |   x   |       x       |          x           |           x           |    x    |
+| See who is registered for an event, and their answers                                 |   x    |   x   |       x       |          x           |           x           |    x    |
+| See the To do list                                                                    |   x    |   x   |       x       |          x           |           x           |    x    |
+| See on To do the events waiting on whoever runs them                                  |        |   x   |       x       |          x           |                       |    x    |
+| Create an event, including duplicating an existing one                                |        |   x   |       x       |          x           |                       |         |
+| Edit an event, including its status and location                                      |        |   x   |       x       |          x           |                       |    x    |
+| Delete an event                                                                       |        |   x   |       x       |          x           |                       |         |
+| Set or change their own answer                                                        |   x    |   x   |       x       |          x           |           x           |    x    |
+| Register a member for an event, or request a response                                 |        |   x   |       x       |          x           |                       |    x    |
+| Change another member's answer                                                        |        |   x   |       x       |          x           |                       |    x    |
+| Remove a registration, their own included                                             |        |   x   |       x       |          x           |                       |    x    |
 
 **Where each column's authority lives.** For the role columns it is `Role::NAMES`, which holds the vocabulary, and two predicates on `Member`: `can_manage?`, which asks `Role#grants?` how a role name answers a module question, and `owner?`, which asks `Role#owner?`. A role column that is not in `Role::NAMES` is a bug in these tables. For `member` it is `ApplicationPolicy`'s two pre-checks, and for `manager` it is `events.manager_id`, neither of which consults a role row at all.
 
