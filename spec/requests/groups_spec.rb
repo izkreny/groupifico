@@ -1036,7 +1036,7 @@ RSpec.describe "Groups", type: :request do
 
         get group_path(member.group)
 
-        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder")&.text&.squish).to eq "1 event is waiting on you. View To do"
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder")&.text&.squish).to eq "1 event needs your attention."
       end
 
       # WHY: GHI-556 AC2.
@@ -1082,7 +1082,7 @@ RSpec.describe "Groups", type: :request do
 
         get group_path(actor.group)
 
-        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "3 events are waiting on you."
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "3 events need your attention."
       end
 
       # WHY: GHI-556 AC6. A manager confirms or concludes only the event they manage, so the ended one nobody manages is not theirs.
@@ -1094,7 +1094,7 @@ RSpec.describe "Groups", type: :request do
 
         get group_path(actor.group)
 
-        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "2 events are waiting on you."
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "2 events need your attention."
       end
 
       # WHY: GHI-556 AC6. A member holding no role has only the question put to them.
@@ -1106,7 +1106,7 @@ RSpec.describe "Groups", type: :request do
 
         get group_path(actor.group)
 
-        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "1 event needs your attention."
       end
 
       # WHY: GHI-556 N1. A paused member may not answer, so their To do is empty and nothing reminds them.

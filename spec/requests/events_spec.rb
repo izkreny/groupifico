@@ -2795,7 +2795,7 @@ RSpec.describe "Events", type: :request do
 
       get group_event_path(member.group, event)
 
-      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "1 event needs your attention."
     end
 
     # WHY: GHI-556 AC1.
@@ -2806,7 +2806,7 @@ RSpec.describe "Events", type: :request do
 
       get group_events_path(member.group)
 
-      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "1 event needs your attention."
     end
 
     # WHY: GHI-556 AC4.

@@ -125,6 +125,19 @@ RSpec.describe "The group shell", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-556 AC7. The longest count the reminder draws still takes one line on a phone, which only a browser can lay out. Counted over a range of the link's text, since the link is a flex item and so a block, whose own client rects are one however many lines it wraps to.
+  it "keeps the To do reminder on one line on a phone, even at 99+" do
+    actor = create(:member, :active, :events_administrator, group: create(:group))
+    Event.insert_all(Array.new(100) { |n| { group_id: actor.group_id, creator_id: actor.id, name: "Rehearsal #{n}", status: Event.statuses[:unconfirmed], starts_at: (n + 1).days.from_now, ends_at: (n + 1).days.from_now + 2.hours } })
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(actor.group)
+
+    expect(page).to have_link "99+ events need your attention."
+    expect(page.evaluate_script("(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#to_do_reminder a')); return range.getClientRects().length })()")).to eq 1
+  end
+
   # WHY: GHI-556 AC2. That the reminder's link arrives on To do, where the reminder is gone, is what only a browser shows.
   it "leads the To do reminder to To do, where it is gone" do
     member = create(:member, :active, group: create(:group))
@@ -133,7 +146,7 @@ RSpec.describe "The group shell", type: :system do
     resize_to ViewportHelper::MOBILE
 
     visit group_path(member.group)
-    click_link "View To do"
+    click_link "1 event needs your attention."
 
     expect(page).to have_current_path group_events_path(member.group, scope: "to_do")
     expect(page).to have_no_css "#to_do_reminder"

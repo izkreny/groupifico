@@ -1768,7 +1768,7 @@ RSpec.describe "Members", type: :request do
 
       get group_members_path(member.group)
 
-      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "1 event needs your attention."
     end
   end
 end
