@@ -85,7 +85,7 @@ ThreadSafety:
 # real events, and the events and members lists' examples capping their
 # tab and sheet counts at 99+ need 100 real rows, since each cap is
 # reached through the count query and only rows prove the screen uses it.
-# The group shell's example keeping the To do reminder on one line at 99+
+# The group home's example keeping the To do reminder on one line at 99+
 # needs 100 real To do events for the same reason.
 # A file is the narrowest scope config has, so the default limit holds
 # everywhere else - #411, #484, #556.
@@ -94,7 +94,7 @@ FactoryBot/ExcessiveCreateList:
     - "spec/requests/events_spec.rb"
     - "spec/requests/groups_spec.rb"
     - "spec/requests/members_spec.rb"
-    - "spec/system/group_shell_spec.rb"
+    - "spec/system/group_home_spec.rb"
 
 # One behavior per example still holds; the default `Max: 1` mistakes
 # facets of one behavior for several behaviors. A request spec asserting

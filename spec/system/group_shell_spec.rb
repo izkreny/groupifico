@@ -112,46 +112,6 @@ RSpec.describe "The group shell", type: :system do
     expect(page).to have_current_path group_events_path(member.group)
   end
 
-  # WHY: GHI-556 AC1. That the reminder paints is what only a browser shows.
-  it "paints the To do reminder, with no accessibility violations" do
-    member = create(:member, :active, group: create(:group))
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
-    sign_in_as member.user
-    resize_to ViewportHelper::MOBILE
-
-    visit group_path(member.group)
-
-    expect(page).to paint "#to_do_reminder"
-    expect(page).to be_accessible
-  end
-
-  # WHY: GHI-556 AC7. The longest count the reminder draws still takes one line on a phone, which only a browser can lay out. Counted over a range of the link's text, since the link is a flex item and so a block, whose own client rects are one however many lines it wraps to.
-  it "keeps the To do reminder on one line on a phone, even at 99+" do
-    actor = create(:member, :active, :events_administrator, group: create(:group))
-    create_list(:event, 100, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-    sign_in_as actor.user
-    resize_to ViewportHelper::MOBILE
-
-    visit group_path(actor.group)
-
-    expect(page).to have_link "You have 99+ events in To do."
-    expect(page.evaluate_script("(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#to_do_reminder a')); return range.getClientRects().length })()")).to eq 1
-  end
-
-  # WHY: GHI-556 AC2. That the reminder's link arrives on To do is what only a browser shows.
-  it "leads the To do reminder to To do" do
-    member = create(:member, :active, group: create(:group))
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
-    sign_in_as member.user
-    resize_to ViewportHelper::MOBILE
-
-    visit group_path(member.group)
-    click_link "You have 1 event in To do."
-
-    expect(page).to have_current_path group_events_path(member.group, scope: "to_do")
-    expect(page).to be_accessible
-  end
-
   it "lands on the members list when the Members tab is used" do
     member = create(:member, group: create(:group))
     sign_in_as member.user
