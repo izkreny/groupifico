@@ -94,16 +94,42 @@ RSpec.describe Group::ImportFile do
     expect(errors(file)).to contain_exactly(a_string_including("`/members/0/frist_name`"))
   end
 
-  # WHY: GHI-571 N4. The event description's 25,000 is the model's, below its column's 100,000.
-  it "refuses values longer than the app keeps" do
-    file["group"]["name"] = "Z" * 251
-    file["members"][0]["mobile_phone"] = "1" * 51
-    file["addresses"][0]["country_code"] = "HRVHR1"
-    file["events"][0]["description"] = "a" * 25_001
+  # WHY: GHI-571 N4. The description's 25,000 is the model's, below its column's 100,000.
+  it "refuses a group name or description longer than a group keeps" do
+    file["group"].merge!("name" => "a" * 251, "description" => "a" * 25_001)
+
+    expect(errors(file)).to contain_exactly(a_string_including("`/group/name`"), a_string_including("`/group/description`"))
+  end
+
+  # WHY: GHI-571 N4.
+  it "refuses address fields longer than an address keeps" do
+    file["addresses"][0].merge!(
+      "name" => "a" * 251, "street_name" => "a" * 251, "building_number" => "a" * 251, "city" => "a" * 251,
+      "postal_code" => "a" * 101, "state_code" => "a" * 51, "country_code" => "a" * 6
+    )
 
     expect(errors(file)).to contain_exactly(
-      a_string_including("`/group/name`"), a_string_including("`/members/0/mobile_phone`"),
-      a_string_including("`/addresses/0/country_code`"), a_string_including("`/events/0/description`")
+      a_string_including("`/addresses/0/name`"), a_string_including("`/addresses/0/street_name`"), a_string_including("`/addresses/0/building_number`"),
+      a_string_including("`/addresses/0/city`"), a_string_including("`/addresses/0/postal_code`"), a_string_including("`/addresses/0/state_code`"),
+      a_string_including("`/addresses/0/country_code`")
     )
+  end
+
+  # WHY: GHI-571 N4. The email is 252 characters, each of its domain labels short enough to stay a valid address.
+  it "refuses member fields longer than a member's profile keeps" do
+    file["members"] << { "email" => "aaaa@#{"b" * 60}.#{"b" * 60}.#{"b" * 60}.#{"b" * 60}.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-02-11" } ] }
+    file["members"][0].merge!("first_name" => "a" * 251, "last_name" => "a" * 251, "mobile_phone" => "1" * 51)
+
+    expect(errors(file)).to contain_exactly(
+      a_string_including("`/members/0/first_name`"), a_string_including("`/members/0/last_name`"),
+      a_string_including("`/members/0/mobile_phone`"), a_string_including("`/members/1/email`")
+    )
+  end
+
+  # WHY: GHI-571 N4. The description's 25,000 is the model's, below its column's 100,000.
+  it "refuses an event name or description longer than an event keeps" do
+    file["events"][0].merge!("name" => "a" * 251, "description" => "a" * 25_001)
+
+    expect(errors(file)).to contain_exactly(a_string_including("`/events/0/name`"), a_string_including("`/events/0/description`"))
   end
 end
