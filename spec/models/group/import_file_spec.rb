@@ -88,6 +88,13 @@ RSpec.describe Group::ImportFile do
     expect(described_class.new(%({\n  "format": 1,\n}\n)).errors).to contain_exactly(a_string_including("line 3"))
   end
 
+  # WHY: GHI-571 AC4. JSON is UTF-8 text, and a file saved as Windows-1250 still parses.
+  it "refuses text that is not UTF-8, naming the line" do
+    text = file_fixture("group_import.json").read.b.sub("Horvat", "Babi\xE8".b).force_encoding(Encoding::UTF_8)
+
+    expect(described_class.new(text).errors).to contain_exactly("the file is not UTF-8 text, at line 11")
+  end
+
   # WHY: GHI-571 N1. Only a member's email is required, so a misspelt optional key must fail rather than be dropped.
   it "refuses a key the format does not name" do
     file["members"][0]["frist_name"] = "Ana"

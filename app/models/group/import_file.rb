@@ -11,9 +11,18 @@ class Group::ImportFile
   def valid? = errors.empty?
 
   private
+    # WHY: the encoding is checked before parsing, because `JSON.parse` takes bytes no UTF-8 text holds into a name, so a file saved as Windows-1250 would otherwise pass.
     def check(json)
-      JSONSchemer.schema(SCHEMA).validate(JSON.parse(json)).map { it["error"] }
+      if line = first_line_not_in_utf8(json)
+        [ "the file is not UTF-8 text, at line #{line}" ]
+      else
+        JSONSchemer.schema(SCHEMA).validate(JSON.parse(json)).map { it["error"] }
+      end
     rescue JSON::ParserError => error
       [ error.message ]
+    end
+
+    def first_line_not_in_utf8(json)
+      json.each_line.with_index(1).find { |text, _| !text.valid_encoding? }&.last
     end
 end

@@ -36,4 +36,13 @@ RSpec.describe "groups:check", type: :task do
       expect { expect { run_task(%({\n  "format": 1,\n}\n)) }.to raise_error(SystemExit) }.to output(a_string_including("line 3")).to_stdout
     }.to output("Not valid: fix the errors above and check it again.\n").to_stderr
   end
+
+  # WHY: GHI-571 AC4.
+  it "prints the line of a file that is not UTF-8 and aborts" do
+    text = file_fixture("group_import.json").read.b.sub("Horvat", "Babi\xE8".b).force_encoding(Encoding::UTF_8)
+
+    expect {
+      expect { expect { run_task(text) }.to raise_error(SystemExit) }.to output("the file is not UTF-8 text, at line 11\n").to_stdout
+    }.to output("Not valid: fix the errors above and check it again.\n").to_stderr
+  end
 end
