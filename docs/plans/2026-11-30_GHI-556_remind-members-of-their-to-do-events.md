@@ -45,3 +45,4 @@ None.
 ## Settled
 
 - ::Q1:: Should the reminder's text fit one line on a phone, and how should it read? Settled by the owner in the terminal: the text reads "1 event needs your attention." or "2 events need your attention.", ending on a period, and the whole sentence is the link to To do, with no separate "View To do". AC7 on #556 holds it to one line at 390px wide, even at 99+, asserted in `spec/system/group_shell_spec.rb` by the link drawing a single line box.
+- ::Q2:: Should the sentence open on its number, and which screens show the reminder? Settled by the owner in the terminal: it reads "You have N events in To do." or "You have 1 event in To do.", since "Note:" in front wrapped at 99+, and only the group's home screen shows it. #556's AC1, AC4, N2 and N3 say so, the count moves into `GroupsController#show`, and the layout's slot and the To do tab's opt-out go.
