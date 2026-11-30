@@ -44,4 +44,4 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Should the reminder's text fit one line on a phone, and how should it read? Settled by the owner in the terminal: the text reads "1 event needs your attention." or "2 events need your attention.", ending on a period, and the whole sentence is the link to To do, with no separate "View To do". AC7 on #556 holds it to one line at 390px wide, even at 99+, asserted in `spec/system/group_shell_spec.rb` by the link drawing a single line box.
