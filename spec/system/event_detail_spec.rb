@@ -840,6 +840,19 @@ RSpec.describe "The event detail", type: :system do
     expect(rim("a[aria-label='Edit']")).to eq face("a[aria-label='Edit']")
   end
 
+  # WHY: GHI-558 AC1. The same edge under a finger, where nothing hovers and the press rule clears the border alone.
+  it "tints a pressed ghost button edge to edge, with no rim" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    pressed = face_pressed("a[aria-label='Edit']")
+
+    expect(rim("a[aria-label='Edit']")).to eq pressed
+    let_go_elsewhere
+  end
+
   # WHY: GHI-558 N5. The current answer clears its fill with `not-hover:bg-transparent`, which holds for good where nothing can hover, and daisyUI's own press skips an `aria-current` button.
   it "tints the current answer while a finger is on it" do
     owner, event, = rostered_event
