@@ -3,8 +3,8 @@
 <header class="navbar bg-base-100 border-b border-base-content/5 min-h-0 gap-2.5 px-4 py-3">
   <span class="flex-none grid size-icon-control place-items-center">
     <% if back_path %>
-      <%# WHY: a 32px box, the size of every other icon control, centred on the 20px slot by its inset, so the chevron is tapped as easily as they are and stays where the group mark stands. %>
-      <%= link_to back_path, class: "grid size-control -m-control-inset place-items-center text-primary", aria: { label: "Back" } do %>
+      <%# WHY: an icon button like every other, so its 32px box is tapped as easily as theirs and tints under a finger as they do, centred on the 20px slot by its inset so the chevron stays where the group mark stands. %>
+      <%= link_to back_path, class: "btn btn-ghost btn-circle btn-sm -m-control-inset text-primary", aria: { label: "Back" } do %>
         <%= icon :back, class: "size-icon-control" %>
       <% end %>
     <% elsif group %>

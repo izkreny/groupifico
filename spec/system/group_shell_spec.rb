@@ -383,6 +383,22 @@ RSpec.describe "The group shell", type: :system do
     JS
   end
 
+  # WHY: GHI-558. The back chevron is an icon control like the pencil beside a group's name, so a finger on it tints it as one, edge to edge with no rim.
+  it "tints the back chevron under a finger, as every icon button" do
+    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit edit_group_path(member.group)
+    at_rest = face("header a[aria-label='Back']")
+    pressed = face_pressed("header a[aria-label='Back']")
+    ringed = rim("header a[aria-label='Back']")
+    let_go_elsewhere
+
+    expect(pressed).not_to eq at_rest
+    expect(ringed).to eq pressed
+  end
+
   # `text-primary` is the colour the current tab, the back chevron and the icon buttons all paint,
   # so primary against `base-100` is the theme's one text-on-ground pair the shell depends on. axe
   # cannot see it: the tab is an icon with no text. Watched failing at 3.0:1 with light primary set
