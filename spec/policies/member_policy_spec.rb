@@ -335,6 +335,107 @@ RSpec.describe MemberPolicy, type: :policy do
     end
   end
 
+  # The row that gives an inactive member's details to the columns that add a person, who keep their writes on one, because a status change is how a member who left comes back.
+  describe "an inactive member" do
+    let(:group)   { create(:group) }
+    let(:actor)   { create(:member, group:) }
+    let(:record)  { create(:member, :inactive, group:) }
+    let(:context) { { user: actor.user } }
+
+    describe_rule :show? do
+      # WHY: GHI-568 AC1.
+      failed "for a member holding no role"
+
+      # WHY: GHI-568 AC1.
+      failed "for an events administrator, whose column the row leaves blank" do
+        let(:actor) { create(:member, :events_administrator, group:) }
+      end
+
+      # WHY: GHI-568 AC2.
+      succeed "for an owner" do
+        let(:actor) { create(:member, :owner, group:) }
+      end
+
+      # WHY: GHI-568 AC2.
+      succeed "for an administrator" do
+        let(:actor) { create(:member, :administrator, group:) }
+      end
+
+      # WHY: GHI-568 AC2.
+      succeed "for a members administrator" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+
+      # WHY: GHI-568 AC2.
+      succeed "for a paused members administrator, because seeing an inactive member is a read" do
+        let(:actor) { create(:member, :paused, :members_administrator, group:) }
+      end
+    end
+
+    describe_rule :update? do
+      # WHY: GHI-568 AC2.
+      succeed "for a members administrator, who may bring the member back" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+    end
+
+    describe "the relation scope" do
+      def scoped_for(actor) = described_class.new(nil, user: actor.user).apply_scope(Member.all, type: :active_record_relation)
+
+      # WHY: GHI-568 AC1.
+      it "hides the inactive member from a member holding no role, and keeps the rest of the group listed" do
+        listed = create(:member, group:)
+
+        expect(scoped_for(actor)).to include(listed)
+        expect(scoped_for(actor)).not_to include(record)
+      end
+
+      # WHY: GHI-568 AC1.
+      it "hides the inactive member from an events administrator" do
+        events_administrator = create(:member, :events_administrator, group:)
+
+        expect(scoped_for(events_administrator)).not_to include record
+      end
+
+      # WHY: GHI-568 AC2.
+      it "lists the inactive member to an owner of their group" do
+        owner = create(:member, :owner, group:)
+
+        expect(scoped_for(owner)).to include record
+      end
+
+      # WHY: GHI-568 AC2.
+      it "lists the inactive member to an administrator of their group" do
+        administrator = create(:member, :administrator, group:)
+
+        expect(scoped_for(administrator)).to include record
+      end
+
+      # WHY: GHI-568 AC2.
+      it "lists the inactive member to a members administrator of their group" do
+        members_administrator = create(:member, :members_administrator, group:)
+
+        expect(scoped_for(members_administrator)).to include record
+      end
+    end
+  end
+
+  # WHY: GHI-568 AC4. A paused member still belongs, so their page and their row stay open to every member.
+  describe "a paused member" do
+    let(:group)   { create(:group) }
+    let(:actor)   { create(:member, group:) }
+    let(:record)  { create(:member, :paused, group:) }
+    let(:context) { { user: actor.user } }
+
+    describe_rule :show? do
+      succeed "for a member holding no role"
+    end
+
+    it "is listed to a member holding no role" do
+      expect(described_class.new(nil, user: actor.user).apply_scope(Member.all, type: :active_record_relation)).to include record
+    end
+  end
+
   describe "the relation scope" do
     it "excludes members of a group the user has left" do
       user = create(:user)
