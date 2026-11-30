@@ -53,6 +53,9 @@ gem "state_machines-audit_trail"
 # WHY: Ruby 4.0 ships `csv` as a bundled gem rather than a default one, so `require "csv"` fails under Bundler unless it is listed; `members:import` reads its rows with it.
 gem "csv"
 
+# Checks a group import file against config/schemas/group_import.json [https://github.com/davishmcclurg/json_schemer]
+gem "json_schemer"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
