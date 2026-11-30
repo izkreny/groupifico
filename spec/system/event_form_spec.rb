@@ -330,9 +330,10 @@ RSpec.describe "The event form", type: :system do
     prefer_colour_scheme :light
 
     visit_list_of event
-    hovered, pressed = faces_pointed_at_and_pressed("label:has(input[aria-label='Add #{arriving.full_name}'])")
+    resting, hovered, pressed = faces_at_rest_pointed_at_and_pressed("label:has(input[aria-label='Add #{arriving.full_name}'])")
 
     expect(pressed).to eq hovered
+    expect(pressed).not_to eq resting
     let_go_elsewhere
   end
 

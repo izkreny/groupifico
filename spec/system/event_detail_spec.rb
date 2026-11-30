@@ -804,7 +804,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
     open_roster
-    hovered, pressed = faces_pointed_at_and_pressed(answer("No", owner))
+    _, hovered, pressed = faces_at_rest_pointed_at_and_pressed(answer("No", owner))
 
     expect(page).to paint answer("No", owner)
     expect(pressed).to eq hovered
@@ -820,7 +820,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
     open_roster
-    hovered, pressed = faces_pointed_at_and_pressed(answer("No", owner))
+    _, hovered, pressed = faces_at_rest_pointed_at_and_pressed(answer("No", owner))
 
     expect(page).to paint answer("No", owner)
     expect(pressed).to eq hovered
