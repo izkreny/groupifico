@@ -19,7 +19,7 @@ RSpec.describe MemberPolicy, type: :policy do
     let(:record)  { create(:member, group: member.group) }
     let(:context) { { user: member.user } }
 
-    succeed "for a member holding no role, who may see the member list and each member's details"
+    succeed "for a member holding no role, who may see the member list and each active or paused member's details"
   end
 
   describe_rule :create? do
