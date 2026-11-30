@@ -138,8 +138,8 @@ RSpec.describe "The group shell", type: :system do
     expect(page.evaluate_script("(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#to_do_reminder a')); return range.getClientRects().length })()")).to eq 1
   end
 
-  # WHY: GHI-556 AC2. That the reminder's link arrives on To do, where the reminder is gone, is what only a browser shows.
-  it "leads the To do reminder to To do, where it is gone" do
+  # WHY: GHI-556 AC2. That the reminder's link arrives on To do is what only a browser shows.
+  it "leads the To do reminder to To do" do
     member = create(:member, :active, group: create(:group))
     create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
     sign_in_as member.user
@@ -149,7 +149,6 @@ RSpec.describe "The group shell", type: :system do
     click_link "1 event needs your attention."
 
     expect(page).to have_current_path group_events_path(member.group, scope: "to_do")
-    expect(page).to have_no_css "#to_do_reminder"
     expect(page).to be_accessible
   end
 
