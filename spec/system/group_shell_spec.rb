@@ -128,7 +128,7 @@ RSpec.describe "The group shell", type: :system do
   # WHY: GHI-556 AC7. The longest count the reminder draws still takes one line on a phone, which only a browser can lay out. Counted over a range of the link's text, since the link is a flex item and so a block, whose own client rects are one however many lines it wraps to.
   it "keeps the To do reminder on one line on a phone, even at 99+" do
     actor = create(:member, :active, :events_administrator, group: create(:group))
-    Event.insert_all(Array.new(100) { |n| { group_id: actor.group_id, creator_id: actor.id, name: "Rehearsal #{n}", status: Event.statuses[:unconfirmed], starts_at: (n + 1).days.from_now, ends_at: (n + 1).days.from_now + 2.hours } })
+    create_list(:event, 100, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
     sign_in_as actor.user
     resize_to ViewportHelper::MOBILE
 
