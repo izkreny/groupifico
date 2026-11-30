@@ -134,7 +134,7 @@ RSpec.describe "The group shell", type: :system do
 
     visit group_path(actor.group)
 
-    expect(page).to have_link "99+ events need your attention."
+    expect(page).to have_link "You have 99+ events in To do."
     expect(page.evaluate_script("(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#to_do_reminder a')); return range.getClientRects().length })()")).to eq 1
   end
 
@@ -146,7 +146,7 @@ RSpec.describe "The group shell", type: :system do
     resize_to ViewportHelper::MOBILE
 
     visit group_path(member.group)
-    click_link "1 event needs your attention."
+    click_link "You have 1 event in To do."
 
     expect(page).to have_current_path group_events_path(member.group, scope: "to_do")
     expect(page).to be_accessible

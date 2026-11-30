@@ -1760,15 +1760,15 @@ RSpec.describe "Members", type: :request do
   end
 
   describe "the To do reminder" do
-    # WHY: GHI-556 AC1.
-    it "is shown on the members list" do
+    # WHY: GHI-556 AC4. Only the group's home screen reminds.
+    it "is not shown on the members list" do
       member = create(:member, :active)
       create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
       sign_in_as(member.user)
 
       get group_members_path(member.group)
 
-      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "1 event needs your attention."
+      expect([ response.body.include?("Members"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
     end
   end
 end

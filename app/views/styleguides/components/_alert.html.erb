@@ -4,7 +4,7 @@
     <h3 class="text-meta">As the app uses it</h3>
 
     <%= render "events/duplicate_notice", original: %>
-    <%= render "layouts/to_do_reminder", group: original.group, count: 2 %>
+    <%= render "groups/to_do_reminder", group: original.group, count: 2 %>
     <%= render layout: "shared/alert", locals: { kind: :success, dismissible: true } do %><span>Event was successfully updated.</span><% end %>
     <%= render layout: "shared/alert", locals: { kind: :error, dismissible: true } do %><span>You are not allowed to do that.</span><% end %>
     <%= render layout: "shared/alert", locals: { kind: :error } do %><span>Please fix the highlighted fields.</span><span>Name can't be blank</span><% end %>

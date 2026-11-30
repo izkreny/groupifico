@@ -1900,7 +1900,7 @@ RSpec.describe "Events", type: :request do
 
         get duplicate_group_event_path(event.group, event)
 
-        expect(Nokogiri::HTML(response.body).at_css("main [role=status].alert-info")&.text).to include "Copied from"
+        expect(Nokogiri::HTML(response.body).at_css("[role=status].alert-info")&.text).to include "Copied from"
       end
 
       # `Event#duplicate` is `dup`, so the copy carries the original's `creator_id`. Nothing submits
@@ -2786,8 +2786,8 @@ RSpec.describe "Events", type: :request do
   end
 
   describe "the To do reminder" do
-    # WHY: GHI-556 AC1.
-    it "is shown on the event screen" do
+    # WHY: GHI-556 AC4. Only the group's home screen reminds.
+    it "is not shown on the event screen" do
       member = create(:member, :active)
       event = confirmed_event(member, days: 3, name: "Advent concert")
       create(:registration, member:, event:, status: :response_requested)
@@ -2795,22 +2795,22 @@ RSpec.describe "Events", type: :request do
 
       get group_event_path(member.group, event)
 
-      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "1 event needs your attention."
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
     end
 
-    # WHY: GHI-556 AC1.
-    it "is shown on the Upcoming list" do
+    # WHY: GHI-556 AC4. Only the group's home screen reminds.
+    it "is not shown on the Upcoming list" do
       member = create(:member, :active)
       create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
       sign_in_as(member.user)
 
       get group_events_path(member.group)
 
-      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.text).to eq "1 event needs your attention."
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
     end
 
     # WHY: GHI-556 AC4.
-    it "is not shown on To do itself" do
+    it "is not shown on To do" do
       member = create(:member, :active)
       create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
       sign_in_as(member.user)

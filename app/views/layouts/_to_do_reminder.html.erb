@@ -1,7 +1,0 @@
-<%# locals: (group:, count:) %>
-<%# WHY: a stopgap until notifications (#147) tell a member what waits on them; remove it when #147 ships. It cannot be dismissed, because it goes away by itself once the To do list is empty. %>
-<% if count.positive? %>
-  <%= render layout: "shared/alert", locals: { kind: :info, id: "to_do_reminder", role: "status", classes: "mb-5" } do %>
-    <%= link_to "#{count_label(count)} #{count == 1 ? "event needs" : "events need"} your attention.", group_events_path(group, scope: "to_do"), class: "link w-fit" %>
-  <% end %>
-<% end %>
