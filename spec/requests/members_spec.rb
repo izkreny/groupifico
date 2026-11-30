@@ -1758,4 +1758,17 @@ RSpec.describe "Members", type: :request do
       end
     end
   end
+
+  describe "the To do reminder" do
+    # WHY: GHI-556 AC4. Only the group's home screen reminds.
+    it "is not shown on the members list" do
+      member = create(:member, :active)
+      create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_members_path(member.group)
+
+      expect([ response.body.include?("Members"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+    end
+  end
 end

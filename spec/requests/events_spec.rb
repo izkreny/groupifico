@@ -2785,6 +2785,53 @@ RSpec.describe "Events", type: :request do
     end
   end
 
+  describe "the To do reminder" do
+    # WHY: GHI-556 AC4. Only the group's home screen reminds.
+    it "is not shown on the event screen" do
+      member = create(:member, :active)
+      event = confirmed_event(member, days: 3, name: "Advent concert")
+      create(:registration, member:, event:, status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_event_path(member.group, event)
+
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+    end
+
+    # WHY: GHI-556 AC4. Only the group's home screen reminds.
+    it "is not shown on the Upcoming list" do
+      member = create(:member, :active)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_events_path(member.group)
+
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+    end
+
+    # WHY: GHI-556 AC4.
+    it "is not shown on To do" do
+      member = create(:member, :active)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_events_path(member.group, scope: "to_do")
+
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+    end
+
+    # WHY: GHI-556 AC4. A filter on keeps the reader on To do, so the reminder stays away there too.
+    it "is not shown on To do with a filter on" do
+      member = create(:member, :active)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert", category: :gig), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_events_path(member.group, scope: "to_do", category: %w[ gig ])
+
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+    end
+  end
+
   # Runs the block with the row the request is about to write already landing from inside the request, after `arriving_members` has read the set, which is the only place a spec can reach that window. The lambda is held in a local so `skip_callback` is handed the object `set_callback` was given.
   def racing_on(event)
     insert = ->(registration) {

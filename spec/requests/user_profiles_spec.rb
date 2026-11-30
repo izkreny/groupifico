@@ -68,6 +68,17 @@ RSpec.describe "UserProfiles", type: :request do
     end
 
     context "when successfully signed in" do
+      # WHY: GHI-556 N3. An account screen belongs to no group, so it reminds of none.
+      it "shows no To do reminder" do
+        member = create(:member, :active)
+        create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+        sign_in_as(member.user)
+
+        get edit_user_profile_path
+
+        expect([ response.body.include?("Edit profile"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+      end
+
       it "shows the edit profile page" do
         sign_in_as(create(:user))
 

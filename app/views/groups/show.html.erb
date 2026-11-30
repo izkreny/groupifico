@@ -4,6 +4,8 @@
   The group's home. The name, the mark, the switcher and the pencil are all the shell's, drawn by
   `layouts/_header`, so this screen starts at the hero and never repeats the title.
 %>
+<%= render "groups/to_do_reminder", group: @group, count: @to_do_count %>
+
 <%# The first-run screen is for a group with no events at all, so a group whose events are all past, unconfirmed or `other` still gets the two cards, each saying nothing of its kind is ahead. %>
 <% if @group.events.exists? %>
   <div class="flex flex-col gap-4">
