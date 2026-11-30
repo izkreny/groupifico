@@ -46,7 +46,7 @@ class MemberPolicy < ApplicationPolicy
       deny!(:not_found)
     end
 
-    # WHY: unlike an invited member, an inactive one stays open to the writes of the `oversee?` columns, per docs/AUTHORIZATION.md, because a status change on the member form or the status history is how a member who left comes back.
+    # WHY: unlike an invited member, an inactive one stays open to the writes of the `oversee?` columns, per docs/AUTHORIZATION.md, because the invited refusal rests on leaving `invited` being the invitee's own act, which nothing matches for a member who left.
     def conceal_inactive_members!
       return unless record.inactive?
       return if membership.can_manage?(:members)
