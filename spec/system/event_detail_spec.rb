@@ -795,6 +795,94 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_current_path edit_group_event_path(event.group, event)
   end
 
+  # WHY: GHI-558 AC2. Pressed with a mouse is pointed at too, so the press here is the hover's tint and the press's together, where daisyUI alone draws the two in different faces.
+  it "tints an answer button alike when pointed at and when pressed, in light" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    hovered, pressed = faces_pointed_at_and_pressed(answer("No", owner))
+
+    expect(page).to paint answer("No", owner)
+    expect(pressed).to eq hovered
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-558 AC2.
+  it "tints an answer button alike when pointed at and when pressed, in dark" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+    hovered, pressed = faces_pointed_at_and_pressed(answer("No", owner))
+
+    expect(page).to paint answer("No", owner)
+    expect(pressed).to eq hovered
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-558 N5. The current answer clears its fill with `not-hover:bg-transparent`, which holds for good where nothing can hover, and daisyUI's own press skips an `aria-current` button.
+  it "tints the current answer while a finger is on it" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    hold_down answer("Yes", owner)
+    face(answer("Yes", owner))
+
+    expect(page).to paint answer("Yes", owner)
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-558 AC1. A muted answer, the lit current answer and the header's primary Edit, each read on its tinted face.
+  it "keeps an icon button's glyph at 3:1 on its tint, in light" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("No", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-558 AC1.
+  it "keeps an icon button's glyph at 3:1 on its tint, in dark" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("No", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # Pointed at, so the glyph is read on the face the tint gives it.
+  def tinted_glyph_contrast(button)
+    find(button).hover
+    face(button)
+    glyph_contrast(button)
+  end
+
+  def answer(verb, member)
+    "[aria-label='#{verb} for #{member.full_name}']"
+  end
+
   def open_roster(sorted_by: nil)
     find("summary", text: "Who’s coming").click
     click_button sorted_by if sorted_by

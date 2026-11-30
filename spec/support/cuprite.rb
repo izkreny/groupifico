@@ -21,6 +21,12 @@ Capybara.register_driver :chromium do |app|
     process_timeout: 30)
 end
 
+# WHY: headless Chromium reports no pointer that can hover, so a rule inside `@media (hover: hover)` never applies under `:chromium`, and `Emulation.setEmulatedMedia` does not take `hover`. Blink's own settings give this browser a mouse; it is a driver of its own rather than the suite's, because a click leaves the pointer resting on what it pressed and every hover rule would then reach examples written without one. `PointerHelper#use_a_mouse` switches to it.
+Capybara.register_driver :chromium_with_a_mouse do |app|
+  Capybara::Cuprite::Driver.new(app, browser_path: Chromium.path, window_size: [ 1400, 1400 ], process_timeout: 30,
+    browser_options: { "blink-settings" => "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4" })
+end
+
 module Stylesheet
   PATH = Rails.root.join("app/assets/builds/tailwind.css")
 
