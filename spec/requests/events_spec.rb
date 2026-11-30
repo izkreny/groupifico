@@ -1900,7 +1900,7 @@ RSpec.describe "Events", type: :request do
 
         get duplicate_group_event_path(event.group, event)
 
-        expect(Nokogiri::HTML(response.body).at_css("[role=status].alert-info")&.text).to include "Copied from"
+        expect(Nokogiri::HTML(response.body).at_css("main [role=status].alert-info")&.text).to include "Copied from"
       end
 
       # `Event#duplicate` is `dup`, so the copy carries the original's `creator_id`. Nothing submits
@@ -2782,6 +2782,53 @@ RSpec.describe "Events", type: :request do
       get group_events_path(event.group)
 
       expect(response).to have_http_status :not_found
+    end
+  end
+
+  describe "the To do reminder" do
+    # WHY: GHI-556 AC1.
+    it "is shown on the event screen" do
+      member = create(:member, :active)
+      event = confirmed_event(member, days: 3, name: "Advent concert")
+      create(:registration, member:, event:, status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_event_path(member.group, event)
+
+      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+    end
+
+    # WHY: GHI-556 AC1.
+    it "is shown on the Upcoming list" do
+      member = create(:member, :active)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_events_path(member.group)
+
+      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+    end
+
+    # WHY: GHI-556 AC4.
+    it "is not shown on To do itself" do
+      member = create(:member, :active)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_events_path(member.group, scope: "to_do")
+
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+    end
+
+    # WHY: GHI-556 AC4. A filter on keeps the reader on To do, so the reminder stays away there too.
+    it "is not shown on To do with a filter on" do
+      member = create(:member, :active)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert", category: :gig), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_events_path(member.group, scope: "to_do", category: %w[ gig ])
+
+      expect([ response.body.include?("Advent concert"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
     end
   end
 

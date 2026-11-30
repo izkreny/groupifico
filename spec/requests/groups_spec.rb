@@ -84,6 +84,18 @@ RSpec.describe "Groups", type: :request do
 
         expect(response).to have_http_status :ok
       end
+
+      # WHY: GHI-556 N3. The group list belongs to no group, so it reminds of none.
+      it "shows no To do reminder on the groups list" do
+        member = create(:member, :active)
+        create(:member, :paused, user: member.user)
+        ask_for_a_response(member)
+        sign_in_as(member.user)
+
+        get root_path
+
+        expect([ response.body.include?("Your groups"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
+      end
     end
 
     context "when signed in with no current group" do
@@ -1014,6 +1026,100 @@ RSpec.describe "Groups", type: :request do
         expect(Nokogiri::HTML(response.body).css("header details#group-switcher")).to be_empty
       end
     end
+
+    describe "the To do reminder" do
+      # WHY: GHI-556 AC1.
+      it "tells a member asked for a response how many events wait on them" do
+        member = create(:member, :active)
+        ask_for_a_response(member)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder")&.text&.squish).to eq "1 event is waiting on you. View To do"
+      end
+
+      # WHY: GHI-556 AC2.
+      it "links to the group's To do list" do
+        member = create(:member, :active)
+        ask_for_a_response(member)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder a")&.[]("href")).to eq group_events_path(member.group, scope: "to_do")
+      end
+
+      # WHY: GHI-556 AC3.
+      it "offers no Dismiss button" do
+        member = create(:member, :active)
+        ask_for_a_response(member)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        reminder = Nokogiri::HTML(response.body).at_css("#to_do_reminder")
+        expect([ reminder.present?, reminder&.css("button, [aria-label='Dismiss']")&.empty? ]).to eq [ true, true ]
+      end
+
+      # WHY: GHI-556 AC5.
+      it "is not shown to a member with nothing to do" do
+        member = create(:member, :active)
+        create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :yes)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder")).to be_nil
+      end
+
+      # WHY: GHI-556 AC6. An events administrator may edit every event of the group, so both events waiting on whoever runs them count, and their own question with them.
+      it "counts every To do event of the group for a member who may edit the group's events" do
+        actor = create(:member, :active, :events_administrator)
+        wait_on_whoever_runs_the_events(actor.group, manager: create(:member, :active, group: actor.group))
+        ask_for_a_response(actor)
+        sign_in_as(actor.user)
+
+        get group_path(actor.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "3 events are waiting on you."
+      end
+
+      # WHY: GHI-556 AC6. A manager confirms or concludes only the event they manage, so the ended one nobody manages is not theirs.
+      it "counts the waiting events a manager manages and their own question" do
+        actor = create(:member, :active)
+        wait_on_whoever_runs_the_events(actor.group, manager: actor)
+        ask_for_a_response(actor)
+        sign_in_as(actor.user)
+
+        get group_path(actor.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "2 events are waiting on you."
+      end
+
+      # WHY: GHI-556 AC6. A member holding no role has only the question put to them.
+      it "counts only their own question for a member holding no role" do
+        actor = create(:member, :active)
+        wait_on_whoever_runs_the_events(actor.group, manager: create(:member, :active, group: actor.group))
+        ask_for_a_response(actor)
+        sign_in_as(actor.user)
+
+        get group_path(actor.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+      end
+
+      # WHY: GHI-556 N1. A paused member may not answer, so their To do is empty and nothing reminds them.
+      it "is not shown to a paused member asked for a response" do
+        member = create(:member, :paused)
+        ask_for_a_response(member)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder")).to be_nil
+      end
+    end
   end
 
   # A failed `update` re-renders `edit` on the persisted record with the rejected attributes still
@@ -1650,5 +1756,16 @@ RSpec.describe "Groups", type: :request do
   def confirmed_rehearsal_spanning(member, starts_at:, ends_at:)
     create(:event, :rehearsal, group: member.group, creator: member, status: :confirmed,
       starts_at: starts_at, ends_at: ends_at)
+  end
+
+  # A confirmed upcoming event of this member's group asking them for a response, the one question every To do example puts.
+  def ask_for_a_response(member)
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+  end
+
+  # Two events waiting on whoever runs the group's events: an unconfirmed one ahead that `manager` manages, and an ended one still confirmed that nobody manages.
+  def wait_on_whoever_runs_the_events(group, manager:)
+    create(:event, :from_the_future, group:, manager:, status: :unconfirmed)
+    create(:event, :from_the_past, group:, status: :confirmed)
   end
 end

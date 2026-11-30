@@ -1,6 +1,8 @@
 <% content_for :title, "Events" %>
 <%# WHY: never snapshotted, so Back asks the server for the list as it stands, the way Fizzy's card list does, rather than restoring the sheet's unapplied picks and a count that answering in place has since redrawn. %>
 <% turbo_exempts_page_from_cache %>
+<%# WHY: To do is the list the reminder leads to, so it would only repeat what the screen already shows. %>
+<% content_for :hides_to_do_reminder, "true" if @filter.tab == "to_do" %>
 
 <%# Checked against a new event rather than the group, because that is the record `EventPolicy`
     writes the rule against. %>

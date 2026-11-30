@@ -1758,4 +1758,17 @@ RSpec.describe "Members", type: :request do
       end
     end
   end
+
+  describe "the To do reminder" do
+    # WHY: GHI-556 AC1.
+    it "is shown on the members list" do
+      member = create(:member, :active)
+      create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+      sign_in_as(member.user)
+
+      get group_members_path(member.group)
+
+      expect(Nokogiri::HTML(response.body).at_css("#to_do_reminder span")&.text).to eq "1 event is waiting on you."
+    end
+  end
 end
