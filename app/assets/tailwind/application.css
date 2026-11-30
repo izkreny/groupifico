@@ -235,7 +235,7 @@
 /* WHY: daisyUI sizes `btn-sm` from its own `--size`, so an icon button's box would not follow `--spacing-control` and the insets worked out from that token would be worked out around a box they cannot move. Unlayered, so it beats the layered `.btn-sm`. */
 .btn-sm:is(.btn-circle, .btn-square) { --size: var(--spacing-control); }
 
-/* WHY: daisyUI's press is a faint darkening of the face that is hard to see on a phone, so an icon button takes a primary tint while pressed and, where a pointer can hover, while hovered. The tint is laid over the button's resting face rather than over `--btn-bg`, which daisyUI darkens by different amounts for hover and press, so the two states are one colour. It is set on `background-color` because the roster's current answer clears its fill with `not-hover:bg-transparent`, which holds for good where nothing hovers and would hide a tint set through daisyUI's variable. Primary at 18%, because at 20% a lit No on the dark card falls under the 3:1 SC 1.4.11 asks of a glyph, which `spec/system/event_detail_spec.rb` holds every status ink to. The border goes clear rather than taking the tint, which is translucent on a ghost button and would be laid twice around its edge; the face shows through it. Unlayered, so it beats daisyUI's layered rules and that utility. */
+/* WHY: daisyUI's press is a faint darkening of the face that is hard to see on a phone, so an icon button takes a primary tint while pressed and, where a pointer can hover, while hovered. The tint is laid over the button's resting face rather than over `--btn-bg`, which daisyUI darkens by different amounts for hover and press, so the two states are one colour. It is set on `background-color` because the roster's current answer clears its fill with `not-hover:bg-transparent`, which holds for good where nothing hovers and would hide a tint set through daisyUI's variable. Primary at 18%, because at 20% a lit No on the dark card falls under the 3:1 SC 1.4.11 asks of a glyph, which `spec/system/event_detail_spec.rb` holds every status ink to. The border goes clear rather than taking the tint, which is translucent on a ghost button and would be laid twice around its edge; the face shows through it. The press tint lands at once, since a tapped link opens its page before daisyUI's 0.2s fade could show, and only the release fades. Unlayered, so it beats daisyUI's layered rules and that utility. */
 .btn-sm:is(.btn-circle, .btn-square) {
   --icon-button-face: var(--btn-color, var(--color-base-200));
   --icon-button-tint: color-mix(in oklab, var(--color-primary) 18%, var(--icon-button-face));
@@ -245,6 +245,7 @@
 .btn-sm:is(.btn-circle, .btn-square):active {
   background-color: var(--icon-button-tint);
   --btn-border: #0000;
+  transition-duration: 0s;
 }
 
 @media (hover: hover) {

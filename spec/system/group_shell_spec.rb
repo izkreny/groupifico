@@ -206,6 +206,21 @@ RSpec.describe "The group shell", type: :system do
     expect(page).not_to paint "#group-switcher summary .btn"
   end
 
+  # WHY: GHI-558. A tap on a link opens the next page before a 0.2s fade could show, so the tint lands whole the moment the press does and only the release fades.
+  it "tints a pressed icon button at once, and fades the tint only on release" do
+    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+    running = "document.querySelector(\"header [aria-label='Edit group']\").getAnimations().length"
+
+    visit group_path(member.group)
+    hold_down "header [aria-label='Edit group']"
+    pressed = page.evaluate_script(running)
+    let_go_elsewhere
+
+    expect([ pressed, page.evaluate_script(running) ]).to match [ 0, be_positive ]
+  end
+
   # The rows are ghost links whose hover and active fills would touch edge to edge, so they keep 8px between them, the app's gap between separate controls.
   it "keeps 8px between the switcher's rows" do
     member = create(:member, group: create(:group))
