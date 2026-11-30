@@ -6,7 +6,7 @@ namespace :groups do
     if file.valid?
       puts "Valid."
     else
-      file.errors.each { puts it.message }
+      file.errors.each { puts it }
       abort "Not valid: fix the errors above and check it again."
     end
   end

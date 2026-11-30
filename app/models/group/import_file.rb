@@ -2,8 +2,6 @@
 class Group::ImportFile
   SCHEMA = Rails.root.join("config/schemas/group_import.json")
 
-  Error = Data.define(:pointer, :message)
-
   attr_reader :errors
 
   def initialize(json)
@@ -14,8 +12,8 @@ class Group::ImportFile
 
   private
     def check(json)
-      JSONSchemer.schema(SCHEMA).validate(JSON.parse(json)).map { Error.new(pointer: it["data_pointer"], message: it["error"]) }
+      JSONSchemer.schema(SCHEMA).validate(JSON.parse(json)).map { it["error"] }
     rescue JSON::ParserError => error
-      [ Error.new(pointer: nil, message: error.message) ]
+      [ error.message ]
     end
 end
