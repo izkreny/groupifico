@@ -5,6 +5,7 @@ class EventsController < ApplicationController
   MOVED_ON = "Nothing was saved: somebody changed the list while you were editing it. Here it is again.".freeze
 
   include GroupScoped
+  include EventFiltering
 
   before_action :set_event, only: %i[ show duplicate edit update destroy ]
 

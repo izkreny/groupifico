@@ -1,4 +1,6 @@
 class GroupsController < ApplicationController
+  include EventFiltering
+
   before_action :set_group, only: %i[ show edit update destroy ]
 
   def index
