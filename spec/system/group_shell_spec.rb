@@ -112,6 +112,34 @@ RSpec.describe "The group shell", type: :system do
     expect(page).to have_current_path group_events_path(member.group)
   end
 
+  # WHY: GHI-556 AC1. That the reminder paints is what only a browser shows.
+  it "paints the To do reminder, with no accessibility violations" do
+    member = create(:member, :active, group: create(:group))
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(member.group)
+
+    expect(page).to paint "#to_do_reminder"
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-556 AC2. That the reminder's link arrives on To do, where the reminder is gone, is what only a browser shows.
+  it "leads the To do reminder to To do, where it is gone" do
+    member = create(:member, :active, group: create(:group))
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(member.group)
+    click_link "View To do"
+
+    expect(page).to have_current_path group_events_path(member.group, scope: "to_do")
+    expect(page).to have_no_css "#to_do_reminder"
+    expect(page).to be_accessible
+  end
+
   it "lands on the members list when the Members tab is used" do
     member = create(:member, group: create(:group))
     sign_in_as member.user
