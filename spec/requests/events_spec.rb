@@ -1445,6 +1445,22 @@ RSpec.describe "Events", type: :request do
     end
 
     context "when signed in as a plain member" do
+      # WHY: GHI-568 AC3, AC4.
+      it "names a manager who has left without a link, and keeps the active creator's link" do
+        member = create(:member, :active)
+        creator = create(:member, :active, group: member.group, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
+        manager = create(:member, :inactive, group: member.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+        event = create(:event, group: member.group, creator:, manager:)
+        sign_in_as(member.user)
+
+        get group_event_path(event.group, event)
+
+        html = Nokogiri::HTML(response.body)
+        expect(page_text(response.body)).to include "Managed by Ben C. · Created by Alice B."
+        expect(html.css("a[href='#{group_member_path(event.group, manager)}']")).to be_empty
+        expect(html.css("a[href='#{group_member_path(event.group, creator)}']").map(&:text)).to eq [ "Alice B." ]
+      end
+
       # The owner's rows with every control gone: the order is `Event#roster`'s, asserted here only
       # as far as that this screen draws it, and a reserved row carries the bookmark because a
       # member's view has no paper plane to read the state from.
@@ -1743,6 +1759,18 @@ RSpec.describe "Events", type: :request do
         expect(page_text(response.body)).to include "Tuesday rehearsal"
         expect(response.body).not_to include %(aria-label="Duplicate"), %(aria-label="Edit")
         expect(response.body).not_to include "Yes for Ben Cole"
+      end
+
+      # WHY: GHI-568 AC3.
+      it "keeps the link on the name of a manager who has left" do
+        actor = create(:member, :active, :members_administrator)
+        manager = create(:member, :inactive, group: actor.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+        event = create(:event, group: actor.group, creator: actor, manager:)
+        sign_in_as(actor.user)
+
+        get group_event_path(event.group, event)
+
+        expect(Nokogiri::HTML(response.body).css("a[href='#{group_member_path(event.group, manager)}']").map(&:text)).to eq [ "Ben C." ]
       end
     end
   end
