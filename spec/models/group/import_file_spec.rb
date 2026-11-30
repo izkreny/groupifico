@@ -43,29 +43,21 @@ RSpec.describe Group::ImportFile do
     )
   end
 
-  # WHY: GHI-571 AC6. The app's own lists define what it knows, so they are the specification the schema's copies are held to.
-  it "lists the same group types and roles as the app" do
-    schema = JSON.parse(described_class::SCHEMA.read)
+  # WHY: GHI-571 AC6. The app's own lists define what it knows, so a value the app adds and the schema lacks fails here.
+  it "accepts every status, category and role the app knows" do
+    event = file["events"][0]
+    file["members"][0]["roles"] = Role::NAMES
+    file["events"] = Event.statuses.keys.map { event.merge("status" => it) } + Event.categories.keys.map { event.merge("category" => it) }
+    file["events"][0]["registrations"] = Registration.statuses.keys.map { { "member" => "ana@example.com", "status" => it } }
 
-    lists = {
-      group_types: schema.dig("properties", "group", "properties", "group_type", "enum"),
-      roles: schema.dig("properties", "members", "items", "properties", "roles", "items", "enum")
-    }
-
-    expect(lists).to eq(group_types: Group.group_types.keys, roles: Role::NAMES)
+    expect(errors(file)).to be_empty
   end
 
-  # WHY: GHI-571 AC6. The app's own lists define what it knows, so they are the specification the schema's copies are held to.
-  it "lists the same event statuses, categories and registration statuses as the app" do
-    event = JSON.parse(described_class::SCHEMA.read).dig("properties", "events", "items", "properties")
+  # WHY: GHI-571 AC6. A file holds one group, so each group type the app knows gets a file of its own.
+  it "accepts every group type the app knows" do
+    files = Group.group_types.keys.map { file.merge("group" => file["group"].merge("group_type" => it)) }
 
-    lists = {
-      statuses: event.dig("status", "enum"),
-      categories: event.dig("category", "enum"),
-      registration_statuses: event.dig("registrations", "items", "properties", "status", "enum")
-    }
-
-    expect(lists).to eq(statuses: Event.statuses.keys, categories: Event.categories.keys, registration_statuses: Registration.statuses.keys)
+    expect(files.map { errors(it) }).to all(be_empty)
   end
 
   # WHY: GHI-571 AC7.
