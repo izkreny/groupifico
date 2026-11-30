@@ -190,6 +190,22 @@ RSpec.describe "The group shell", type: :system do
     expect([ closed, page.evaluate_script(shown) ]).to eq [ [ true, false ], [ false, true ] ]
   end
 
+  # WHY: GHI-558 AC3. Nothing hovers under this driver, as on a phone, so the pointer still resting on the chevron once the menu opens must leave it untinted.
+  it "tints the switcher's chevron under a finger, and lets the tint go once it lifts" do
+    member = create(:member, group: create(:group, name: "Riverside Choir"))
+    create(:member, user: member.user, group: create(:group, name: "Harbour Band"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(member.group)
+    pressed = face_pressed("#group-switcher summary .btn")
+    lift
+
+    expect(page).to have_css "#group-switcher[open]"
+    expect(face("#group-switcher summary .btn")).not_to eq pressed
+    expect(page).not_to paint "#group-switcher summary .btn"
+  end
+
   # The rows are ghost links whose hover and active fills would touch edge to edge, so they keep 8px between them, the app's gap between separate controls.
   it "keeps 8px between the switcher's rows" do
     member = create(:member, group: create(:group))

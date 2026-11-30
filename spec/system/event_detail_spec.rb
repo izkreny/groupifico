@@ -835,8 +835,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
     open_roster
-    hold_down answer("Yes", owner)
-    face(answer("Yes", owner))
+    face_pressed(answer("Yes", owner))
 
     expect(page).to paint answer("Yes", owner)
     let_go_elsewhere
@@ -874,7 +873,7 @@ RSpec.describe "The event detail", type: :system do
 
   # Pointed at, so the glyph is read on the face the tint gives it.
   def tinted_glyph_contrast(button)
-    find(button).hover
+    point_at button
     face(button)
     glyph_contrast(button)
   end

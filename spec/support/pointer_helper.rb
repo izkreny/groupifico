@@ -7,6 +7,14 @@ module PointerHelper
     })(arguments[0])
   JAVASCRIPT
 
+  # WHY: a pointer sent while a disclosure is still unfolding lands on whatever is under it mid-animation, so every finite animation on the page runs out first; an endless one, such as a spinner, would never finish.
+  STILL = <<~JAVASCRIPT.freeze
+    const done = arguments[arguments.length - 1];
+    const finite = document.getAnimations().filter(animation => animation.effect.getComputedTiming().endTime !== Infinity);
+
+    Promise.all(finite.map(animation => animation.finished)).then(() => done(true));
+  JAVASCRIPT
+
   # WHY: the CSS transition is waited out through the element's own animations rather than a sleep, and the face is composited on a canvas for the reason `spec/support/contrast.rb` gives.
   FACE = <<~JAVASCRIPT.freeze
     const [ selector, done ] = arguments;
@@ -28,7 +36,13 @@ module PointerHelper
     driven_by :chromium_with_a_mouse
   end
 
+  def point_at(selector)
+    page.evaluate_async_script(STILL)
+    find(selector).hover
+  end
+
   def hold_down(selector)
+    page.evaluate_async_script(STILL)
     x, y = page.evaluate_script(CENTRE, selector)
     page.driver.browser.mouse.move(x:, y:).down
   end
@@ -45,10 +59,15 @@ module PointerHelper
 
   # The face pointed at, then pressed with the pointer still on it, which is how a mouse presses. The press is held, so release it with `let_go_elsewhere`.
   def faces_pointed_at_and_pressed(selector)
-    find(selector).hover
+    point_at selector
     pointed_at = face(selector)
+    [ pointed_at, face_pressed(selector) ]
+  end
+
+  # The face under a press that is held, so release it with `lift` or `let_go_elsewhere`.
+  def face_pressed(selector)
     hold_down selector
-    [ pointed_at, face(selector) ]
+    face(selector)
   end
 
   # The colour the element's face shows over the surface behind it, once its transitions have run.
