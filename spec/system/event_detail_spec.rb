@@ -841,9 +841,39 @@ RSpec.describe "The event detail", type: :system do
     let_go_elsewhere
   end
 
-  # WHY: GHI-558 AC1. A muted answer, the lit current answer and the header's primary Edit, each read on its tinted face.
-  it "keeps an icon button's glyph at 3:1 on its tint, in light" do
-    owner, event, = rostered_event
+  # WHY: GHI-558 AC1. Each lit answer in its status colour, read on its tinted face.
+  it "keeps a lit answer's glyph at 3:1 on its tint, in light" do
+    owner, event, ben, carla = answered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("No", ben))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("Maybe", carla))).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-558 AC1.
+  it "keeps a lit answer's glyph at 3:1 on its tint, in dark" do
+    owner, event, ben, carla = answered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("No", ben))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("Maybe", carla))).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-558 AC1. A muted answer, the requested row's info plane and the header's primary Edit, each read on its tinted face.
+  it "keeps a muted answer's, a plane's and Edit's glyphs at 3:1 on their tint, in light" do
+    owner, event, *, dan = answered_event
     use_a_mouse
     sign_in_as owner.user
     prefer_colour_scheme :light
@@ -852,13 +882,13 @@ RSpec.describe "The event detail", type: :system do
     open_roster
 
     expect(tinted_glyph_contrast(answer("No", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
-    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(%([aria-label="Response requested from #{dan.full_name}"]))).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
   end
 
   # WHY: GHI-558 AC1.
-  it "keeps an icon button's glyph at 3:1 on its tint, in dark" do
-    owner, event, = rostered_event
+  it "keeps a muted answer's, a plane's and Edit's glyphs at 3:1 on their tint, in dark" do
+    owner, event, *, dan = answered_event
     use_a_mouse
     sign_in_as owner.user
     prefer_colour_scheme :dark
@@ -867,7 +897,7 @@ RSpec.describe "The event detail", type: :system do
     open_roster
 
     expect(tinted_glyph_contrast(answer("No", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
-    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(%([aria-label="Response requested from #{dan.full_name}"]))).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
   end
 
@@ -878,8 +908,9 @@ RSpec.describe "The event detail", type: :system do
     glyph_contrast(button)
   end
 
+  # WHY: double-quoted, because the owner's name is Faker's and can carry an apostrophe, as O'Conner does.
   def answer(verb, member)
-    "[aria-label='#{verb} for #{member.full_name}']"
+    %([aria-label="#{verb} for #{member.full_name}"])
   end
 
   def open_roster(sorted_by: nil)
@@ -952,6 +983,22 @@ RSpec.describe "The event detail", type: :system do
 
   def roster_row(member)
     ActionView::RecordIdentifier.dom_id(member.registrations.sole, :roster)
+  end
+
+  # One row lit in each answer's colour, the owner Yes, Ben No and Carla Maybe, and Dan, whose requested response draws the info plane on that row.
+  def answered_event
+    group = create(:group)
+    owner = create(:member, :active, :owner, group:)
+    ben = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+    carla = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
+    dan = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Fox"))
+    event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    create(:registration, event:, member: owner, status: :yes)
+    create(:registration, event:, member: ben, status: :no)
+    create(:registration, event:, member: carla, status: :maybe)
+    create(:registration, event:, member: dan, status: :response_requested)
+
+    [ owner, event, ben, carla, dan ]
   end
 
   # An owner who has answered, Ben, whose place is reserved, Carla, whose response is requested, and an active
