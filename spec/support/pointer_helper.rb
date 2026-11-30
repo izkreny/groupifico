@@ -17,7 +17,7 @@ module PointerHelper
 
   # WHY: the CSS transition is waited out through the element's own animations rather than a sleep, and the face is composited on a canvas for the reason `spec/support/contrast.rb` gives.
   FACE = <<~JAVASCRIPT.freeze
-    const [ selector, done ] = arguments;
+    const [ selector, withRim, done ] = arguments;
     const element = document.querySelector(selector);
 
     Promise.all(element.getAnimations().map(animation => animation.finished)).then(() => {
@@ -27,6 +27,7 @@ module PointerHelper
       context.clearRect(0, 0, 1, 1);
       fill(surface);
       fill(getComputedStyle(element).backgroundColor);
+      if (withRim) fill(getComputedStyle(element).borderTopColor);
       done(Array.from(pixel()));
     });
   JAVASCRIPT
@@ -74,7 +75,12 @@ module PointerHelper
 
   # The colour the element's face shows over the surface behind it, once its transitions have run.
   def face(selector)
-    page.evaluate_async_script(FACE, selector)
+    page.evaluate_async_script(FACE, selector, false)
+  end
+
+  # The colour its border shows, laid over that face, since the background reaches under the border; a border that draws no ring reads the same as the face.
+  def rim(selector)
+    page.evaluate_async_script(FACE, selector, true)
   end
 end
 
