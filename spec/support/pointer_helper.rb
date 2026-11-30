@@ -57,11 +57,13 @@ module PointerHelper
     page.driver.browser.mouse.move(x: 0, y: 0).up
   end
 
-  # The face pointed at, then pressed with the pointer still on it, which is how a mouse presses. The press is held, so release it with `let_go_elsewhere`.
+  # The face pointed at, then the face pressed with the pointer slid off while it is held, so `:hover` drops and the press is read alone. The press is held, so release it with `let_go_elsewhere`.
   def faces_pointed_at_and_pressed(selector)
     point_at selector
     pointed_at = face(selector)
-    [ pointed_at, face_pressed(selector) ]
+    hold_down selector
+    page.driver.browser.mouse.move(x: 0, y: 0)
+    [ pointed_at, face(selector) ]
   end
 
   # The face under a press that is held, so release it with `lift` or `let_go_elsewhere`.

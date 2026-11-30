@@ -795,7 +795,7 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_current_path edit_group_event_path(event.group, event)
   end
 
-  # WHY: GHI-558 AC2. Pressed with a mouse is pointed at too, so the press here is the hover's tint and the press's together, where daisyUI alone draws the two in different faces.
+  # WHY: GHI-558 AC2. The press is read with the pointer slid off while held, so it is the press's tint alone set against the hover's.
   it "tints an answer button alike when pointed at and when pressed, in light" do
     owner, event, = rostered_event
     use_a_mouse
