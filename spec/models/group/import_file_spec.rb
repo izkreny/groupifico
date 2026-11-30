@@ -94,10 +94,16 @@ RSpec.describe Group::ImportFile do
     expect(errors(file)).to contain_exactly(a_string_including("`/members/0/frist_name`"))
   end
 
-  # WHY: GHI-571 N4.
-  it "refuses a group name longer than a group's name may be" do
+  # WHY: GHI-571 N4. The event description's 25,000 is the model's, below its column's 100,000.
+  it "refuses values longer than the app keeps" do
     file["group"]["name"] = "Z" * 251
+    file["members"][0]["mobile_phone"] = "1" * 51
+    file["addresses"][0]["country_code"] = "HRVHR1"
+    file["events"][0]["description"] = "a" * 25_001
 
-    expect(errors(file)).to contain_exactly(a_string_including("`/group/name`"))
+    expect(errors(file)).to contain_exactly(
+      a_string_including("`/group/name`"), a_string_including("`/members/0/mobile_phone`"),
+      a_string_including("`/addresses/0/country_code`"), a_string_including("`/events/0/description`")
+    )
   end
 end
