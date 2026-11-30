@@ -190,6 +190,37 @@ RSpec.describe "The group shell", type: :system do
     expect([ closed, page.evaluate_script(shown) ]).to eq [ [ true, false ], [ false, true ] ]
   end
 
+  # WHY: GHI-558 AC3. Nothing hovers under this driver, as on a phone, so the pointer still resting on the chevron once the menu opens must leave it untinted.
+  it "tints the switcher's chevron under a finger, and lets the tint go once it lifts" do
+    member = create(:member, group: create(:group, name: "Riverside Choir"))
+    create(:member, user: member.user, group: create(:group, name: "Harbour Band"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(member.group)
+    pressed = face_pressed("#group-switcher summary .btn")
+    lift
+
+    expect(page).to have_css "#group-switcher[open]"
+    expect(face("#group-switcher summary .btn")).not_to eq pressed
+    expect(page).not_to paint "#group-switcher summary .btn"
+  end
+
+  # WHY: GHI-558. A tap on a link opens the next page before a 0.2s fade could show, so the tint lands whole the moment the press does and only the release fades.
+  it "tints a pressed icon button at once, and fades the tint only on release" do
+    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+    running = "document.querySelector(\"header [aria-label='Edit group']\").getAnimations().length"
+
+    visit group_path(member.group)
+    hold_down "header [aria-label='Edit group']"
+    pressed = page.evaluate_script(running)
+    let_go_elsewhere
+
+    expect([ pressed, page.evaluate_script(running) ]).to match [ 0, be_positive ]
+  end
+
   # The rows are ghost links whose hover and active fills would touch edge to edge, so they keep 8px between them, the app's gap between separate controls.
   it "keeps 8px between the switcher's rows" do
     member = create(:member, group: create(:group))
@@ -350,6 +381,22 @@ RSpec.describe "The group shell", type: :system do
     expect(page.evaluate_script(<<~JS)).to eq [ 32, 32, 20, 10 ]
       ((link, chevron, title) => [ link.width, link.height, chevron.width, Math.round(title.left - chevron.right) ])(...[ "header a[aria-label='Back']", "header a[aria-label='Back'] svg", "header h1" ].map(selector => document.querySelector(selector).getBoundingClientRect()))
     JS
+  end
+
+  # WHY: GHI-558. The back chevron is an icon control like the pencil beside a group's name, so a finger on it tints it as one, edge to edge with no rim.
+  it "tints the back chevron under a finger, as every icon button" do
+    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit edit_group_path(member.group)
+    at_rest = face("header a[aria-label='Back']")
+    pressed = face_pressed("header a[aria-label='Back']")
+    ringed = rim("header a[aria-label='Back']")
+    let_go_elsewhere
+
+    expect(pressed).not_to eq at_rest
+    expect(ringed).to eq pressed
   end
 
   # `text-primary` is the colour the current tab, the back chevron and the icon buttons all paint,

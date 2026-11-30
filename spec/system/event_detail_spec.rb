@@ -795,6 +795,150 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_current_path edit_group_event_path(event.group, event)
   end
 
+  # WHY: GHI-558 AC2. The press is read with the pointer slid off while held, so it is the press's tint alone set against the hover's.
+  it "tints an answer button alike when pointed at and when pressed, in light" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    _, hovered, pressed = faces_at_rest_pointed_at_and_pressed(answer("No", owner))
+
+    expect(page).to paint answer("No", owner)
+    expect(pressed).to eq hovered
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-558 AC2.
+  it "tints an answer button alike when pointed at and when pressed, in dark" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+    _, hovered, pressed = faces_at_rest_pointed_at_and_pressed(answer("No", owner))
+
+    expect(page).to paint answer("No", owner)
+    expect(pressed).to eq hovered
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-558 AC2. A ghost button's tint is translucent, so a border in the same tint would lay it twice around the edge.
+  it "tints a pointed-at ghost button edge to edge, with no rim" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    point_at "a[aria-label='Edit']"
+
+    expect(rim("a[aria-label='Edit']")).to eq face("a[aria-label='Edit']")
+  end
+
+  # WHY: GHI-558 AC1. The same edge under a finger, where nothing hovers and the press rule clears the border alone.
+  it "tints a pressed ghost button edge to edge, with no rim" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    pressed = face_pressed("a[aria-label='Edit']")
+
+    expect(rim("a[aria-label='Edit']")).to eq pressed
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-558 N5. The current answer clears its fill with `not-hover:bg-transparent`, which holds for good where nothing can hover, and daisyUI's own press skips an `aria-current` button.
+  it "tints the current answer while a finger is on it" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    face_pressed(answer("Yes", owner))
+
+    expect(page).to paint answer("Yes", owner)
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-558 AC1. Each lit answer in its status colour, read on its tinted face.
+  it "keeps a lit answer's glyph at 3:1 on its tint, in light" do
+    owner, event, ben, carla = answered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("No", ben))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("Maybe", carla))).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-558 AC1.
+  it "keeps a lit answer's glyph at 3:1 on its tint, in dark" do
+    owner, event, ben, carla = answered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("Yes", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("No", ben))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(answer("Maybe", carla))).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-558 AC1. A muted answer, the requested row's info plane and the header's primary Edit, each read on its tinted face.
+  it "keeps a muted answer's, a plane's and Edit's glyphs at 3:1 on their tint, in light" do
+    owner, event, *, dan = answered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("No", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(%([aria-label="Response requested from #{dan.full_name}"]))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-558 AC1.
+  it "keeps a muted answer's, a plane's and Edit's glyphs at 3:1 on their tint, in dark" do
+    owner, event, *, dan = answered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_glyph_contrast(answer("No", owner))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast(%([aria-label="Response requested from #{dan.full_name}"]))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # Pointed at, so the glyph is read on the face the tint gives it.
+  def tinted_glyph_contrast(button)
+    point_at button
+    face(button)
+    glyph_contrast(button)
+  end
+
+  # WHY: double-quoted, because the owner's name is Faker's and can carry an apostrophe, as O'Conner does.
+  def answer(verb, member)
+    %([aria-label="#{verb} for #{member.full_name}"])
+  end
+
   def open_roster(sorted_by: nil)
     find("summary", text: "Who’s coming").click
     click_button sorted_by if sorted_by
@@ -865,6 +1009,22 @@ RSpec.describe "The event detail", type: :system do
 
   def roster_row(member)
     ActionView::RecordIdentifier.dom_id(member.registrations.sole, :roster)
+  end
+
+  # One row lit in each answer's colour, the owner Yes, Ben No and Carla Maybe, and Dan, whose requested response draws the info plane on that row.
+  def answered_event
+    group = create(:group)
+    owner = create(:member, :active, :owner, group:)
+    ben = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+    carla = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
+    dan = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Fox"))
+    event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    create(:registration, event:, member: owner, status: :yes)
+    create(:registration, event:, member: ben, status: :no)
+    create(:registration, event:, member: carla, status: :maybe)
+    create(:registration, event:, member: dan, status: :response_requested)
+
+    [ owner, event, ben, carla, dan ]
   end
 
   # An owner who has answered, Ben, whose place is reserved, Carla, whose response is requested, and an active

@@ -321,6 +321,22 @@ RSpec.describe "The event form", type: :system do
     expect(event.registrations.pluck(:member_id)).to eq [ arriving.id ]
   end
 
+  # WHY: GHI-558 AC1. A toggle has a base-200 face of its own, which the tint is laid over, where daisyUI alone darkens it differently for hover and press.
+  it "tints a list's + alike when pointed at and when pressed" do
+    actor = create(:member, :active, :events_administrator)
+    event, _, arriving = event_to_edit_the_list_of(actor)
+    use_a_mouse
+    sign_in_as actor.user
+    prefer_colour_scheme :light
+
+    visit_list_of event
+    resting, hovered, pressed = faces_at_rest_pointed_at_and_pressed("label:has(input[aria-label='Add #{arriving.full_name}'])")
+
+    expect(pressed).to eq hovered
+    expect(pressed).not_to eq resting
+    let_go_elsewhere
+  end
+
   it "paints a pressed + and a pressed trash, with no accessibility violations, in light" do
     actor = create(:member, :active, :events_administrator)
     event, leaving, arriving = event_to_edit_the_list_of(actor)
