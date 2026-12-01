@@ -97,4 +97,4 @@ The labels this produces, as a rule rather than a list, because the set grows wh
 - One ecosystem or language label per package manager configured in `.github/dependabot.yml`.
 - The SemVer labels `major`, `minor` and `patch`, wherever those already exist in the repository.
 
-**Leave every one of them alone.** Deleting a label undoes itself on the next weekly run, which recreates it if it is missing, and none of them is part of this repository's own taxonomy: the layer labels the gh-solo plugin defaults to are what this repository labels with, on issues rather than on pull requests. A label appearing on a Dependabot pull request is upstream's doing and carries no meaning here.
+**Leave every one of them alone.** Deleting a label undoes itself on the next weekly run, which recreates it if it is missing, and none of them is part of this repository's own taxonomy: the layer labels in the settings block of [`gh-solo.md`](gh-solo.md) are what this repository labels with, on issues rather than on pull requests. A label appearing on a Dependabot pull request is upstream's doing and carries no meaning here.

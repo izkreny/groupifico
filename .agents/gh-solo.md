@@ -6,7 +6,18 @@ Per-repo facts for the `gh-solo` skills that read this file. Its prose sets this
 
 ```json
 {
-  "commit_types": ["build", "docs", "feat", "fix", "refactor", "test"]
+  "commit_types": ["build", "docs", "feat", "fix", "refactor", "test"],
+  "mandatory_axis": {
+    "name": "layer",
+    "labels": {
+      "backend": "An API, a service, a background job, a schema or a migration",
+      "frontend": "A view, a component, a route, styling",
+      "fullstack": "One thing that cannot be accepted from either side alone",
+      "infra": "A pipeline, a deployment, a container, tooling or repository config",
+      "docs": "Prose that is the point in itself: a README, a guide, an ADR"
+    }
+  },
+  "reviewer_model": "opus"
 }
 ```
 
