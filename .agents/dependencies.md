@@ -24,6 +24,7 @@ Each entry is what to compare and the commands that read both sides:
 - **The importmap pins**: `config/importmap.rb` pins Turbo and Stimulus to the files the `turbo-rails` and `stimulus-rails` gems serve, so they move when those gems appear in `bundle outdated` and never on their own. `grep -n '@[0-9]' config/importmap.rb` finding nothing confirms that no pin carries an npm version; a pin it does find moves with `mise exec -- bin/importmap outdated`, and that command alone cannot tell no npm pins from current ones.
 - **The vendored daisyUI**: `grep -o 'var version = "[^"]*"' app/assets/tailwind/daisyui.mjs` against `gh release view --repo saadeghi/daisyui --json tagName --jq .tagName`. No package manager reports it as outdated, so this comparison is what finds it.
 - **The Litestream image**: the `litestream/litestream` tag in `config/deploy.yml`, `grep -o 'litestream/litestream:[^ ]*' config/deploy.yml`, against `gh release view --repo benbjohnson/litestream --json tagName --jq .tagName`. Dependabot reads no `config/deploy.yml`, so this comparison is what finds it, and the same tag appears in `docs/BACKUP.md`, which moves with it.
+- **The followed skills**: every skill the repository's instruction files name as one it follows and that publishes tagged releases, each version recorded under *The followed skills* below against the newest `<skill>_<version>` tag in that skill's source repository, `git ls-remote --tags --sort=v:refname <source> '<skill>_*'`. No package manager reports a skill as outdated, and a skill that moves can change a rule the repository's files encode, so this comparison is what finds it.
 
 ## The update order
 
@@ -39,8 +40,17 @@ The toolchain moves before any gem does, so the bumps are resolved and locked by
 8. **The vendored daisyUI**, through `bin/update-daisyui`, naming the old and new versions in the commit body, since the script fetches whatever release is newest and takes no version. This holds until #273 lands; #273 replaces this step with daisyUI moving as an npm package in the step above.
 9. **The GitHub Actions majors**, by editing the tag on each `uses:` line, with the action's release notes read first for inputs the workflow passes.
 10. **The Litestream image**, by editing its tag everywhere `docs/BACKUP.md` and `config/deploy.yml` name it, with the release notes read first for changes to the configuration keys `config/litestream.yml` uses. A merge and a `bin/kamal deploy` leave the running accessory on its old image, since `deploy` never boots an accessory that already exists, so after the merge the owner runs `bin/kamal accessory reboot litestream`, which stops and removes the container and starts one from the new tag. `bin/kamal accessory details litestream` showing the new tag is what proves the move, since the inventory's comparison reads only the repository.
+11. **A followed skill, when it moves**: the owner installs the new version, since that is a machine-wide install. The branch then reads the changes between the two tags in the skill's source, adapts every file that encodes the skill - where the instruction files name it, the repository's deviations from it, the config it reads, and any spec or comment that states one of its rules - and records the new version under *The followed skills* below, in one commit per skill.
 
 Then check the `Gemfile.lock` diff by eye against the trunk's copy: nothing should have moved beyond the gems named and, where the lockfile's declaration moved, the `BUNDLED WITH` line and the `bundler (<version>)` checksum line.
+
+## The followed skills
+
+The version each skill was last aligned to, which the inventory compares against its newest tag:
+
+- **`gh-solo`** 6.1.0, encoded in [`gh-solo.md`](gh-solo.md), its settings block included.
+- **`action-policy-guru`** 1.0.1, encoded in `AGENTS.md`, [`rails-style.md`](rails-style.md), [`testing.md`](testing.md) and the alias comments in the policy specs.
+- **`rails-style`** 1.0.0, encoded in `AGENTS.md` and [`rails-style.md`](rails-style.md).
 
 ## What an update round may fix
 
@@ -87,4 +97,4 @@ The labels this produces, as a rule rather than a list, because the set grows wh
 - One ecosystem or language label per package manager configured in `.github/dependabot.yml`.
 - The SemVer labels `major`, `minor` and `patch`, wherever those already exist in the repository.
 
-**Leave every one of them alone.** Deleting a label undoes itself on the next weekly run, which recreates it if it is missing, and none of them is part of this repository's own taxonomy: the layer axis in [`gh-solo.md`](gh-solo.md) is what this repository labels with, on issues rather than on pull requests. A label appearing on a Dependabot pull request is upstream's doing and carries no meaning here.
+**Leave every one of them alone.** Deleting a label undoes itself on the next weekly run, which recreates it if it is missing, and none of them is part of this repository's own taxonomy: the layer labels the gh-solo plugin defaults to are what this repository labels with, on issues rather than on pull requests. A label appearing on a Dependabot pull request is upstream's doing and carries no meaning here.
