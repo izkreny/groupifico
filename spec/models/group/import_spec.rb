@@ -150,4 +150,65 @@ RSpec.describe Group::Import do
     expect([ Group.count, Member.count ]).to eq [ 0, 0 ]
     expect(import.errors).to eq [ "value at `/members/1` is refused: Mobile phone has already been taken" ]
   end
+
+  # WHY: GHI-572 AC1. The fixture's group and event both name `hall`.
+  it "creates every address in the file, the group and the events naming one key sharing its record" do
+    file["addresses"] << { "key" => "church", "name" => "Church" }
+
+    import(file).save
+
+    expect(Address.pluck(:name)).to contain_exactly("Hall", "Church")
+    expect(Event.sole.address).to eq Group.sole.address
+  end
+
+  # WHY: GHI-572 AC2 and N3. The creator's email is cased otherwise than the member's, which `User` stores downcased.
+  it "creates each event with the file's fields, a member who has left as its creator and manager" do
+    file["members"] << { "email" => "iva@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-01-13" }, { "status" => "inactive", "starts_on" => "2024-02-01" } ] }
+    file["events"][0].merge!("creator" => "Iva@Example.com", "manager" => "iva@example.com")
+
+    expect(import(file).save).to be(true)
+    expect(Event.sole).to have_attributes(
+      category: "rehearsal", status: "concluded", name: "Proba", description: "Okupljanje u 18:45.",
+      starts_at: Time.zone.local(2023, 3, 18, 19), ends_at: Time.zone.local(2023, 3, 18, 21),
+      address: Group.sole.address, creator: member("iva@example.com"), manager: member("iva@example.com")
+    )
+  end
+
+  # WHY: GHI-572 AC3 and N1. `Registration` refuses an answer on a concluded or canceled event, and a maybe on an ended one.
+  it "writes the registrations of concluded and canceled events as the file gives them" do
+    file["events"][0]["registrations"][0]["status"] = "maybe"
+    file["events"] << file["events"][0].merge("name" => "Koncert", "category" => "gig", "status" => "canceled", "registrations" => [ { "member" => "ana@example.com", "status" => "yes" } ])
+
+    expect(import(file).save).to be(true)
+    expect(Registration.joins(:event).pluck("events.name", :status)).to contain_exactly([ "Proba", "maybe" ], [ "Koncert", "yes" ])
+  end
+
+  # WHY: GHI-572 AC4 and N2. Zagreb moves to summer time on 2023-03-26, so the two evenings carry different offsets.
+  it "keeps each event's local hour in winter and in summer time" do
+    file["events"] = [ "2023-03-25T19:00:00+01:00", "2023-03-26T19:00:00+02:00" ].map.with_index do |starts_at, number|
+      file["events"][0].merge("name" => "Proba #{number}", "starts_at" => starts_at, "ends_at" => starts_at.sub("T19", "T21"))
+    end
+
+    import(file).save
+
+    expect(Event.order(:starts_at).map { [ it.starts_at.hour, it.ends_at.hour ] }).to eq [ [ 19, 21 ], [ 19, 21 ] ]
+  end
+
+  # WHY: GHI-572 AC6. A name of spaces passes the schema's length and only the event's own validation finds it blank, after the group, its members and addresses are written. The event has no manager, since a refused event also fails its manager's check through the manager's own list of events, a second reason this example is not about.
+  it "leaves no group, member or address behind when an event is refused, naming the event" do
+    file["events"] << file["events"][0].except("manager").merge("name" => " ")
+    import = import(file)
+
+    expect { import.save }.not_to change(User, :count)
+    expect([ Group.count, Member.count, Address.count, Event.count ]).to eq [ 0, 0, 0, 0 ]
+    expect(import.errors).to eq [ "value at `/events/1` is refused: Name can't be blank" ]
+  end
+
+  # WHY: GHI-572 AC7. A requested response on an event still open to answers is the one registration the app mails about.
+  it "sends no email for a response requested in the file" do
+    file["events"] << file["events"][0].merge("status" => "unconfirmed", "registrations" => [ { "member" => "ana@example.com", "status" => "response_requested" } ])
+
+    expect { import(file).save }.not_to have_enqueued_job
+    expect(Registration.response_requested.count).to eq 1
+  end
 end
