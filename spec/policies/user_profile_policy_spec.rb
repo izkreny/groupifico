@@ -13,9 +13,7 @@ RSpec.describe UserProfilePolicy, type: :policy do
     end
   end
 
-  # A declared alias rather than a rule that repeats edit?. Action Policy drops an alias the moment a
-  # real method of that name is defined, so the day update? grows its own body this example fails
-  # and forces it a describe_rule of its own.
+  # A declared alias rather than a rule that repeats edit?. Within one class, declaration order decides between a rule method and an alias of the same name: a method defined after the alias drops it, so the day update? grows its own body below the alias this example fails and forces it a describe_rule of its own, while a body written above the alias is silently replaced by it.
   describe "rule aliases" do
     subject(:policy) { described_class.new(record, **context) }
 

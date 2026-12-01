@@ -33,10 +33,7 @@ RSpec.describe AddressPolicy, type: :policy do
     end
   end
 
-  # Only `edit?` is an alias now. An edit form exists only to be submitted, so opening it follows
-  # update?, the rule its Save is decided by. Action Policy drops an alias the moment a real method
-  # of that name is defined - this list has now caught that twice, destroy? and update?, each time
-  # the rule stopped delegating.
+  # Only `edit?` is an alias now. An edit form exists only to be submitted, so opening it follows update?, the rule its Save is decided by. Within one class, declaration order decides between a rule method and an alias of the same name: a method defined after the alias drops it - this list has now caught that twice, destroy? and update?, each time the rule stopped delegating - while an alias declared after the method silently replaces it.
   describe "rule aliases" do
     subject(:policy) { described_class.new(record, **context) }
 
