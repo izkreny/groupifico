@@ -123,30 +123,30 @@ RSpec.describe "The group home", type: :system do
     expect(page).to have_current_path edit_group_event_path(member.group, event)
   end
 
-  # WHY: #461 AC1 and AC2. The gig card's name is stretched over it like the rehearsal card's, so pressing the link proves it sits above that overlay and lands on the list filtered to gigs rather than on the gig; what that list shows is `spec/requests/events_spec.rb`'s.
-  it "lands on the events list filtered to gigs from the gig card's link" do
+  # WHY: #461 AC1 and AC2. The empty gig slot leads to the list filtered to gigs while unconfirmed ones are ahead; what that list shows is `spec/requests/events_spec.rb`'s.
+  it "lands on the events list filtered to gigs from the empty gig slot's link" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    gig = next_gig_for(member)
+    create(:event, :gig, group: member.group, creator: member, name: "Spring concert", status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
     visit group_path(member.group)
     expect(page).to be_accessible
-    within(id: ActionView::RecordIdentifier.dom_id(gig, :next_up)) { click_link "All upcoming gigs" }
+    within(id: "no_gig") { click_link "All upcoming gigs" }
 
     expect(page).to have_current_path group_events_path(member.group, category: %w[ gig ])
   end
 
-  # WHY: #461, the owner's pick of the footer row: a 44px row, the WCAG 2.5.5 target, under a hairline that paints, so the link reads as the card's own footer rather than the answer row's tail.
-  it "draws the gig card's link as a 44px footer row under a divider" do
+  # WHY: #461, the owner's pick of the footer row: a 44px row, the WCAG 2.5.5 target, under a hairline that paints, so the link reads as the slot's own footer rather than the kicker's tail.
+  it "draws the empty gig slot's link as a 44px footer row under a divider" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    gig = next_gig_for(member)
+    create(:event, :gig, group: member.group, creator: member, name: "Spring concert", status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
     visit group_path(member.group)
 
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(gig, :next_up)).find_link("All upcoming gigs").evaluate_script(<<~JS)).to eq [ 44, "1px", true ]
+    expect(find_by_id("no_gig").find_link("All upcoming gigs").evaluate_script(<<~JS)).to eq [ 44, "1px", true ]
       ((box, style) => [ Math.round(box.height), style.borderTopWidth, style.borderTopStyle === "solid" && style.borderTopColor !== getComputedStyle(this.closest(".card")).backgroundColor ])(this.getBoundingClientRect(), getComputedStyle(this))
     JS
   end
@@ -425,7 +425,7 @@ RSpec.describe "The group home", type: :system do
     expect(page).to be_accessible
   end
 
-  # WHY: the owner's rule for unconfirmed gigs ahead of no confirmed one: the empty gig slot gains the gig card's footer row, so whether the slot still paints, stays legible and draws that row at its 44px is the browser's to say.
+  # WHY: the owner's rule for unconfirmed gigs ahead of no confirmed one: the empty gig slot gains the footer row, so whether the slot still paints, stays legible and draws that row at its 44px is the browser's to say.
   it "paints the empty gig slot with its footer row while unconfirmed gigs are ahead, with no accessibility violations" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     next_event_for(member)

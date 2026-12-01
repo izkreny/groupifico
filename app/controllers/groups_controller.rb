@@ -24,8 +24,8 @@ class GroupsController < ApplicationController
     # The group decides which rehearsal and which gig are next, not the screen. No preload: each card's "said yes" line queries with the names included itself, so the only association a screen leaves it to load is `registrations`, which its counts are then tallied from.
     @next_rehearsal = @group.featured_event(:rehearsal)
     @next_gig       = @group.featured_event(:gig)
-    # WHY: counted through the events list's own filter and scope, so the number on the gig slot's link is exactly what that link opens, unconfirmed gigs included; the empty gig slot reads it too, to lead to unconfirmed gigs when no confirmed one is ahead.
-    @upcoming_gig_count = Event::Filter.new(@membership, categories: %w[ gig ]).apply(authorized_scope(@group.events)).count
+    # WHY: counted through the events list's own filter and scope, so the number on the empty gig slot's link is exactly what that link opens, unconfirmed gigs included; only that slot reads it, so a group with a confirmed gig ahead pays no query for it.
+    @upcoming_gig_count = Event::Filter.new(@membership, categories: %w[ gig ]).apply(authorized_scope(@group.events)).count unless @next_gig
     # WHY: counted through the filter the events list builds for its To do tab, policy answers included, so the reminder's number is exactly what its link opens.
     @to_do_count = event_filter(@group, @membership, { scope: "to_do" }).apply(authorized_scope(@group.events)).count
   end
