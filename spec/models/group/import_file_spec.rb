@@ -199,6 +199,13 @@ RSpec.describe Group::ImportFile do
     expect(errors(file)).to contain_exactly("value at `/events/0/ends_at` is not after `/events/0/starts_at`")
   end
 
+  # WHY: GHI-572 AC5. RFC 3339 allows a space where the T goes, which the schema passes.
+  it "refuses an event ending before it starts, its times written with a space" do
+    file["events"][0].merge!("starts_at" => "2023-03-18 19:00:00+01:00", "ends_at" => "2023-03-18 18:00:00+01:00")
+
+    expect(errors(file)).to contain_exactly("value at `/events/0/ends_at` is not after `/events/0/starts_at`")
+  end
+
   # WHY: GHI-572 AC5. `User` stores an email stripped and downcased, so the two spellings are one member.
   it "refuses two registrations of one member on one event, however the email is cased" do
     file["events"][0]["registrations"] << { "member" => "Ana@Example.com", "status" => "no" }

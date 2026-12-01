@@ -103,9 +103,9 @@ class Group::ImportFile
       emails.compact.filter_map { |at, email| "value at `#{at}` names no member in `/members`" unless member_emails.include?(email_key(email)) }
     end
 
-    # WHY: compared as moments rather than as text, since two offsets can write one moment differently, and by the rule `Event` holds an event to, so an event the importer would refuse is refused here with its pointer.
+    # WHY: compared as moments rather than as text, since two offsets can write one moment differently, and by the rule `Event` holds an event to, so an event the importer would refuse is refused here with its pointer. Read with `Time.zone.parse`, which takes every form of RFC 3339 the schema passes, a space for the T included, as Active Record does when the importer stores them.
     def ends_not_after_start(event, pointer)
-      "value at `#{pointer}/ends_at` is not after `#{pointer}/starts_at`" unless Time.iso8601(event["ends_at"]) > Time.iso8601(event["starts_at"])
+      "value at `#{pointer}/ends_at` is not after `#{pointer}/starts_at`" unless Time.zone.parse(event["ends_at"]) > Time.zone.parse(event["starts_at"])
     end
 
     def repeated_registrations(event, pointer)
