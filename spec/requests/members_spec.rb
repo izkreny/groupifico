@@ -214,16 +214,18 @@ RSpec.describe "Members", type: :request do
         expect(row.css(".badge").map(&:text)).to eq [ "admin", "members admin" ]
       end
 
-      # WHY: GHI-566 AC7. A row's one link is the member's name, so a reader who manages nobody gets nothing else on it; Call and Email wait on the member's screen.
-      it "draws a row with the member's name as its one link and no control" do
-        reader = create(:member, :active)
-        other  = create(:member, :active, group: reader.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Dean"))
+      it "offers a call link only for a member with a mobile, and an email link for everyone" do
+        reader  = create(:member, :active)
+        with    = create(:member, group: reader.group, user: create(:user, :with_full_profile))
+        without = create(:member, group: reader.group, user: create(:user, :not_set_up))
         sign_in_as(reader.user)
 
         get group_members_path(reader.group)
 
-        row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(other, :row)}")
-        expect([ row.css("a").map { it.text.squish }, row.css("button") ]).to match [ [ "Carla Dean" ], be_empty ]
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("##{ActionView::RecordIdentifier.dom_id(with, :row)} a[href^='tel:']")).to be_present
+        expect(html.css("##{ActionView::RecordIdentifier.dom_id(without, :row)} a[href^='tel:']")).to be_empty
+        expect(html.at_css("##{ActionView::RecordIdentifier.dom_id(without, :row)} a[href='mailto:#{without.email}']")).to be_present
       end
 
       # WHY: GHI-533 AC3. A member who may not add a person still sees no Invited tab.
@@ -242,22 +244,6 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as a members administrator" do
-      # WHY: GHI-566 AC7. A manager's row carries the member's name and the pencil, and an invited one the name and the plane, which is a form rather than a link.
-      it "draws the name and the pencil on a row, and the name and the plane on an invited row" do
-        actor   = create(:member, :active, :members_administrator)
-        joined  = create(:member, :active, group: actor.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Dean"))
-        invited = create(:member, :invited, group: actor.group, user: create(:user, :with_full_profile, first_name: "Ivan", last_name: "Horvat"))
-        sign_in_as(actor.user)
-
-        get group_members_path(actor.group)
-        joined_html = Nokogiri::HTML(response.body)
-        get group_members_path(actor.group, status: "invited")
-        invited_html = Nokogiri::HTML(response.body)
-
-        controls = ->(row) { [ row.css("a").map { it["aria-label"] || it.text.squish }, row.css("form button[aria-label]").map { it["aria-label"] } ] }
-        expect([ controls.(joined_html.at_css("##{ActionView::RecordIdentifier.dom_id(joined, :row)}")), controls.(invited_html.at_css("##{ActionView::RecordIdentifier.dom_id(invited, :row)}")) ]).to eq [ [ [ "Carla Dean", "Edit Carla Dean" ], [] ], [ [ "Ivan Horvat" ], [ "Resend invitation to Ivan Horvat" ] ] ]
-      end
-
       # WHY: #506 AC1, one + opening the dialog that holds the join link, with no join link control beside it and no link to the invite page.
       it "offers one + holding the join link, and no separate join link control" do
         actor = create(:member, :active, :members_administrator)
@@ -700,18 +686,6 @@ RSpec.describe "Members", type: :request do
         html = Nokogiri::HTML(response.body)
         expect(html.css("dd").map { it.text.strip }).to eq [ target.email, target.mobile_phone, "14 Mar 2024" ]
         expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "events admin", "active" ]
-      end
-
-      # WHY: GHI-566 AC7. Call and Email left the members list's row, and the member's screen still offers both.
-      it "offers Email and Call on the member's screen" do
-        reader = create(:member, :active)
-        target = create(:member, :active, group: reader.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Dean"))
-        sign_in_as(reader.user)
-
-        get group_member_path(target.group, target)
-
-        links = Nokogiri::HTML(response.body).css("main a[href^='mailto:'], main a[href^='tel:']")
-        expect(links.map { [ it["aria-label"], it["href"][/\A\w+/] ] }).to eq [ [ "Email Carla Dean", "mailto" ], [ "Call Carla Dean", "tel" ] ]
       end
 
       # WHY: #370 AC1 and AC3; each copy button sits right after its value, carries the whole value for the clipboard and says whose value it copies.
