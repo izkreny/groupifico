@@ -1,6 +1,14 @@
 # GitHub conventions for this repository
 
-Per-repo facts for the `gh-solo` skills that read this file: the values they tell you to look up here rather than assume, and the places this repository differs from their defaults. This file wins on any conflict. Anything not listed here follows the skills' own standards.
+Per-repo facts for the `gh-solo` skills that read this file. Its prose sets this repository's conventions, the places it differs from the skills' defaults, and wins on any conflict about them. Only the settings block below sets keys: the skills read nothing else here as a value, and a key the block leaves out takes the plugin's default. Anything not listed here follows the skills' own standards.
+
+## Settings
+
+```json
+{
+  "commit_types": ["build", "docs", "feat", "fix", "refactor", "test"]
+}
+```
 
 ## Worktrees
 
@@ -20,7 +28,7 @@ Remove the worktree before deleting the branch, `git worktree remove .claude/wor
 
 ## Commit and branch types
 
-`build`, `docs`, `feat`, `fix`, `refactor`, `test`. Six, against the skills' default five.
+`commit_types` in the settings block sets them, against the skills' default five.
 
 `build` is the one that differs in substance: it absorbs both `chore` and `ci`, and it accounts for roughly half the commits on `main`. Neither `chore` nor `ci` is a type here. The one `ci:` subject on `main`, 9b0bcc2, is a dependabot squash and was a mistake.
 
