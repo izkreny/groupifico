@@ -99,7 +99,7 @@ RSpec.describe "The group home", type: :system do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     event = next_event_for(member)
     sign_in_as member.user
-    page.driver.resize(1280, 900)
+    resize_to [ 1280, 900 ]
 
     visit group_path(member.group)
     x, y = find("[id^=next_up] p", text: "Community Hall").evaluate_script("(box => [ box.right - 4, box.top + box.height / 2 ])(this.getBoundingClientRect())")
@@ -157,7 +157,7 @@ RSpec.describe "The group home", type: :system do
     event = next_event_for(member)
     create(:registration, event:, member:, status: :yes)
     sign_in_as member.user
-    page.driver.resize(1280, 900)
+    resize_to [ 1280, 900 ]
 
     visit group_path(member.group)
 
@@ -202,7 +202,7 @@ RSpec.describe "The group home", type: :system do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     create(:registration, event: next_event_for(member), member:, status: :yes)
     sign_in_as member.user
-    page.driver.resize(1280, 900)
+    resize_to [ 1280, 900 ]
 
     visit group_path(member.group)
 

@@ -94,10 +94,10 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as owner.user
     offset = "(([ words, yes ]) => [ Math.round(yes.top - words.top), Math.round(yes.top - words.bottom), Math.round(yes.left - words.right) ])([ document.evaluate(\"//p[normalize-space()='Are you coming?']\", document).iterateNext(), [ ...document.querySelectorAll('form.button_to button') ].find(button => button.textContent.trim() == 'Yes') ].map(element => element.getBoundingClientRect()))"
 
-    page.driver.resize(1280, 900)
+    resize_to [ 1280, 900 ]
     visit group_event_path(event.group, event)
     wide = page.evaluate_script(offset)
-    page.driver.resize(320, 800)
+    resize_to [ 320, 800 ]
 
     expect([ wide.first.abs <= 8, wide.last, page.evaluate_script(offset)[1] ]).to eq [ true, 16, 8 ]
   end
@@ -157,7 +157,7 @@ RSpec.describe "The event detail", type: :system do
     owner, event, = rostered_event
     ("A".."T").each_with_index { |letter, i| create(:registration, event:, status: i < 5 ? :yes : :maybe, member: create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "#{letter}lex", last_name: "#{letter}ox"))) }
     sign_in_as owner.user
-    page.driver.resize(1280, 700)
+    resize_to [ 1280, 700 ]
 
     visit group_event_path(event.group, event)
     open_roster(sorted_by: "Response")
@@ -543,7 +543,7 @@ RSpec.describe "The event detail", type: :system do
     resize_to ViewportHelper::MOBILE
     visit group_event_path(event.group, event)
     on_phone = page.evaluate_script(tags_below)
-    page.driver.resize(1280, 900)
+    resize_to [ 1280, 900 ]
 
     expect([ on_phone, page.evaluate_script(tags_below) ]).to eq [ true, false ]
   end
