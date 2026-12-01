@@ -113,7 +113,7 @@ RSpec.describe Group::Import do
     expect(member("ana@example.com").profile).to have_attributes(first_name: "Anica", last_name: "Horvat", mobile_phone: "+385911111111")
   end
 
-  # WHY: GHI-478 AC11. The request spec signs this member in.
+  # WHY: GHI-478 AC11. `spec/requests/groups_spec.rb` sends a member whose profile is not set up to the profile form.
   it "imports a member with only an email, leaving their profile to complete" do
     file["members"] << { "email" => "iva@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-01-13" } ] }
 
