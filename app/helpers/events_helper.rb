@@ -41,11 +41,11 @@ module EventsHelper
       next unless member
 
       # WHY: trimmed rather than wrapped, because the name links to the member's screen, which draws it whole; `inline-block` is what lets a link inside a sentence trim. `7ch` is the widest cap that keeps both names on one line at 390px, measured: `8ch` wraps. From `sm` up the line has room, so the cap lifts there.
-      # WHY: a name whose screen is closed to the member looking, such as that of a member who has left, stays whole and unlinked, since nothing would draw what a trim cut off.
+      # WHY: a name whose screen is closed to the member looking, such as that of a member who has left, is unlinked and trimmed all the same, though no tap reaches its whole, because the members who may open that screen can tell them the rest.
       name = if allowed_to?(:show?, member)
         trimmed(member.short_name, :a, href: group_member_path(event.group, member), class: "link link-hover inline-block max-w-[7ch] sm:max-w-full align-bottom")
       else
-        member.short_name
+        trimmed(member.short_name, class: "inline-block max-w-[7ch] sm:max-w-full align-bottom")
       end
 
       safe_join([ role, " ", name ])
