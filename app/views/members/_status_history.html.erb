@@ -29,7 +29,7 @@
             <span class="font-semibold"><%= change.status.capitalize %></span>
             <span class="text-xs"><%= status_period(change.starts_on, ends_on) %></span>
             <% if change.updater %>
-              <span class="text-xs text-muted">Updated by <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link link-hover" %></span>
+              <span class="text-xs text-muted">Updated by <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link" %></span>
             <% end %>
           </div>
 
@@ -71,7 +71,7 @@
             </td>
             <td class="px-0 py-2 text-muted">
               <% if change.updater %>
-                <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link link-hover" %>
+                <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link" %>
               <% end %>
             </td>
             <td class="px-0 py-2 text-end">

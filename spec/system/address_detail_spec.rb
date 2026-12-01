@@ -29,6 +29,44 @@ RSpec.describe "The place screen", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-567 AC1, AC3; the suite's browser cannot hover, as a phone cannot, so the map link's mark has to show at rest.
+  it "underlines the street's map link where nothing hovers, in light, with no accessibility violations" do
+    sign_in_as member.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit address_path(member.group.address)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page.evaluate_script("[...document.querySelectorAll('#address_#{member.group.address.id} a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-567 AC1, AC3.
+  it "underlines the street's map link where nothing hovers, in dark, with no accessibility violations" do
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit address_path(member.group.address)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page.evaluate_script("[...document.querySelectorAll('#address_#{member.group.address.id} a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-567 AC1, AC3; a place with neither street nor area makes its name the map link.
+  it "underlines the name's map link where nothing hovers, with no accessibility violations" do
+    owner = create(:member, :owner, group: create(:group, address: create(:address)))
+    sign_in_as owner.user
+    resize_to ViewportHelper::MOBILE
+
+    visit address_path(owner.group.address)
+
+    expect(page.evaluate_script("[...document.querySelectorAll('#address_#{owner.group.address.id} h2 a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
+    expect(page).to be_accessible
+  end
+
   # WHY: #368; the screen wraps a long place name, street, area and home group's name, and keeps Correct and the map link inside it; a Used by event name trims, since it links to the event's screen, which draws it whole.
   it "wraps a long one-word place, street, area and group and trims a Used by event on a phone" do
     address = create(:address, name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", street_name: "SimpsoncalifragilisticexpialaciousannoyedgruntciousSimpsoncalifragilisticexpialaciousannoyedgruntcious", city: "SimpsoncalifragilisticexpialaciousannoyedgruntciousSimpsoncalifragilisticexpialaciousannoyedgruntcious")

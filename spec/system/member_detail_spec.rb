@@ -64,6 +64,49 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-567 AC1, AC3; the suite's browser cannot hover, as a phone cannot, so the updater's mark has to show at rest.
+  it "underlines the timeline's updater where nothing hovers, in light, with no accessibility violations" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page.evaluate_script("[...document.querySelectorAll('#status_history .timeline a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-567 AC1, AC3.
+  it "underlines the timeline's updater where nothing hovers, in dark, with no accessibility violations" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page.evaluate_script("[...document.querySelectorAll('#status_history .timeline a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-567 AC1, AC3; a tablet draws the table and cannot hover either.
+  it "underlines the table's updater where nothing hovers, with no accessibility violations" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    resize_to [ 1280, 800 ]
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script("[...document.querySelectorAll('#status_history table a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
+    expect(page).to be_accessible
+  end
+
   it "opens a change's edit page from its pencil" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :with_all_attributes, group: actor.group)

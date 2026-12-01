@@ -332,6 +332,38 @@ RSpec.describe "The event detail", type: :system do
     expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} a[href='#{group_member_path(owner.group, manager)}']")).to be false
   end
 
+  # WHY: GHI-567 AC1, AC3; the suite's browser cannot hover, as a phone cannot, so the place's and the credited names' mark has to show at rest.
+  it "underlines the place and both credited names where nothing hovers, in light, with no accessibility violations" do
+    owner = create(:member, :active, :owner)
+    manager = create(:member, :active, group: owner.group)
+    event = create(:event, group: owner.group, creator: owner, manager:, address: create(:address))
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page.evaluate_script("[...document.querySelectorAll('##{ActionView::RecordIdentifier.dom_id(event)} a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline underline ]
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-567 AC1, AC3.
+  it "underlines the place and both credited names where nothing hovers, in dark, with no accessibility violations" do
+    owner = create(:member, :active, :owner)
+    manager = create(:member, :active, group: owner.group)
+    event = create(:event, group: owner.group, creator: owner, manager:, address: create(:address))
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page.evaluate_script("[...document.querySelectorAll('##{ActionView::RecordIdentifier.dom_id(event)} a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline underline ]
+    expect(page).to be_accessible
+  end
+
   it "wraps a long multi-word event and place name and keeps both credits on one line on a phone" do
     owner = create(:member, :active, :owner)
     manager = create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))
