@@ -185,9 +185,10 @@ RSpec.describe Group::Import do
 
   # WHY: GHI-572 AC4 and N2. Zagreb moves to summer time on 2023-03-26, so the two evenings carry different offsets.
   it "keeps each event's local hour in winter and in summer time" do
-    file["events"] = [ "2023-03-25T19:00:00+01:00", "2023-03-26T19:00:00+02:00" ].map.with_index do |starts_at, number|
-      file["events"][0].merge("name" => "Proba #{number}", "starts_at" => starts_at, "ends_at" => starts_at.sub("T19", "T21"))
-    end
+    file["events"] = [
+      file["events"][0].merge("name" => "Winter", "starts_at" => "2023-03-25T19:00:00+01:00", "ends_at" => "2023-03-25T21:00:00+01:00"),
+      file["events"][0].merge("name" => "Summer", "starts_at" => "2023-03-26T19:00:00+02:00", "ends_at" => "2023-03-26T21:00:00+02:00")
+    ]
 
     import(file).save
 
