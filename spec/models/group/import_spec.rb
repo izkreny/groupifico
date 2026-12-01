@@ -17,6 +17,13 @@ RSpec.describe Group::Import do
     expect(history("ana@example.com")).to eq [ [ "active", Date.new(2019, 1, 8) ], [ "paused", Date.new(2021, 9, 1) ], [ "active", Date.new(2022, 3, 1) ] ]
   end
 
+  # WHY: GHI-478 AC1. A member page's "Joined" reads the membership's `created_at`.
+  it "dates each membership from the first row, the day they joined" do
+    import(file).save
+
+    expect(member("ana@example.com").created_at).to eq Time.zone.local(2019, 1, 8)
+  end
+
   # WHY: GHI-478 AC2. A member who joins in an app gets a first change dated that day, which an imported member must not.
   it "adds no change dated the import day beside the file's rows" do
     travel_to Date.new(2026, 6, 1)

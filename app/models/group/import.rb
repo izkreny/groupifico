@@ -43,10 +43,10 @@ class Group::Import
       (updater + others).each { |member, index| import_member(member, index) }
     end
 
-    # WHY: the member is created with their first change, so the audit trail's own row for a new member is that change rather than one dated today; the later changes and the status they end on are written directly, which fires no event and lets a sole owner carry a past inactive spell, per ADR 0008.
+    # WHY: the member is created with their first change, so the audit trail's own row for a new member is that change rather than one dated today, and dated from its day, which a member page shows as the day they joined; the later changes and the status they end on are written directly, which fires no event and lets a sole owner carry a past inactive spell, per ADR 0008.
     def import_member(attributes, index)
       first, *later = @file.history(attributes)
-      member  = @group.members.build(email: attributes["email"], status: first.status, status_starts_on: first.starts_on, roles: roles(attributes))
+      member  = @group.members.build(email: attributes["email"], status: first.status, status_starts_on: first.starts_on, created_at: first.starts_on.beginning_of_day, roles: roles(attributes))
       member.status_updater = @updater ||= member
       profile = member.user.profile || member.user.build_profile
       fill_blanks(profile, attributes)
