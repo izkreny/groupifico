@@ -50,4 +50,5 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Underline these links on a desktop too, rather than only where nothing hovers? Yes: the design systems underline inline links on every device, and F73 fails a hover-only mark on a desktop as well.
+- ::Q2:: Underline the "Used by" and "Manages" event names here? No: those rows get their whole row as the link, like the events list's, in #576, since the screens see little traffic.
