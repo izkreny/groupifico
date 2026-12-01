@@ -173,6 +173,13 @@ RSpec.describe Group::ImportFile do
     expect(errors(file)).to contain_exactly("value at `/group/address` names no address in `/addresses`")
   end
 
+  # WHY: GHI-572 AC1. A key names one address, so the group and the events naming it point at one place.
+  it "refuses two addresses with one key" do
+    file["addresses"] << { "key" => "hall", "name" => "Hall annex" }
+
+    expect(errors(file)).to contain_exactly("value at `/addresses/1/key` is the same key as `/addresses/0/key`")
+  end
+
   # WHY: GHI-572 AC5.
   it "refuses an event address key that names no address in the file" do
     file["events"][0]["address"] = "church"

@@ -45,7 +45,11 @@ class Group::ImportFile
     end
 
     def refusals_beyond_the_schema
-      [ *unknown_group_address, *history_dates_refused, *repeated_emails, *no_active_owner, *events_refused ]
+      [ *repeated_address_keys, *unknown_group_address, *history_dates_refused, *repeated_emails, *no_active_owner, *events_refused ]
+    end
+
+    def repeated_address_keys
+      repeats(data["addresses"].each_with_index.map { |address, index| [ "/addresses/#{index}/key", address["key"] ] }, "key")
     end
 
     def unknown_group_address
