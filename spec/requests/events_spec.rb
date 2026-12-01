@@ -890,10 +890,10 @@ RSpec.describe "Events", type: :request do
         expect([ response.body.include?("No events match these filters."), response.body.include?("Nothing coming up.") ]).to eq [ true, false ]
       end
 
-      # WHY: #461 AC2. The URL is read off the group home's empty gig slot rather than written here, so the example follows the link the member presses; the gig ahead is unconfirmed, which is when the slot carries the link.
-      it "opens the empty gig slot's link on Upcoming filtered to gigs, with a removable Gig chip" do
+      # WHY: #461 AC2. The URL is read off the group home's gig card rather than written here, so the example follows the link the member presses.
+      it "opens the gig card's link on Upcoming filtered to gigs, with a removable Gig chip" do
         member = create(:member, :active)
-        confirmed_event(member, days: 3, name: "Advent concert", category: :gig).update!(status: :unconfirmed)
+        confirmed_event(member, days: 3, name: "Advent concert", category: :gig)
         confirmed_event(member, days: 4, name: "Section rehearsal", category: :rehearsal)
         sign_in_as(member.user)
         get group_path(member.group)

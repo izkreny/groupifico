@@ -750,7 +750,6 @@ RSpec.describe "Groups", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("#no_gig")&.text&.squish).to eq "No gig coming up"
       end
 
-      # WHY: GHI-566 AC8. The empty gig slot still leads to the upcoming gigs.
       # WHY: the owner's rule for a slot with no confirmed gig while unconfirmed ones are ahead: it says no confirmed gig is coming and leads to the gigs list with its count, where a slot with no gig at all, above, says no gig and leads nowhere.
       it "says no confirmed gig is coming up, and counts the unconfirmed ones, when only unconfirmed gigs are ahead" do
         member = create(:member, :active)
@@ -763,23 +762,26 @@ RSpec.describe "Groups", type: :request do
         expect([ slot&.at_css("p")&.text&.squish, slot&.css("a")&.map { [ it.text.squish, it[:href] ] } ]).to eq [ "No confirmed gig coming up", [ [ "All upcoming gigs (1)", group_events_path(member.group, category: %w[ gig ]) ] ] ]
       end
 
-      # WHY: GHI-566 AC8. The gig card keeps its one link, to the gig, beside Duplicate and Edit; the gigs ahead are the empty gig slot's to lead to, and the events list's gig filter's.
-      it "draws the gig card with the gig as its one link, beside Duplicate and Edit" do
-        owner = create(:member, :owner)
-        gig = create(:event, :gig, group: owner.group, creator: owner, name: "Spring concert", status: :confirmed, starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours)
-        create(:event, :gig, group: owner.group, creator: owner, status: :unconfirmed, starts_at: 5.days.from_now, ends_at: 5.days.from_now + 2.hours)
-        sign_in_as(owner.user)
+      # WHY: #461 AC1. The link belongs to the gig card alone, so the rehearsal card above it carries no link to the list; the list's own path is compared without its query, since every event link on a card shares its prefix.
+      it "ends the gig card with a link to the upcoming gigs, and gives the rehearsal card none" do
+        member = create(:member, :active)
+        rehearsal = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        gig = create(:event, :gig, group: member.group, creator: member, status: :confirmed, starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours)
+        sign_in_as(member.user)
 
-        get group_path(owner.group)
+        get group_path(member.group)
 
-        links = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(gig, :next_up)} a")
-        expect(links.map { it["aria-label"] || it.text.squish }).to eq [ "Spring concert", "Duplicate Spring concert", "Edit Spring concert" ]
+        document = Nokogiri::HTML(response.body)
+        last = document.at_css("##{ActionView::RecordIdentifier.dom_id(gig, :next_up)} .card-body > :last-child")
+        expect([ last.name, last.text.squish, last[:href] ]).to eq [ "a", "All upcoming gigs (1)", group_events_path(member.group, category: %w[ gig ]) ]
+        expect(document.css("##{ActionView::RecordIdentifier.dom_id(rehearsal, :next_up)} a").map { URI(it[:href]).path }).not_to include group_events_path(member.group)
       end
 
-      # WHY: the owner's count on the empty gig slot's link, written as #486 writes its tab counts. It counts what the link opens: a running or upcoming gig of any status but canceled, so the past gig, the canceled gig and the rehearsal each prove one edge.
-      it "counts on the empty gig slot's link the gigs its list holds" do
+      # WHY: the owner's count on the gig card's link, written as #486 writes its tab counts, so a member sees from the home whether the list holds more than the card's own gig. It counts what the link opens: a running or upcoming gig of any status but canceled, so the past gig, the canceled gig, the unconfirmed gig and the rehearsal each prove one edge.
+      it "counts on the gig card's link the gigs its list holds" do
         member = create(:member, :active)
-        create_list(:event, 2, :gig, group: member.group, creator: member, status: :unconfirmed, starts_at: 5.days.from_now, ends_at: 5.days.from_now + 2.hours)
+        gig = create(:event, :gig, group: member.group, creator: member, status: :confirmed, starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours)
+        create(:event, :gig, group: member.group, creator: member, status: :unconfirmed, starts_at: 5.days.from_now, ends_at: 5.days.from_now + 2.hours)
         create(:event, :gig, group: member.group, creator: member, status: :canceled, starts_at: 6.days.from_now, ends_at: 6.days.from_now + 2.hours)
         create(:event, :gig, group: member.group, creator: member, status: :concluded, starts_at: 6.days.ago, ends_at: 6.days.ago + 2.hours)
         confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
@@ -787,18 +789,19 @@ RSpec.describe "Groups", type: :request do
 
         get group_path(member.group)
 
-        expect(Nokogiri::HTML(response.body).at_css("#no_gig")&.text&.squish).to end_with "All upcoming gigs (2)"
+        expect(card_text(gig)).to end_with "All upcoming gigs (2)"
       end
 
       # WHY: the owner's 99+ cap, through `ApplicationHelper#count_label`, reached on the home itself so the row is seen to use it.
-      it "caps the empty gig slot's count at 99+" do
+      it "caps the gig card's count at 99+" do
         member = create(:member, :active)
-        create_list(:event, 100, :gig, group: member.group, creator: member, status: :unconfirmed, starts_at: 5.days.from_now, ends_at: 5.days.from_now + 2.hours)
+        gig = create(:event, :gig, group: member.group, creator: member, status: :confirmed, starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours)
+        create_list(:event, 99, :gig, group: member.group, creator: member, status: :unconfirmed, starts_at: 5.days.from_now, ends_at: 5.days.from_now + 2.hours)
         sign_in_as(member.user)
 
         get group_path(member.group)
 
-        expect(Nokogiri::HTML(response.body).at_css("#no_gig")&.text&.squish).to end_with "All upcoming gigs (99+)"
+        expect(card_text(gig)).to end_with "All upcoming gigs (99+)"
       end
 
       # WHY: #459 AC9.
