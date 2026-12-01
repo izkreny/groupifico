@@ -2,7 +2,7 @@
 <%#
   The group home's hero card, tinted. Status, when and where are quiet facts: their icons and plain text colour, no accent. It renders the counts and the answer row itself, because the legend's matrix gives every cell that shows tags the answer row under them, and a screen that had to remember to render all three would be a screen that can forget.
 %>
-<%# WHY: the name's link is stretched over the whole card, so pressing anywhere on it opens the event while a screen reader still meets one link; every control on the card, the Who's coming line in `events/_counts` and the answer buttons in `events/_response` included, is lifted above that overlay with `relative z-1`, each control on its own so the gaps between them still open the event. %>
+<%# WHY: the name's link is stretched over the whole card, so pressing anywhere on it opens the event while a screen reader still meets one link; every control on the card, the answer buttons in `events/_response` included, is lifted above that overlay with `relative z-1`, each control on its own so the gaps between them still open the event. %>
 <div id="<%= dom_id event, :next_up %>" class="card card-sm relative bg-base-200">
   <div class="card-body gap-card-row">
     <p class="text-xs font-semibold uppercase tracking-wider text-secondary"><%= event_kicker event %></p>
@@ -44,7 +44,7 @@
       </p>
     <% end %>
 
-    <%= render "events/counts", event:, roster_link: true %>
+    <%= render "events/counts", event: %>
 
     <%# Frame 4n: an event whose every registration is a place held and no response requested. `anyone_left_to_request?` is what the action reads, so the card never offers a press that moves nobody, on an empty list or on a paused member's place. %>
     <% if event.registrations.all?(&:reserved?) && event.anyone_left_to_request? && allowed_to?(:create?, Registration.new(event: event)) %>

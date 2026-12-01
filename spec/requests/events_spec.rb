@@ -730,19 +730,6 @@ RSpec.describe "Events", type: :request do
         expect(whos_coming_line(Nokogiri::HTML(response.body), event)).to be_present
       end
 
-      # WHY: GHI-527 AC2. The whole line, its words and tags, opens the event with its roster unfolded, as the card's does.
-      it "links the line to the event screen with its roster unfolded" do
-        actor = create(:member, :active, :owner)
-        event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :no)
-        sign_in_as(actor.user)
-
-        get group_events_path(actor.group, scope: "to_do")
-
-        expect(whos_coming_line(Nokogiri::HTML(response.body), event).text.squish).to eq "Who’s coming? 1 0 1 0 0"
-      end
-
       # WHY: GHI-527 AC3. A member holding no role has a row on To do, the question put to them, and no line under it.
       it "draws no line on the To do of a member holding no role" do
         actor = create(:member, :active)
@@ -1606,18 +1593,6 @@ RSpec.describe "Events", type: :request do
         end
       end
 
-      it "opens the roster when the hero card's responses link here" do
-        travel_to Time.zone.parse("2026-09-01 12:00") do
-          member = create(:member, :active)
-          event = detailed_event(member, reader_status: :response_requested)
-          sign_in_as(member.user)
-
-          get group_event_path(event.group, event, responses: "show")
-
-          expect(Nokogiri::HTML(response.body).at_css("details.collapse")["open"]).not_to be_nil
-        end
-      end
-
       # The tags alone, on the same row as the heading that says what they count.
       it "draws the tally's tags right after the Who’s coming heading" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
@@ -1632,7 +1607,7 @@ RSpec.describe "Events", type: :request do
         end
       end
 
-      # WHY: #473 AC5. Only the next-up card's line links to the roster; here the row is the roster's own toggle, so a link inside it would be a control nested in a control.
+      # WHY: #473 AC5. The row is the roster's own toggle, so a link inside it would be a control nested in a control.
       it "draws the Who’s coming row with no link in it" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :active)
@@ -2919,8 +2894,8 @@ RSpec.describe "Events", type: :request do
       ends_at: days.days.from_now + 2.hours)
   end
 
-  # The Who's coming line under an event's row, which is the row's one link to its unfolded roster.
+  # The Who's coming line under an event's row, told from the question that can share its wrapper by its words.
   def whos_coming_line(html, event)
-    html.at_css("##{ActionView::RecordIdentifier.dom_id(event)} a[href='#{group_event_path(event.group, event, responses: "show")}']")
+    html.css("##{ActionView::RecordIdentifier.dom_id(event)} .list-col-wrap > p").find { it.text.squish.start_with?("Who’s coming?") }
   end
 end

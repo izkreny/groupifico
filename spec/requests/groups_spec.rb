@@ -501,19 +501,6 @@ RSpec.describe "Groups", type: :request do
         expect([ card.ancestors("a").size, card.css("a[href='#{group_event_path(owner.group, event)}']").map { it.text.squish } ]).to eq [ 0, [ "Tuesday rehearsal" ] ]
       end
 
-      # WHY: #473 AC2 and AC4. The whole line is one roster link, so a screen reader meets its tags inside that link rather than beside it.
-      it "links the card's whole Who’s coming line, tags included, to the event with its roster open" do
-        owner = create(:member, :owner)
-        event = confirmed_rehearsal_spanning(owner, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member: owner, status: :yes)
-        sign_in_as(owner.user)
-
-        get group_path(owner.group)
-
-        links = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} a[href='#{group_event_path(owner.group, event, responses: "show")}']")
-        expect(links.map { [ it.text.squish.start_with?("Who’s coming?"), it.css("[aria-label]").map { |tag| tag["aria-label"] } ] }).to eq [ [ true, [ "yes", "maybe", "no", "no reply", "reserved" ] ] ]
-      end
-
       it "draws the answer and the counts for a plain member who has answered" do
         member = create(:member, :active, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Dean"))
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
