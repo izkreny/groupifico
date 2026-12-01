@@ -627,6 +627,28 @@ RSpec.describe "Members", type: :request do
         expect(response).to have_http_status :ok
       end
 
+      # WHY: GHI-568 AC1.
+      it "returns 404 on the page of a member who has left, for a member holding no role" do
+        viewer = create(:member, :active)
+        target = create(:member, :inactive, group: viewer.group)
+        sign_in_as(viewer.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response).to have_http_status :not_found
+      end
+
+      # WHY: GHI-568 AC1.
+      it "returns 404 on the page of a member who has left, for an events administrator" do
+        viewer = create(:member, :active, :events_administrator)
+        target = create(:member, :inactive, group: viewer.group)
+        sign_in_as(viewer.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response).to have_http_status :not_found
+      end
+
       # WHY: GHI-477 AC2.
       it "draws no status history for a member holding no role" do
         reader = create(:member, :active)
@@ -757,6 +779,17 @@ RSpec.describe "Members", type: :request do
 
         expect(response.body).to include edit_group_member_path(target.group, target)
         expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}']")).to be_empty
+      end
+
+      # WHY: GHI-568 AC2.
+      it "shows the page of a member who has left" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :inactive, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response).to have_http_status :ok
       end
 
       # WHY: GHI-477 AC1.

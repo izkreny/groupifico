@@ -41,43 +41,43 @@ A cell marked `x` means the column grants the capability. A blank means it does 
 
 ### Group
 
-| Capability                                             | member | owner | administrator | events_administrator | members_administrator |
-|--------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
-| See the group and its details                          |   x    |   x   |       x       |          x           |           x           |
-| See the addresses the group and its events point at    |   x    |   x   |       x       |          x           |           x           |
-| Edit the group's name, type and description            |        |   x   |               |                      |                       |
-| Set or correct the group's home address                |        |   x   |               |                      |                       |
-| Delete the group and everything in it                  |        |   x   |               |                      |                       |
+| Capability                                                                            | member | owner | administrator | events_administrator | members_administrator |
+|---------------------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
+| See the group and its details                                                         |   x    |   x   |       x       |          x           |           x           |
+| See the addresses the group and its events point at                                   |   x    |   x   |       x       |          x           |           x           |
+| Edit the group's name, type and description                                           |        |   x   |               |                      |                       |
+| Set or correct the group's home address                                               |        |   x   |               |                      |                       |
+| Delete the group and everything in it                                                 |        |   x   |               |                      |                       |
 
 ### Members
 
-| Capability                                             | member | owner | administrator | events_administrator | members_administrator |
-|--------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
-| See the member list and each member's details          |   x    |   x   |       x       |          x           |           x           |
-| See who has left, not joined yet or not signed in yet  |        |   x   |       x       |                      |           x           |
-| Add a person to the group by their email address       |        |   x   |       x       |                      |           x           |
-| Create, regenerate or delete the group's join link     |        |   x   |       x       |                      |           x           |
-| See a member's status history and who made each change |        |   x   |       x       |                      |           x           |
-| Change a member's status                               |        |   x   |       x       |                      |           x           |
-| Grant or revoke a member's roles other than owner      |        |   x   |               |                      |                       |
-| Remove a member from the group                         |        |   x   |       x       |                      |           x           |
-| Make another member an owner                           |        |   x   |               |                      |                       |
+| Capability                                                                            | member | owner | administrator | events_administrator | members_administrator |
+|---------------------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|
+| See the member list and each active or paused member's details                        |   x    |   x   |       x       |          x           |           x           |
+| See who has left or not joined yet, with their details, and who has not signed in yet |        |   x   |       x       |                      |           x           |
+| Add a person to the group by their email address                                      |        |   x   |       x       |                      |           x           |
+| Create, regenerate or delete the group's join link                                    |        |   x   |       x       |                      |           x           |
+| See a member's status history and who made each change                                |        |   x   |       x       |                      |           x           |
+| Change a member's status                                                              |        |   x   |       x       |                      |           x           |
+| Grant or revoke a member's roles other than owner                                     |        |   x   |               |                      |                       |
+| Remove a member from the group                                                        |        |   x   |       x       |                      |           x           |
+| Make another member an owner                                                          |        |   x   |               |                      |                       |
 
 ### Events
 
-| Capability                                             | member | owner | administrator | events_administrator | members_administrator | manager |
-|--------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|:-------:|
-| See the group's events and each event's details        |   x    |   x   |       x       |          x           |           x           |    x    |
-| See who is registered for an event, and their answers  |   x    |   x   |       x       |          x           |           x           |    x    |
-| See the To do list                                     |   x    |   x   |       x       |          x           |           x           |    x    |
-| See on To do the events waiting on whoever runs them   |        |   x   |       x       |          x           |                       |    x    |
-| Create an event, including duplicating an existing one |        |   x   |       x       |          x           |                       |         |
-| Edit an event, including its status and location       |        |   x   |       x       |          x           |                       |    x    |
-| Delete an event                                        |        |   x   |       x       |          x           |                       |         |
-| Set or change their own answer                         |   x    |   x   |       x       |          x           |           x           |    x    |
-| Register a member for an event, or request a response  |        |   x   |       x       |          x           |                       |    x    |
-| Change another member's answer                         |        |   x   |       x       |          x           |                       |    x    |
-| Remove a registration, their own included              |        |   x   |       x       |          x           |                       |    x    |
+| Capability                                                                            | member | owner | administrator | events_administrator | members_administrator | manager |
+|---------------------------------------------------------------------------------------|:------:|:-----:|:-------------:|:--------------------:|:---------------------:|:-------:|
+| See the group's events and each event's details                                       |   x    |   x   |       x       |          x           |           x           |    x    |
+| See who is registered for an event, and their answers                                 |   x    |   x   |       x       |          x           |           x           |    x    |
+| See the To do list                                                                    |   x    |   x   |       x       |          x           |           x           |    x    |
+| See on To do the events waiting on whoever runs them                                  |        |   x   |       x       |          x           |                       |    x    |
+| Create an event, including duplicating an existing one                                |        |   x   |       x       |          x           |                       |         |
+| Edit an event, including its status and location                                      |        |   x   |       x       |          x           |                       |    x    |
+| Delete an event                                                                       |        |   x   |       x       |          x           |                       |         |
+| Set or change their own answer                                                        |   x    |   x   |       x       |          x           |           x           |    x    |
+| Register a member for an event, or request a response                                 |        |   x   |       x       |          x           |                       |    x    |
+| Change another member's answer                                                        |        |   x   |       x       |          x           |                       |    x    |
+| Remove a registration, their own included                                             |        |   x   |       x       |          x           |                       |    x    |
 
 **Where each column's authority lives.** For the role columns it is `Role::NAMES`, which holds the vocabulary, and two predicates on `Member`: `can_manage?`, which asks `Role#grants?` how a role name answers a module question, and `owner?`, which asks `Role#owner?`. A role column that is not in `Role::NAMES` is a bug in these tables. For `member` it is `ApplicationPolicy`'s two pre-checks, and for `manager` it is `events.manager_id`, neither of which consults a role row at all.
 
@@ -90,6 +90,8 @@ Some rows above have no rule of their own and are proven where they are decided 
 **Inviting somebody is adding them, and has no rule of its own.** The member form names the person by email address, and an address no account holds becomes a user in the same save, so who may invite is exactly the *Add a person* row, `MemberPolicy#create?`. The invitation asks for the address and nothing else, so every invitee starts `invited` with no role, and any role is granted on the edit form once they have joined. Resending an invitation is inviting again, so `Members::InvitationsController` asks the same row, of a member with nothing on it but the group, before it looks the invited member up, and every id gets the same refusal from a member the row does not admit. The member list marks somebody who has not signed in yet, filters by it, and offers the Invited and Inactive tabs only for a member `MemberPolicy#oversee?` admits, the three columns that add a person, because they are the ones who added that person; it is a read outside `ApplicationPolicy::WRITE_RULES`, so a paused one still sees all three. `Member::Filter` drops those tabs and that filter for anybody else, so their URLs list the active members, the way an unknown events list falls back to Upcoming.
 
 **An invited member is seen by the three columns that add a person, and by nobody else**, because they are the ones who invited them. Every other column is answered about an invited member with the `404` a non-member gets, on the member's page and on every write alike, and finds no row for them on any tab of the member list, because a plain refusal would confirm they exist. Seeing one is a read, so a paused members administrator keeps it. **No column changes or removes an invited member through the member form**, owners included: leaving `invited` is the invitee's own Join or Decline, never a change written on their status history, and no status change moves a member into `invited` either. `MemberPolicy`'s invited pre-check and its scope are the authority, and the pre-check passes over an invited member not saved yet, which is the one an invitation is building.
+
+**An inactive member is seen by the same three columns, and by nobody else**, because somebody who has left the group takes their details with them. Every other column is answered about an inactive member with the `404` a non-member gets on everything `MemberPolicy` decides, the member's page and the member form's writes alike, finds no row for them on any tab of the member list, and reads their name on an event's "Managed by / Created by" line as plain text rather than a link. Seeing one is a read, so a paused members administrator keeps it. **Unlike an invited member, an inactive one stays open to the writes `MemberPolicy` gives those three columns**, removing them for all three and changing their roles for the owner alone, because the invited refusal rests on leaving `invited` being the invitee's own act, which nothing matches for a member who left; bringing one back is a status change, which `Member::StatusChangePolicy` decides. `MemberPolicy`'s inactive pre-check and its scope are the authority.
 
 **Two capabilities are not controller actions and are asked as a second question.** `MemberPolicy#manage_roles?` decides the two role rows, and `MembersController` asks it whenever the posted roles differ from the ones the member holds - the set rather than the key's presence. The member form draws its role checkboxes only for an acting user `manage_roles?` admits, so this matters for a form loaded while its acting user could grant roles and submitted after they no longer can, whose unchanged roles still save. `RegistrationPolicy#manage_answers?` decides which statuses the actor may write, and `RegistrationsController` asks it whenever the posted status is not one a member says about themselves, because a posted status is not on the record when `update?` runs.
 

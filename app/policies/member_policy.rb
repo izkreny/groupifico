@@ -1,11 +1,12 @@
 class MemberPolicy < ApplicationPolicy
-  # An invited member, one not joined yet, is listed only to the members who may add a person to their group, per docs/AUTHORIZATION.md. Paused ones included, because seeing one is a read.
+  # An invited member, one not joined yet, and an inactive one, who has left, are listed only to the members who may add a person to their group, per docs/AUTHORIZATION.md. Paused ones included, because seeing one is a read.
   relation_scope do |relation|
-    relation.where(group: user.current_groups).where.not(status: :invited)
+    relation.where(group: user.current_groups).where.not(status: %i[ invited inactive ])
       .or(relation.where(group: user.current_memberships.managing(:members).select(:group_id)))
   end
 
   pre_check :conceal_invited_members!
+  pre_check :conceal_inactive_members!
 
   # The members table in docs/AUTHORIZATION.md, one rule per row. `can_manage?(:members)` matches
   # exactly the three columns those rows mark - `owner`, `administrator` and `members_administrator`
@@ -39,6 +40,15 @@ class MemberPolicy < ApplicationPolicy
     def conceal_invited_members!
       return unless record.invited? && record.persisted?
       return deny! if membership.can_manage?(:members) && write_rule?
+      return if membership.can_manage?(:members)
+
+      details[:not_found] = true
+      deny!(:not_found)
+    end
+
+    # WHY: unlike an invited member, an inactive one stays open to the writes of the `oversee?` columns, per docs/AUTHORIZATION.md, because the invited refusal rests on leaving `invited` being the invitee's own act, which nothing matches for a member who left.
+    def conceal_inactive_members!
+      return unless record.inactive?
       return if membership.can_manage?(:members)
 
       details[:not_found] = true

@@ -50,6 +50,7 @@ RSpec.describe EventsHelper, type: :helper do
       alice = create(:member, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
       ben = create(:member, group: alice.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
       event = create(:event, group: alice.group, creator: alice, manager: ben)
+      Current.session = alice.user.sessions.create!
 
       expect(Nokogiri::HTML(helper.event_credits(event)).text).to eq "Managed by Ben C. · Created by Alice B."
     end
@@ -58,13 +59,25 @@ RSpec.describe EventsHelper, type: :helper do
       alice = create(:member, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
       ben = create(:member, group: alice.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
       event = create(:event, group: alice.group, creator: alice, manager: ben)
+      Current.session = alice.user.sessions.create!
 
       expect(Nokogiri::HTML(helper.event_credits(event)).css("a").map { [ it["title"], it.classes.include?("truncate") ] }).to eq [ [ "Ben C.", true ], [ "Alice B.", true ] ]
+    end
+
+    # WHY: GHI-568 AC3, trimmed on the owner's order in review.
+    it "trims an unlinked name too, carrying it whole in its title" do
+      alice = create(:member, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
+      ben = create(:member, :inactive, group: alice.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+      event = create(:event, group: alice.group, creator: alice, manager: ben)
+      Current.session = alice.user.sessions.create!
+
+      expect(Nokogiri::HTML(helper.event_credits(event)).css("span[title]").map { [ it.text, it["title"], it.classes.include?("truncate") ] }).to eq [ [ "Ben C.", "Ben C.", true ] ]
     end
 
     it "leaves the manager half out of an event with no manager" do
       alice = create(:member, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
       event = create(:event, group: alice.group, creator: alice)
+      Current.session = alice.user.sessions.create!
 
       expect(Nokogiri::HTML(helper.event_credits(event)).text).to eq "Created by Alice B."
     end
