@@ -10,4 +10,17 @@ namespace :groups do
       abort "Not valid: fix the errors above and check it again."
     end
   end
+
+  desc %(Create a group with its members from an import file on standard input, mailing nobody; in production: kamal app exec --interactive --reuse "bin/rails groups:import" < group.json)
+  task import: :environment do
+    import = Group::Import.new($stdin.read)
+
+    if import.save
+      count = import.group.members.count
+      puts "Imported #{import.group.name} with #{count} #{"member".pluralize(count)}."
+    else
+      import.errors.each { puts it }
+      abort "Nothing was imported: fix the errors above and run it again."
+    end
+  end
 end
