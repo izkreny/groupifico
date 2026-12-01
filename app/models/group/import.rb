@@ -1,4 +1,4 @@
-# A group brought over from another app in one file: the group, its address and its members with their profiles, roles and status history. Nobody is mailed and no status event fires, since a load of years of history is not news to anyone, per ADR 0008.
+# A group brought over from another app in one file: the group, its addresses, its members with their profiles, roles and status history, and its events with their registrations. Nobody is mailed and no status event fires, since a load of years of history is not news to anyone, per ADR 0008.
 class Group::Import
   attr_reader :errors, :group
 
@@ -14,8 +14,10 @@ class Group::Import
 
     if @errors.empty?
       Group.transaction do
-        create_group
+        create_addresses
+        create_group if @errors.empty?
         import_members if @errors.empty?
+        import_events if @errors.empty?
         raise ActiveRecord::Rollback if @errors.any?
       end
     end
@@ -26,15 +28,18 @@ class Group::Import
   private
     def data = @file.data
 
-    def create_group
-      @group = Group.new(data["group"].slice("name", "group_type", "description").merge(address: group_address))
-      @errors << "value at `/group` is refused: #{@group.errors.full_messages.to_sentence}" unless @group.save
+    # WHY: one record per key, so the group and every event naming a place share it, as they do when the place is picked in the app.
+    def create_addresses
+      @addresses = data["addresses"].each_with_index.to_h do |attributes, index|
+        address = Address.new(attributes.except("key"))
+        @errors << "value at `/addresses/#{index}` is refused: #{address.errors.full_messages.to_sentence}" unless address.save
+        [ attributes["key"], address ]
+      end
     end
 
-    def group_address
-      if (key = data["group"]["address"])
-        Address.new(data["addresses"].find { it["key"] == key }.except("key"))
-      end
+    def create_group
+      @group = Group.new(data["group"].slice("name", "group_type", "description").merge(address: @addresses[data["group"]["address"]]))
+      @errors << "value at `/group` is refused: #{@group.errors.full_messages.to_sentence}" unless @group.save
     end
 
     # WHY: the updater goes first, since every other member's changes name them.
@@ -61,5 +66,28 @@ class Group::Import
 
     def roles(attributes)
       attributes.fetch("roles", []).map { Role.new(name: it) }
+    end
+
+    def import_events
+      data["events"].each_with_index { |attributes, index| import_event(attributes, index) }
+    end
+
+    # WHY: the file's times carry their UTC offset, so each is stored as the moment it names and `config.time_zone` only shows it. The registrations are inserted rather than created, since an answer on a concluded or canceled event, or a maybe on an ended one, is history the app's own answer rules would refuse.
+    def import_event(attributes, index)
+      event = @group.events.build(attributes.slice("category", "status", "name", "description", "starts_at", "ends_at")
+        .merge(address: @addresses[attributes["address"]], creator: member(attributes["creator"]), manager: member(attributes["manager"])))
+
+      if event.save
+        registrations = attributes.fetch("registrations", []).map { { member_id: member(it["member"]).id, status: it["status"] } }
+        event.registrations.insert_all!(registrations) if registrations.any?
+      else
+        @errors << "value at `/events/#{index}` is refused: #{event.errors.full_messages.to_sentence}"
+      end
+    end
+
+    # WHY: found as `User` stores an email, which is how the file check matched the same address.
+    def member(email)
+      @members ||= @group.members.index_by { it.user.email }
+      @members[User.normalize_value_for(:email, email)] if email
     end
 end

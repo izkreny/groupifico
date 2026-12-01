@@ -45,7 +45,11 @@ class Group::ImportFile
     end
 
     def refusals_beyond_the_schema
-      [ *unknown_group_address, *history_dates_refused, *repeated_emails, *no_active_owner ]
+      [ *repeated_address_keys, *unknown_group_address, *history_dates_refused, *repeated_emails, *no_active_owner, *events_refused ]
+    end
+
+    def repeated_address_keys
+      repeats(data["addresses"].each_with_index.map { |address, index| [ "/addresses/#{index}/key", address["key"] ] }, "key")
     end
 
     def unknown_group_address
@@ -75,23 +79,62 @@ class Group::ImportFile
 
     # WHY: compared as `User` stores an email, so two spellings of one address are caught here rather than as a refused member halfway through the import.
     def repeated_emails
-      seen = {}
-
-      data["members"].each_with_index.filter_map do |member, index|
-        email   = User.normalize_value_for(:email, member["email"])
-        pointer = "/members/#{index}/email"
-
-        if seen[email]
-          "value at `#{pointer}` is the same email as `#{seen[email]}`"
-        else
-          seen[email] = pointer
-          nil
-        end
-      end
+      repeats(data["members"].each_with_index.map { |member, index| [ "/members/#{index}/email", email_key(member["email"]) ] }, "email")
     end
 
     # WHY: a same-day pair leaves the latest status undecided, so the owner check waits until the dates pass.
     def no_active_owner
       "value at `/members` holds no member with the owner role whose latest status is active" if history_dates_refused.empty? && updater.nil?
+    end
+
+    def events_refused
+      data["events"].each_with_index.flat_map do |event, index|
+        pointer = "/events/#{index}"
+
+        [ *unknown_event_address(event, pointer), *unknown_event_members(event, pointer), *ends_not_after_start(event, pointer), *repeated_registrations(event, pointer) ]
+      end
+    end
+
+    def unknown_event_address(event, pointer)
+      "value at `#{pointer}/address` names no address in `/addresses`" if event["address"] && data["addresses"].none? { it["key"] == event["address"] }
+    end
+
+    # WHY: any member of the file will do, an inactive one included, since a member who has left still created, ran or answered the events of their time.
+    def unknown_event_members(event, pointer)
+      emails = { "#{pointer}/creator" => event["creator"], "#{pointer}/manager" => event["manager"] }
+      registrations(event).each_with_index { |registration, position| emails["#{pointer}/registrations/#{position}/member"] = registration["member"] }
+
+      emails.compact.filter_map { |at, email| "value at `#{at}` names no member in `/members`" unless member_emails.include?(email_key(email)) }
+    end
+
+    # WHY: compared as moments rather than as text, since two offsets can write one moment differently, and by the rule `Event` holds an event to, so an event the importer would refuse is refused here with its pointer. Read with `Time.zone.parse`, which takes every form of RFC 3339 the schema passes, a space for the T included, as Active Record does when the importer stores them.
+    def ends_not_after_start(event, pointer)
+      "value at `#{pointer}/ends_at` is not after `#{pointer}/starts_at`" unless Time.zone.parse(event["ends_at"]) > Time.zone.parse(event["starts_at"])
+    end
+
+    def repeated_registrations(event, pointer)
+      repeats(registrations(event).each_with_index.map { |registration, position| [ "#{pointer}/registrations/#{position}/member", email_key(registration["member"]) ] }, "member")
+    end
+
+    def registrations(event) = event.fetch("registrations", [])
+
+    def member_emails
+      @member_emails ||= data["members"].to_set { email_key(it["email"]) }
+    end
+
+    def email_key(email) = User.normalize_value_for(:email, email)
+
+    # Each value whose key an earlier value already holds, refused with the pointer of the first to hold it.
+    def repeats(pointers_and_keys, noun)
+      seen = {}
+
+      pointers_and_keys.filter_map do |pointer, key|
+        if seen[key]
+          "value at `#{pointer}` is the same #{noun} as `#{seen[key]}`"
+        else
+          seen[key] = pointer
+          nil
+        end
+      end
     end
 end
