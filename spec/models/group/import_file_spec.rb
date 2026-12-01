@@ -132,4 +132,56 @@ RSpec.describe Group::ImportFile do
 
     expect(errors(file)).to contain_exactly(a_string_including("`/events/0/name`"), a_string_including("`/events/0/description`"))
   end
+
+  # WHY: GHI-478 AC5.
+  it "refuses a history date after today" do
+    travel_to Date.new(2026, 6, 1)
+    file["members"] << { "email" => "iva@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2026-06-02" } ] }
+
+    expect(errors(file)).to contain_exactly("value at `/members/1/status_history/0/starts_on` is after today")
+  end
+
+  # WHY: GHI-478 AC5.
+  it "refuses two history rows of one member on one day" do
+    file["members"][0]["status_history"] << { "status" => "inactive", "starts_on" => "2021-09-01" }
+
+    expect(errors(file)).to contain_exactly("value at `/members/0/status_history/3/starts_on` is the same day as `/members/0/status_history/1/starts_on`")
+  end
+
+  # WHY: GHI-478 AC5. `User` stores an email stripped and downcased, so the two spellings are one account.
+  it "refuses one email on two members, however it is cased" do
+    file["members"] << { "email" => "Ana@Example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-02-11" } ] }
+
+    expect(errors(file)).to contain_exactly("value at `/members/1/email` is the same email as `/members/0/email`")
+  end
+
+  # WHY: GHI-478 AC6. The owner's rows are listed out of date order, so the latest status is read by date, not by position.
+  it "refuses a file whose only owner ends paused" do
+    file["members"][0]["status_history"] = [
+      { "status" => "paused", "starts_on" => "2022-03-01" }, { "status" => "active", "starts_on" => "2019-01-08" }
+    ]
+
+    expect(errors(file)).to contain_exactly("value at `/members` holds no member with the owner role whose latest status is active")
+  end
+
+  it "refuses a group address key that names no address in the file" do
+    file["group"]["address"] = "church"
+
+    expect(errors(file)).to contain_exactly("value at `/group/address` names no address in `/addresses`")
+  end
+
+  describe "#history" do
+    it "lists a member's changes by date, merging consecutive ones of one status into the earliest" do
+      member = { "status_history" => [
+        { "status" => "active", "starts_on" => "2021-09-01" }, { "status" => "paused", "starts_on" => "2020-05-04" },
+        { "status" => "active", "starts_on" => "2019-01-08" }, { "status" => "active", "starts_on" => "2022-03-01" }
+      ] }
+
+      expect(described_class.new(file.to_json).history(member)).to eq [
+        described_class::Change.new(status: "active", starts_on: Date.new(2019, 1, 8)),
+        described_class::Change.new(status: "paused", starts_on: Date.new(2020, 5, 4)),
+        described_class::Change.new(status: "active", starts_on: Date.new(2021, 9, 1))
+      ]
+    end
+  end
 end
