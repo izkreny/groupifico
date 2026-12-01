@@ -136,10 +136,10 @@ RSpec.describe "The members list", type: :system do
     topmost = find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].slice(1).map(control => (box => [ control.getAttribute("aria-label"), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
-    expect(topmost).to eq [ [ "Call Ana Horvat", true ], [ "Email Ana Horvat", true ], [ "Edit Ana Horvat", true ] ]
+    expect(topmost).to eq [ [ "Edit Ana Horvat", true ] ]
   end
 
-  # WHY: #368; daisyUI's `list-row` breaks a long word, so a row wraps a long name and keeps Call, Email and the pencil inside it.
+  # WHY: #368; daisyUI's `list-row` breaks a long word, so a row wraps a long name and keeps the pencil inside it.
   it "wraps a long one-word name inside its row on a phone" do
     owner = create(:member, :active, :owner)
     member = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
@@ -164,18 +164,6 @@ RSpec.describe "The members list", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  it "draws a row's icons at 20px, 20px apart" do
-    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
-    sign_in_as actor.user
-
-    visit group_members_path(actor.group)
-
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)).to eq [ 20, 20, 20, 20 ]
-      ((call, email) => [ call.width, email.width, Math.round(email.left - call.right), email.height ])(...["Call", "Email"].map(verb => this.querySelector(`a[aria-label^='${verb} '] svg`).getBoundingClientRect()))
-    JS
-  end
-
   # WHY: daisyUI's `btn-sm` computes the same 32px at the shipped token, so only a changed token can tell the button's box follows it.
   it "sizes an icon button's box from the control token" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
@@ -184,7 +172,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group)
 
-    expect(find("##{ActionView::RecordIdentifier.dom_id(target, :row)} a[aria-label^='Call ']").evaluate_script(<<~JS)).to eq [ 40, 40 ]
+    expect(find("##{ActionView::RecordIdentifier.dom_id(target, :row)} a[aria-label^='Edit ']").evaluate_script(<<~JS)).to eq [ 40, 40 ]
       (() => { this.style.setProperty("--spacing-control", "2.5rem"); const box = this.getBoundingClientRect(); return [ box.width, box.height ] })()
     JS
   end
