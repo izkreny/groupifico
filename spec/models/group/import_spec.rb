@@ -195,9 +195,9 @@ RSpec.describe Group::Import do
     expect(Event.order(:starts_at).map { [ it.starts_at.hour, it.ends_at.hour ] }).to eq [ [ 19, 21 ], [ 19, 21 ] ]
   end
 
-  # WHY: GHI-572 AC6. A name of spaces passes the schema's length and only the event's own validation finds it blank, after the group, its members and addresses are written. The event has no manager, since a refused event also fails its manager's check through the manager's own list of events, a second reason this example is not about.
+  # WHY: GHI-572 AC6. A name of spaces passes the schema's length and only the event's own validation finds it blank, after the group, its members and addresses are written. The event keeps its manager, who must not become a second, false reason.
   it "leaves no group, member or address behind when an event is refused, naming the event" do
-    file["events"] << file["events"][0].except("manager").merge("name" => " ")
+    file["events"] << file["events"][0].merge("name" => " ")
     import = import(file)
 
     expect { import.save }.not_to change(User, :count)
