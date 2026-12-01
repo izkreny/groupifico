@@ -33,7 +33,20 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_current_path group_event_path(member.group, event)
   end
 
-  # WHY: #508 AC3. A press lands on whatever is topmost under it, so every control on the row, the map link included, has to be the topmost element at its own centre rather than the name's overlay.
+  # WHY: GHI-566 AC1. The place is plain text under the name's stretched link, so a press on it is a press on the row.
+  it "lands on an event's screen from its row's place" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    x, y = find("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 [title='Community Hall']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_current_path group_event_path(member.group, event)
+  end
+
+  # WHY: #508 AC3. A press lands on whatever is topmost under it, so every control on the row has to be the topmost element at its own centre rather than the name's overlay.
   it "keeps every control on a row above the link to its event" do
     member = create(:member, :owner)
     event = next_event_for(member)
@@ -46,7 +59,7 @@ RSpec.describe "The events list", type: :system do
     topmost = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].slice(1).map(control => (box => [ control.getAttribute("aria-label") || control.textContent.trim(), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
-    expect(topmost).to eq [ [ "Community Hall", true ], [ "Edit Tuesday rehearsal", true ], [ "Yes", true ], [ "Maybe", true ], [ "No", true ] ]
+    expect(topmost).to eq [ [ "Edit Tuesday rehearsal", true ], [ "Yes", true ], [ "Maybe", true ], [ "No", true ] ]
   end
 
   # WHY: #368; a row trims a long event and place name to one line each, so it stays two lines tall and keeps its pencil inside it, on Upcoming and on To do alike; the event's screen draws both whole.
@@ -60,7 +73,7 @@ RSpec.describe "The events list", type: :system do
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(event)}")).to be >= 0
     expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 > a")).to be true
-    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank']")).to be true
+    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 span[title]")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
@@ -74,7 +87,7 @@ RSpec.describe "The events list", type: :system do
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(event)}")).to be >= 0
     expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 > a")).to be true
-    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank']")).to be true
+    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 span[title]")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
@@ -88,7 +101,7 @@ RSpec.describe "The events list", type: :system do
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(event)}")).to be >= 0
     expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 > a")).to be true
-    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank']")).to be true
+    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 span[title]")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
@@ -102,7 +115,7 @@ RSpec.describe "The events list", type: :system do
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(event)}")).to be >= 0
     expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 > a")).to be true
-    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank']")).to be true
+    expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 span[title]")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
