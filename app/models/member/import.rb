@@ -57,7 +57,7 @@ class Member::Import
         Row.new(line:, outcome: :already_member, reasons: [])
       else
         new_user = user.new_record?
-        fill_blanks(profile, row)
+        profile.fill_blanks(row)
 
         if profile.valid?(:setup) && member.save && profile.save(context: :setup)
           Row.new(line:, outcome: new_user ? :added : :joined, reasons: [])
@@ -70,11 +70,5 @@ class Member::Import
     # WHY: the rake task has no acting member, so each first change is recorded as made by the group's oldest active owner, who always exists and stays the same as owners are added.
     def importer
       @importer ||= @group.members.active.owners.order(:created_at).first
-    end
-
-    def fill_blanks(profile, row)
-      %w[ first_name last_name mobile_phone ].each do |attribute|
-        profile[attribute] = row[attribute] if profile[attribute].blank?
-      end
     end
 end

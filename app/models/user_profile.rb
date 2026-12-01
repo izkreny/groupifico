@@ -49,6 +49,13 @@ class UserProfile < ApplicationRecord
     first_name.present? && last_name.present? && mobile_phone.present?
   end
 
+  # Fills the name and mobile an import brings, from anything read by attribute name such as a CSV row or a parsed member. An account that already exists keeps what its owner wrote, so only its blank fields are filled.
+  def fill_blanks(source)
+    %w[ first_name last_name mobile_phone ].each do |attribute|
+      self[attribute] = source[attribute] if self[attribute].blank?
+    end
+  end
+
 
   # TODO: Maybe create a `full_name` field in the `members` table?
   #       And call `after_save` on `User[Profile]` to update it...

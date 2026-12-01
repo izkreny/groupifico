@@ -49,7 +49,7 @@ class Group::Import
       member  = @group.members.build(email: attributes["email"], status: first.status, status_starts_on: first.starts_on, created_at: first.starts_on.beginning_of_day, roles: roles(attributes))
       member.status_updater = @updater ||= member
       profile = member.user.profile || member.user.build_profile
-      fill_blanks(profile, attributes)
+      profile.fill_blanks(attributes)
 
       if profile.valid? && member.save && profile.save
         later.each { member.status_changes.create!(status: it.status, starts_on: it.starts_on, updater: @updater) }
@@ -61,12 +61,5 @@ class Group::Import
 
     def roles(attributes)
       attributes.fetch("roles", []).map { Role.new(name: it) }
-    end
-
-    # WHY: an account that already exists keeps what its owner wrote, and only its blank fields are filled from the file.
-    def fill_blanks(profile, attributes)
-      %w[ first_name last_name mobile_phone ].each do |attribute|
-        profile[attribute] = attributes[attribute] if profile[attribute].blank?
-      end
     end
 end
