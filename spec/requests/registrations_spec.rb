@@ -42,7 +42,7 @@ RSpec.describe "Registrations", type: :request do
         event = create(:event)
         registration = create(:registration, event:, member: create(:member, group: event.group))
         sign_in_as(create(:member, :active, :events_administrator, group: event.group).user)
-        screen = group_event_url(event.group, event, responses: "show")
+        screen = group_events_url(event.group, scope: "past")
 
         patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }, headers: { "Referer" => screen }
 
@@ -54,9 +54,9 @@ RSpec.describe "Registrations", type: :request do
         registration = create(:registration, event:, member: create(:member, group: event.group))
         sign_in_as(create(:member, :active, :events_administrator, group: event.group).user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }, headers: { "Referer" => group_events_url(event.group) }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }, headers: { "Referer" => group_url(event.group) }
 
-        expect(response.location).to eq group_events_url(event.group)
+        expect(response.location).to eq group_url(event.group)
       end
 
       it "returns to the event when pressed from another site" do

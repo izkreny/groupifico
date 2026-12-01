@@ -67,27 +67,18 @@ RSpec.describe "The group home", type: :system do
     expect(page).to have_current_path new_group_event_path(member.group)
   end
 
-  it "lands on the event with Who’s coming unfolded from the card's responses" do
+  # WHY: GHI-566 AC6. The Who's coming line is plain text under the name's stretched link, so a press on one of its tags lands on the event with nothing unfolded.
+  it "lands on the event from a tag on the card's Who’s coming line" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    registration = create(:registration, event: next_event_for(member), member:, status: :yes)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :yes)
     sign_in_as member.user
 
     visit group_path(member.group)
-    find("a", text: "Who’s coming?").click
+    x, y = find("[id^=next_up] [aria-label='yes']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
 
-    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(registration, :roster)}", visible: :visible
-  end
-
-  # WHY: #473 AC2. A tag is the part of the line the words never covered, so pressing one is what proves the whole line is the link.
-  it "lands on the event with Who’s coming unfolded from a tag on the card" do
-    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    registration = create(:registration, event: next_event_for(member), member:, status: :yes)
-    sign_in_as member.user
-
-    visit group_path(member.group)
-    find("[id^=next_up] [aria-label='yes']").find(:xpath, "..").click
-
-    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(registration, :roster)}", visible: :visible
+    expect(page).to have_current_path group_event_path(member.group, event)
   end
 
   # WHY: #473 AC1. The status line is a quiet fact, no control, so pressing it is pressing the card itself. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the event's link is the point.
@@ -103,17 +94,18 @@ RSpec.describe "The group home", type: :system do
     expect(page).to have_current_path group_event_path(member.group, event)
   end
 
-  # WHY: #473 AC6. The far end of the address line is past the place's name, so only a line that is wholly the map link answers a press there with the map rather than the event.
-  it "opens the map from the far end of the card's address line" do
+  # WHY: GHI-566 AC2. The address line is plain text under the name's stretched link, so a press at its far end, past the place's name, is a press on the card.
+  it "lands on the event from the far end of the card's address line" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    next_event_for(member)
+    event = next_event_for(member)
     sign_in_as member.user
     page.driver.resize(1280, 900)
 
     visit group_path(member.group)
+    x, y = find("[id^=next_up] p", text: "Community Hall").evaluate_script("(box => [ box.right - 4, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
 
-    target = find("[id^=next_up] p", text: "Community Hall").evaluate_script("(box => document.elementFromPoint(box.right - 4, box.top + box.height / 2).closest('a')?.target)(this.getBoundingClientRect())")
-    expect(target).to eq "_blank"
+    expect(page).to have_current_path group_event_path(member.group, event)
   end
 
   # WHY: #473 AC3, #487 AC1 and AC2. The name's link is stretched over the card, so each control is pressed to prove it still sits above that overlay; `have_current_path` waits for Turbo's navigation, where a bare `current_path` read races it.
@@ -159,7 +151,7 @@ RSpec.describe "The group home", type: :system do
     JS
   end
 
-  # WHY: #473 AC3. A press lands on whatever is topmost under it, so every control on the card, the map link and the Who's coming line included, has to be the topmost element at its own centre rather than the name's overlay.
+  # WHY: #473 AC3. A press lands on whatever is topmost under it, so every control on the card has to be the topmost element at its own centre rather than the name's overlay.
   it "keeps every control on the card above the link to its event" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     event = next_event_for(member)
@@ -172,18 +164,18 @@ RSpec.describe "The group home", type: :system do
     topmost = find("[id^=next_up]").evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].filter(control => !control.closest("h2")).map(control => (box => [ control.getAttribute("aria-label") || control.textContent.replace(/\\s+/g, " ").trim(), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
-    expect(topmost).to eq [ [ "Duplicate Tuesday rehearsal", true ], [ "Edit Tuesday rehearsal", true ], [ "Community Hall", true ], [ "Who’s coming? 1 0 0 0 0", true ], [ "Yes", true ], [ "Maybe", true ], [ "No", true ] ]
+    expect(topmost).to eq [ [ "Duplicate Tuesday rehearsal", true ], [ "Edit Tuesday rehearsal", true ], [ "Yes", true ], [ "Maybe", true ], [ "No", true ] ]
   end
 
   # The 12px the event screen keeps between Who’s coming? and its tags, and between the tags.
-  it "spaces the card's Who’s coming? link and its tags 12px apart" do
+  it "spaces the card's Who’s coming? words and its tags 12px apart" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     create(:registration, event: next_event_for(member), member:, status: :yes)
     sign_in_as member.user
 
     visit group_path(member.group)
 
-    gaps = find("[id^=next_up] a span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
+    gaps = find("[id^=next_up] p > span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
       (label => { const items = [ label, ...[ "yes", "maybe" ].map(l => label.parentElement.querySelector(`[aria-label='${l}']`).parentElement) ]; return items.slice(1).map((el, i) => el.getBoundingClientRect().left - items[i].getBoundingClientRect().right) })(this)
     JS
     expect(gaps).to all(be_within(0.5).of(12))
@@ -199,7 +191,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    tops = find("[id^=next_up] a span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
+    tops = find("[id^=next_up] p > span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
       (label => [ label, ...label.parentElement.querySelectorAll("svg[role=img]") ].map(el => Math.round(el.getBoundingClientRect().top)))(this)
     JS
     expect([ tops.drop(1).uniq.size, tops[0] < tops[1] ]).to eq [ 1, true ]
@@ -311,7 +303,7 @@ RSpec.describe "The group home", type: :system do
 
     expect(clamped_lines("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} h2 a")).to eq 2
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} [aria-label^='Edit']", "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} .card-body")).to be >= 0
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} a[target='_blank'] span", "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} .card-body")).to be >= 0
+    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} p > span.wrap-anywhere", "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -325,7 +317,7 @@ RSpec.describe "The group home", type: :system do
 
     expect(clamped_lines("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} h2 a")).to eq 2
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} [aria-label^='Edit']", "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} .card-body")).to be >= 0
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} a[target='_blank'] span", "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} .card-body")).to be >= 0
+    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} p > span.wrap-anywhere", "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
