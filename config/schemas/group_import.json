@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Group import file",
+  "description": "One group with its addresses, members and events, imported into an app that does not hold the group yet.",
+  "type": "object",
+  "required": ["format", "group", "addresses", "members", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "description": "The version of this format.",
+      "const": 1
+    },
+    "group": {
+      "type": "object",
+      "required": ["name", "group_type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "group_type": { "enum": ["general", "choir", "band"] },
+        "description": { "type": "string", "maxLength": 25000 },
+        "address": { "$ref": "#/$defs/key" }
+      }
+    },
+    "addresses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "$ref": "#/$defs/key" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 250 },
+          "street_name": { "type": "string", "maxLength": 250 },
+          "building_number": { "type": "string", "maxLength": 250 },
+          "city": { "type": "string", "maxLength": 250 },
+          "postal_code": { "type": "string", "maxLength": 100 },
+          "state_code": { "type": "string", "maxLength": 50 },
+          "country_code": { "type": "string", "maxLength": 5 },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["email", "status_history"],
+        "additionalProperties": false,
+        "properties": {
+          "email": { "$ref": "#/$defs/email" },
+          "first_name": { "type": "string", "maxLength": 250 },
+          "last_name": { "type": "string", "maxLength": 250 },
+          "mobile_phone": { "type": "string", "maxLength": 50 },
+          "roles": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "enum": ["owner", "administrator", "events_administrator", "members_administrator"] }
+          },
+          "status_history": {
+            "description": "Every status the member has held, each from the day it started.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["status", "starts_on"],
+              "additionalProperties": false,
+              "properties": {
+                "status": { "enum": ["active", "paused", "inactive"] },
+                "starts_on": { "type": "string", "format": "date" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["category", "status", "name", "starts_at", "ends_at", "creator"],
+        "additionalProperties": false,
+        "properties": {
+          "category": { "enum": ["other", "rehearsal", "gig"] },
+          "status": { "enum": ["unconfirmed", "confirmed", "concluded", "canceled"] },
+          "name": { "type": "string", "minLength": 1, "maxLength": 250 },
+          "description": { "type": "string", "maxLength": 25000 },
+          "starts_at": { "$ref": "#/$defs/time" },
+          "ends_at": { "$ref": "#/$defs/time" },
+          "address": { "$ref": "#/$defs/key" },
+          "creator": { "$ref": "#/$defs/email" },
+          "manager": { "$ref": "#/$defs/email" },
+          "registrations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["member", "status"],
+              "additionalProperties": false,
+              "properties": {
+                "member": { "$ref": "#/$defs/email" },
+                "status": { "enum": ["reserved", "response_requested", "yes", "maybe", "no"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "description": "An address's name inside this file, which the group and events point at.",
+      "type": "string",
+      "minLength": 1
+    },
+    "email": {
+      "description": "A member's email address, which also names them inside this file.",
+      "type": "string",
+      "format": "email",
+      "maxLength": 250
+    },
+    "time": {
+      "description": "A moment with its UTC offset, such as 2023-03-18T19:00:00+01:00.",
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
