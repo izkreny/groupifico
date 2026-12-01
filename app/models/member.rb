@@ -39,8 +39,9 @@ class Member < ApplicationRecord
   has_many :registrations, dependent: :destroy
   has_many :roles, dependent: :destroy
   has_many :events, through: :registrations
-  has_many :created_events, class_name: "Event", foreign_key: "creator_id", inverse_of: :creator
-  has_many :managed_events, class_name: "Event", foreign_key: "manager_id", inverse_of: :manager
+  # WHY: a member never saves an event through these lists, and `has_many_inversing` puts an unsaved event in them the moment it names its creator or manager, so validating them made `Event`'s `validates_associated :manager` answer "Manager is invalid" for every event refused on its own account.
+  has_many :created_events, class_name: "Event", foreign_key: "creator_id", inverse_of: :creator, validate: false
+  has_many :managed_events, class_name: "Event", foreign_key: "manager_id", inverse_of: :manager, validate: false
 
   # The roles join, in one place, because both ends of the ownership invariant ask it: the group,
   # for whether anyone else still owns it, and the user, for which groups would be left without an

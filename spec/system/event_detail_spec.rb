@@ -106,7 +106,8 @@ RSpec.describe "The event detail", type: :system do
     owner, event, = rostered_event
     sign_in_as owner.user
 
-    visit group_event_path(event.group, event, responses: "show")
+    visit group_event_path(event.group, event)
+    open_roster
 
     measures = [ "Yes", "Maybe", "No", "Request the rest" ].map { |label| find(".btn", exact_text: label).evaluate_script(<<~JS) }
       ((icon, label) => [ icon.width, Math.round(label.left - icon.right) ])(this.querySelector("svg").getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))

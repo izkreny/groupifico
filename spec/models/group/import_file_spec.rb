@@ -48,7 +48,10 @@ RSpec.describe Group::ImportFile do
     event = file["events"][0]
     file["members"][0]["roles"] = Role::NAMES
     file["events"] = Event.statuses.keys.map { event.merge("status" => it) } + Event.categories.keys.map { event.merge("category" => it) }
-    file["events"][0]["registrations"] = Registration.statuses.keys.map { { "member" => "ana@example.com", "status" => it } }
+    file["events"][0]["registrations"] = Registration.statuses.keys.map do |status|
+      file["members"] << { "email" => "#{status}@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-02-11" } ] }
+      { "member" => "#{status}@example.com", "status" => status }
+    end
 
     expect(errors(file)).to be_empty
   end
@@ -168,6 +171,53 @@ RSpec.describe Group::ImportFile do
     file["group"]["address"] = "church"
 
     expect(errors(file)).to contain_exactly("value at `/group/address` names no address in `/addresses`")
+  end
+
+  # WHY: GHI-572 AC1. A key names one address, so the group and the events naming it point at one place.
+  it "refuses two addresses with one key" do
+    file["addresses"] << { "key" => "hall", "name" => "Hall annex" }
+
+    expect(errors(file)).to contain_exactly("value at `/addresses/1/key` is the same key as `/addresses/0/key`")
+  end
+
+  # WHY: GHI-572 AC5.
+  it "refuses an event address key that names no address in the file" do
+    file["events"][0]["address"] = "church"
+
+    expect(errors(file)).to contain_exactly("value at `/events/0/address` names no address in `/addresses`")
+  end
+
+  # WHY: GHI-572 AC5.
+  it "refuses an event creator, manager or registration naming no member of the file" do
+    file["events"][0].merge!("creator" => "iva@example.com", "manager" => "eva@example.com")
+    file["events"][0]["registrations"] << { "member" => "mia@example.com", "status" => "no" }
+
+    expect(errors(file)).to contain_exactly(
+      "value at `/events/0/creator` names no member in `/members`",
+      "value at `/events/0/manager` names no member in `/members`",
+      "value at `/events/0/registrations/1/member` names no member in `/members`"
+    )
+  end
+
+  # WHY: GHI-572 AC5. The end is written in another offset, so it is the start's moment though its text sorts after it.
+  it "refuses an event that does not end after it starts" do
+    file["events"][0]["ends_at"] = "2023-03-18T20:00:00+02:00"
+
+    expect(errors(file)).to contain_exactly("value at `/events/0/ends_at` is not after `/events/0/starts_at`")
+  end
+
+  # WHY: GHI-572 AC5. RFC 3339 allows a space where the T goes, which the schema passes.
+  it "refuses an event ending before it starts, its times written with a space" do
+    file["events"][0].merge!("starts_at" => "2023-03-18 19:00:00+01:00", "ends_at" => "2023-03-18 18:00:00+01:00")
+
+    expect(errors(file)).to contain_exactly("value at `/events/0/ends_at` is not after `/events/0/starts_at`")
+  end
+
+  # WHY: GHI-572 AC5. `User` stores an email stripped and downcased, so the two spellings are one member.
+  it "refuses two registrations of one member on one event, however the email is cased" do
+    file["events"][0]["registrations"] << { "member" => "Ana@Example.com", "status" => "no" }
+
+    expect(errors(file)).to contain_exactly("value at `/events/0/registrations/1/member` is the same member as `/events/0/registrations/0/member`")
   end
 
   describe "#history" do
