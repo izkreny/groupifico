@@ -125,6 +125,19 @@ RSpec.describe "The member detail page", type: :system do
   end
 
   # WHY: GHI-594 AC12; the line stops 2px short of each dot, above and below, so a dot never sits on it.
+  # WHY: measured, because daisyUI's own 4px width rule competes with the 2px utility.
+  it "draws the line joining the timeline's dots 2px wide" do
+    actor  = create(:member, :active, :members_administrator)
+    target = create(:member, :active, group: actor.group, status_starts_on: 1.month.ago.to_date)
+    target.change_status(:paused, starts_on: 2.weeks.ago.to_date, updater: actor)
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline hr") ].map((line) => line.getBoundingClientRect().width)))).to eq [ 2, 2 ]
+  end
+
   it "stops the line joining the timeline's dots 2px short of each dot" do
     actor  = create(:member, :active, :members_administrator)
     target = create(:member, :active, group: actor.group, status_starts_on: 1.month.ago.to_date)

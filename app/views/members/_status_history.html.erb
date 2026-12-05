@@ -16,7 +16,7 @@
   <ul class="timeline timeline-vertical timeline-compact timeline-snap-icon sm:hidden">
     <% rows.each_with_index do |(change, ends_on), index| %>
       <li>
-        <% unless index.zero? %><hr class="bg-base-300"><% end %>
+        <% unless index.zero? %><hr class="w-0.5 bg-base-300"><% end %>
         <div class="timeline-middle">
           <%# WHY: `my-0.5` because `timeline-snap-icon` pins the dot 8px below the row's top, 2px above the centre of its status's 24px line, and touching the line; the margin moves the dot down onto that centre and leaves the line 2px short of it on both sides. %>
           <span class="<%= class_names("block size-3 my-0.5 rounded-full border-2", "border-primary bg-primary" => index.zero?, "border-icon-muted" => !index.zero?) %>"></span>
@@ -36,7 +36,7 @@
             <% end %>
           <% end %>
         </div>
-        <% unless index == rows.size - 1 %><hr class="bg-base-300"><% end %>
+        <% unless index == rows.size - 1 %><hr class="w-0.5 bg-base-300"><% end %>
       </li>
     <% end %>
   </ul>
