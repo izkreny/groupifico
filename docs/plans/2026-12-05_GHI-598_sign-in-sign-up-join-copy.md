@@ -35,4 +35,4 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Should the mobile field read "Mobile", as AC10 first asked? No: settled in the session as "Mobile number" everywhere the field is named, since bare "Mobile" is ambiguous and "Mobile number" is what apps that want a mobile ask for. AC10 on #598 was rewritten to match.
