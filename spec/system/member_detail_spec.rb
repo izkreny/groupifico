@@ -124,7 +124,6 @@ RSpec.describe "The member detail page", type: :system do
     expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), status = row.querySelector(".timeline-end .font-semibold").getBoundingClientRect(); return Math.round((dot.top + dot.height / 2) - (status.top + status.height / 2)) })))).to eq [ 0, 0, 0 ]
   end
 
-  # WHY: GHI-594 AC12; the line stops 2px short of each dot, above and below, so a dot never sits on it.
   # WHY: measured, because daisyUI's own 4px width rule competes with the 2px utility.
   it "draws the line joining the timeline's dots 2px wide" do
     actor  = create(:member, :active, :members_administrator)
@@ -138,7 +137,8 @@ RSpec.describe "The member detail page", type: :system do
     expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline hr") ].map((line) => line.getBoundingClientRect().width)))).to eq [ 2, 2 ]
   end
 
-  it "stops the line joining the timeline's dots 2px short of each dot" do
+  # WHY: GHI-594 AC12, at the 3px the owner asked for; the line stops short of each dot, above and below, so a dot never sits on it.
+  it "stops the line joining the timeline's dots 3px short of each dot" do
     actor  = create(:member, :active, :members_administrator)
     target = create(:member, :active, group: actor.group, status_starts_on: 1.month.ago.to_date)
     target.change_status(:paused, starts_on: 2.weeks.ago.to_date, updater: actor)
@@ -148,7 +148,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), above = row.querySelector(":scope > hr:first-child"), below = row.querySelector(":scope > hr:last-child"); return [ above && Math.round(dot.top - above.getBoundingClientRect().bottom), below && Math.round(below.getBoundingClientRect().top - dot.bottom) ] })))).to eq [ [ nil, 2 ], [ 2, 2 ], [ 2, nil ] ]
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), above = row.querySelector(":scope > hr:first-child"), below = row.querySelector(":scope > hr:last-child"); return [ above && Math.round(dot.top - above.getBoundingClientRect().bottom), below && Math.round(below.getBoundingClientRect().top - dot.bottom) ] })))).to eq [ [ nil, 3 ], [ 3, 3 ], [ 3, nil ] ]
   end
 
   # WHY: GHI-477 AC1.
