@@ -67,6 +67,17 @@ RSpec.describe "The group home", type: :system do
     expect(page).to have_current_path new_group_event_path(member.group)
   end
 
+  it "lands on the Members list when the first-run note's Invite the others is used" do
+    member = create(:member, :owner, group: create(:group))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(member.group)
+    click_link "Invite the others"
+
+    expect(page).to have_current_path group_members_path(member.group)
+  end
+
   # WHY: GHI-566 AC6. The Who's coming line is plain text under the name's stretched link, so a press on one of its tags lands on the event with nothing unfolded.
   it "lands on the event from a tag on the card's Who’s coming line" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
