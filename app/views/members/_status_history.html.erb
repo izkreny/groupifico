@@ -18,7 +18,8 @@
       <li>
         <% unless index.zero? %><hr class="bg-base-300"><% end %>
         <div class="timeline-middle">
-          <span class="<%= class_names("block size-3 rounded-full border-2", "border-primary bg-primary" => index.zero?, "border-icon-muted" => !index.zero?) %>"></span>
+          <%# WHY: `my-0.5` because `timeline-snap-icon` pins the dot 8px below the row's top, 2px above the centre of its status's 24px line, and touching the line; the margin moves the dot down onto that centre and leaves the line 2px short of it on both sides. %>
+          <span class="<%= class_names("block size-3 my-0.5 rounded-full border-2", "border-primary bg-primary" => index.zero?, "border-icon-muted" => !index.zero?) %>"></span>
         </div>
         <div class="timeline-end flex w-full items-start justify-between gap-2 pb-4">
           <div class="flex flex-col">

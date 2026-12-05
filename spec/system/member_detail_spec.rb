@@ -78,6 +78,34 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-594 AC11; measured, because where daisyUI's grid puts a dot is only known once a browser has laid it out.
+  it "centres each timeline dot on the line of the status it marks" do
+    actor  = create(:member, :active, :members_administrator)
+    target = create(:member, :active, group: actor.group, status_starts_on: 1.month.ago.to_date)
+    target.change_status(:paused, starts_on: 2.weeks.ago.to_date, updater: actor)
+    target.change_status(:active, starts_on: 1.week.ago.to_date, updater: actor)
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), status = row.querySelector(".timeline-end .font-semibold").getBoundingClientRect(); return Math.round((dot.top + dot.height / 2) - (status.top + status.height / 2)) })))).to eq [ 0, 0, 0 ]
+  end
+
+  # WHY: GHI-594 AC12; the line stops 2px short of each dot, above and below, so a dot never sits on it.
+  it "stops the line joining the timeline's dots 2px short of each dot" do
+    actor  = create(:member, :active, :members_administrator)
+    target = create(:member, :active, group: actor.group, status_starts_on: 1.month.ago.to_date)
+    target.change_status(:paused, starts_on: 2.weeks.ago.to_date, updater: actor)
+    target.change_status(:active, starts_on: 1.week.ago.to_date, updater: actor)
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), above = row.querySelector(":scope > hr:first-child"), below = row.querySelector(":scope > hr:last-child"); return [ above && Math.round(dot.top - above.getBoundingClientRect().bottom), below && Math.round(below.getBoundingClientRect().top - dot.bottom) ] })))).to eq [ [ nil, 2 ], [ 2, 2 ], [ 2, nil ] ]
+  end
+
   # WHY: GHI-477 AC1.
   it "draws the status history as a table on a desktop, with the timeline hidden" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
