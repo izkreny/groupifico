@@ -753,34 +753,58 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_text "1 spot reserved."
   end
 
-  %i[ light dark ].each do |scheme|
-    # WHY: GHI-584 AC3. The widest roster row, 576px, holds both buttons at an equal share, half of it each less the 8px gap, Reserve first.
-    it "shares one line equally between the list filling buttons on a desktop, Reserve first, in #{scheme}" do
-      owner, event, = rostered_event
-      sign_in_as owner.user
-      prefer_colour_scheme scheme
-      resize_to ViewportHelper::DESKTOP
+  # WHY: GHI-584 AC3. The widest roster row, 576px, holds both buttons at an equal share, half of it each less the 8px gap, Reserve first.
+  it "shares one line equally between the list filling buttons on a desktop, Reserve first, in light" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::DESKTOP
 
-      visit group_event_path(event.group, event)
-      open_roster
+    visit group_event_path(event.group, event)
+    open_roster
 
-      expect(rendered_colour_scheme).to eq scheme.to_s
-      expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
-    end
+    expect(rendered_colour_scheme).to eq "light"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
+  end
 
-    # WHY: GHI-584 AC3. A phone's 326px roster row is too narrow for two equal shares, so the buttons stack at its full width, Reserve on top.
-    it "stacks the list filling buttons full width on a phone, Reserve on top, in #{scheme}" do
-      owner, event, = rostered_event
-      sign_in_as owner.user
-      prefer_colour_scheme scheme
-      resize_to ViewportHelper::MOBILE
+  it "shares one line equally between the list filling buttons on a desktop, Reserve first, in dark" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::DESKTOP
 
-      visit group_event_path(event.group, event)
-      open_roster
+    visit group_event_path(event.group, event)
+    open_roster
 
-      expect(rendered_colour_scheme).to eq scheme.to_s
-      expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response for every reserved spot", 326 ] ], "lines" => 2 })
-    end
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
+  end
+
+  # WHY: GHI-584 AC3. A phone's 326px roster row is too narrow for two equal shares, so the buttons stack at its full width, Reserve on top.
+  it "stacks the list filling buttons full width on a phone, Reserve on top, in light" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response for every reserved spot", 326 ] ], "lines" => 2 })
+  end
+
+  it "stacks the list filling buttons full width on a phone, Reserve on top, in dark" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response for every reserved spot", 326 ] ], "lines" => 2 })
   end
 
   # WHY: GHI-584 AC3. A 320px phone leaves a 256px roster row, narrower than either label, so each label wraps onto two lines and its button grows to hold them: the label sits 9px inside it above and below, its padding, border and leading, where a button held to one line's height presses both lines flush against its edges.
