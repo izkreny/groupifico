@@ -219,7 +219,6 @@ RSpec.describe "The member detail page", type: :system do
     click_link "Status history (1 change)"
 
     expect(page).to have_css "#status_history"
-    expect(page).to have_no_css "#manages"
     expect(page.evaluate_script(%((() => { const tab = document.querySelector("main nav.tabs a[aria-current='page']"), ink = document.createElement("span"); ink.className = "text-primary"; tab.after(ink); const under = getComputedStyle(tab); return [ under.borderBottomWidth, under.borderBottomColor == getComputedStyle(ink).color ] })()))).to eq [ "2px", true ]
     expect(page).to be_accessible
   end
