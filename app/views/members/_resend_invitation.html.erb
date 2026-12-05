@@ -12,11 +12,10 @@
     <%= icon :send_invite, class: "size-icon-control" %>
   <% end %>
 
-  <%# WHY: `text-base-content` on the box, because an invited row is dimmed and the dialog, though drawn above the page, still inherits the row's colour. %>
   <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
           aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
           data-dialog-target="sheet">
-    <div class="modal-box text-start text-base-content">
+    <div class="modal-box text-start">
       <h3 id="<%= id %>_title" class="text-lg font-bold">Send <%= name %> the invitation again?</h3>
       <p id="<%= id %>_body" class="py-4">It goes to <%= member.email %>.</p>
 

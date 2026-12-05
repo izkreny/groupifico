@@ -1,13 +1,13 @@
 <%# locals: (member:, manages:, oversees:) %>
 <%#
-  One roster row. A member who is not active is dimmed to the theme's `base-content` at 70%, which holds AA in both themes, and carries no status tag, since the open tab already names it. Call and Email are every reader's; Call only where the member has a mobile, since every member
+  One roster row. A member carries no status tag, since the open tab already names it. Call and Email are every reader's; Call only where the member has a mobile, since every member
   has an address and not every one a number. The detail is every reader's too, so the name links
   there, and only the pencil opens the edit form.
 
   The "not signed in yet" mark is the roster's alone, never the member screen's, and only for a member who oversees the list: they are the ones who added this person and would chase them, and seeing that is a read a paused one keeps.
 %>
 <% name = member.full_name %>
-<li id="<%= dom_id member, :row %>" class="list-row items-center<%= " text-muted" unless member.active? %>">
+<li id="<%= dom_id member, :row %>" class="list-row items-center">
   <div class="avatar avatar-placeholder">
     <div class="bg-base-300 text-base-content w-10 rounded-full">
       <span><%= member.initials %></span>
