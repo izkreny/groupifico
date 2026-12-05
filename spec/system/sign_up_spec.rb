@@ -43,7 +43,7 @@ RSpec.describe "Creating a group", type: :system do
     # Named for what it asserts. That the answer is identical whether or not the address is already
     # in use is the request spec's to prove, and nothing here reads the copy.
     it "paints the notice after a submission" do
-      fill_in "Your email", with: "starter@example.com"
+      fill_in "Email", with: "starter@example.com"
       fill_in "Group name", with: "Riverside Choir"
       click_button "Send my confirmation link"
 
@@ -53,7 +53,7 @@ RSpec.describe "Creating a group", type: :system do
 
     # The soft notice sets its words in the success colour itself, #1d6626, as `group_refusal_spec.rb` holds the alert to the error colour.
     it "sets the notice soft, its words in the success colour" do
-      fill_in "Your email", with: "starter@example.com"
+      fill_in "Email", with: "starter@example.com"
       fill_in "Group name", with: "Riverside Choir"
       click_button "Send my confirmation link"
 

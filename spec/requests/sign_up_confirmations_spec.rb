@@ -36,7 +36,7 @@ RSpec.describe "SignUpConfirmations", type: :request do
         get sign_up_confirmation_path
 
         expect(response).to redirect_to new_sign_up_path
-        expect(flash[:alert]).to eq(SignUpConfirmationsController::INVALID_LINK)
+        expect(flash[:alert]).to eq "That confirmation link is invalid or has expired. Ask for a new one."
       end
 
       it "refuses a token that resolves to nothing" do

@@ -32,7 +32,7 @@ RSpec.describe "The join page", type: :system do
     resize_to ViewportHelper::MOBILE
 
     visit new_join_request_path(token:)
-    fill_in "Your email", with: "#{'a' * 240}@example.com"
+    fill_in "Email", with: "#{'a' * 240}@example.com"
     click_button "Email me a sign-in link"
 
     expect(page).to have_css "#user_email_error", text: "Email is too long"
