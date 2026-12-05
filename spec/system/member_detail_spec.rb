@@ -95,6 +95,21 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
   end
 
+  # WHY: GHI-594 AC2; the invited and inactive badges take classes no other example paints, and an uncompiled class leaves the markup right and the badge bare; a soft badge paints a default tint without its colour class, so the invited one is matched against the theme's info colour.
+  it "paints the invited badge in the info colour and the inactive badge as a ghost" do
+    reader  = create(:member, :active, :members_administrator)
+    invited = create(:member, :invited, group: reader.group)
+    gone    = create(:member, :inactive, group: reader.group)
+    sign_in_as reader.user
+
+    visit group_member_path(invited.group, invited)
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(invited)} .badge-info"
+    expect(page.evaluate_script(%((() => { const badge = document.querySelector("##{ActionView::RecordIdentifier.dom_id(invited)} .badge-info"), ink = document.createElement("span"); ink.className = "text-info"; badge.after(ink); return getComputedStyle(badge).color == getComputedStyle(ink).color })()))).to be true
+
+    visit group_member_path(gone.group, gone)
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(gone)} .badge-ghost"
+  end
+
   # WHY: GHI-477 AC1; which drawing of the history shows is the `sm` breakpoint's, so only a browser sees it.
   it "draws the status history as a timeline on a phone, its current change's dot painted and the table hidden" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
