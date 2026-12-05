@@ -735,7 +735,45 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).at_css("dd span + button").previous_element["title"]).to eq target.email
+        expect(Nokogiri::HTML(response.body).at_css("dd a[href^='mailto:']")["title"]).to eq target.email
+      end
+
+      # WHY: GHI-594 AC4; each contact is one row: its fact icon, the value as a plain underlined link, then its copy button.
+      it "draws the email and the mobile as a fact icon, a mailto or tel link, then the copy button" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group, user: create(:user, :with_full_profile))
+        target.profile.update!(mobile_phone: "+385 91 234 5678")
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        rows = Nokogiri::HTML(response.body).css("dd > div")
+        expect(rows.map { |row| row.css("svg.text-icon-muted, a, button").map(&:name) }).to eq [ %w[ svg a button ], %w[ svg a button ] ]
+        expect(rows.map { [ it.at_css("a")["href"], it.at_css("a").text, it.at_css("a")["class"].split.include?("link") ] }).to eq [ [ "mailto:#{target.email}", target.email, true ], [ "tel:%2B385%2091%20234%205678", "+385 91 234 5678", true ] ]
+      end
+
+      # WHY: GHI-594 AC5.
+      it "draws the email row alone for a member without a mobile" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group, user: create(:user, :not_set_up))
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).css("dl > div").map { it.text.squish }).to eq [ "Email #{target.email}" ]
+      end
+
+      # WHY: GHI-594 AC6; the labels leave the screen but not the description list, so a screen reader still hears each before its value.
+      it "labels the email and the mobile for a screen reader, each before its value" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group, user: create(:user, :with_full_profile))
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        rows = Nokogiri::HTML(response.body).css("dl > div")
+        expect(rows.map { |row| row.element_children.map { [ it.name, (it.text.strip if it.name == "dt") ] } }).to eq [ [ [ "dt", "Email" ], [ "dd", nil ] ], [ [ "dt", "Mobile" ], [ "dd", nil ] ] ]
+        expect(rows.css("dt[hidden], dt[aria-hidden]")).to be_empty
       end
 
       # WHY: #370 AC4; a member without a mobile has no mobile to copy, just as they have none to call.

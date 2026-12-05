@@ -148,7 +148,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_field "Start date", with: Date.current.iso8601
   end
 
-  # WHY: #368; the screen wraps a long name and mobile, and keeps the pencil and the Email and Call buttons inside it, a long email included.
+  # WHY: #368; the screen wraps a long name and mobile, and keeps the pencil and the copy buttons inside it, a long email included.
   it "wraps a long one-word name and mobile inside the screen on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", email: "simpsoncalifragilisticexpialaciousannoyedgruntcious@example.com"))
@@ -159,8 +159,8 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Email ']", "main .card-body")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Call ']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -174,13 +174,13 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Email ']", "main .card-body")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Call ']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: #370 AC5; once the email can be copied it trims rather than wraps, within three quarters of its row, the cap read from the computed style so a class Tailwind never compiled fails it.
-  it "trims a long email within three quarters of its row on a phone" do
+  # WHY: #370 AC5, as GHI-594 AC4 reshapes it; once the email can be copied it trims rather than wraps, up to its copy button at the row's end.
+  it "trims a long email before its copy button on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, email: "simpsoncalifragilisticexpialaciousannoyedgruntcious@example.com"))
     sign_in_as owner.user
@@ -188,10 +188,8 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(truncated?("main dd span[title]")).to be true
-    expect(page.evaluate_script(<<~JS)).to eq [ "75%", true ]
-      (email => [ getComputedStyle(email).maxWidth, email.getBoundingClientRect().width <= email.parentElement.getBoundingClientRect().width * 0.75 + 0.5 ])(document.querySelector("main dd span[title]"))
-    JS
+    expect(truncated?("main dd a[title]")).to be true
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -224,31 +222,32 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: the copy buttons sit inline after their values, so their glyphs are the inline size while the Edit, Email and Call buttons keep the control size.
-  it "draws its edit, email and call icons at 20px and its copy icons at 16px" do
-    reader = create(:member, :active, :members_administrator, :with_all_attributes)
+  # WHY: GHI-594 AC4; each copy button sits at its row's right edge, and each value is a link underlined at rest, on a phone.
+  it "puts each copy button at its row's right edge and underlines each value, on a phone" do
+    reader = create(:member, :active)
     target = create(:member, :active, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
+    resize_to ViewportHelper::MOBILE
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(<<~JS)).to eq [ 20, 20, 20, 16, 16 ]
-      [ "a[aria-label^='Edit']", "a[aria-label^='Email ']", "a[aria-label^='Call ']", "button[aria-label$=' email']", "button[aria-label$=' mobile']" ]
-        .map(control => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)
-    JS
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to eq 0
+    expect(page.evaluate_script("[...document.querySelectorAll('main dd a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline ]
   end
 
-  # WHY: an inline glyph after text sits `text-icon`, 12px, after it; the button's box around the glyph is what the margin has to account for.
-  it "sets each copy glyph 12px after its value" do
+  # WHY: GHI-594 AC4.
+  it "puts each copy button at its row's right edge and underlines each value, on a desktop" do
     reader = create(:member, :active)
-    target = create(:member, :active, group: reader.group)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
+    resize_to [ 1280, 800 ]
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(<<~JS)).to eq [ 12, 12 ]
-      [ ...document.querySelectorAll("main dd [data-clipboard-target='idle'] svg") ].map(glyph => Math.round(glyph.getBoundingClientRect().left - glyph.closest("div").firstElementChild.getBoundingClientRect().right))
-    JS
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to eq 0
+    expect(page.evaluate_script("[...document.querySelectorAll('main dd a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline ]
   end
 
   # WHY: #370 AC2, walked in the browser, since only the browser can tell that the copy wrote the clipboard and confirmed it on the screen it was pressed on.
