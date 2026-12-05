@@ -1104,17 +1104,8 @@ RSpec.describe "The event detail", type: :system do
     [ "form[action='#{group_event_reservation_path(event.group, event)}'] .btn", request_every_reserved_spot(event) ]
   end
 
-  # The list filling row as the reader sees it, read off the boxes as `form_actions_layout` reads a form's: each button's label and rendered width in whole px, top to bottom and then left to right, plus how many lines the row takes.
   def list_filling_layout(event)
-    page.evaluate_script(<<~JS, list_filling_buttons(event))
-      ((selectors) => {
-        const boxes = selectors.map(selector => document.querySelector(selector)).map(button => {
-          const rect = button.getBoundingClientRect();
-          return { label: button.textContent.trim(), top: Math.round(rect.top), left: Math.round(rect.left), width: Math.round(rect.width) };
-        }).sort((a, b) => a.top - b.top || a.left - b.left);
-        return { buttons: boxes.map(box => [ box.label, box.width ]), lines: new Set(boxes.map(box => box.top)).size };
-      })(arguments[0])
-    JS
+    layout_of("arguments[0].map(selector => document.querySelector(selector))", list_filling_buttons(event))
   end
 
   def request_every_reserved_spot(event)
