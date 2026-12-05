@@ -93,4 +93,9 @@ module ViewportHelper
   def width_of(selector)
     page.evaluate_script("Math.round(document.querySelector(arguments[0]).getBoundingClientRect().width)", selector)
   end
+
+  # The px between one element's right edge and the next one's left edge, box to box. A trimmed name is measured this way, since its box ends at the ellipsis while `gap_after_text`'s `Range` reaches on over the clipped text.
+  def gap_between(left_selector, right_selector)
+    page.evaluate_script("((left, right) => Math.round(right.left - left.right))(...[ arguments[0], arguments[1] ].map(selector => document.querySelector(selector).getBoundingClientRect()))", left_selector, right_selector)
+  end
 end
