@@ -22,7 +22,7 @@
         <h2 class="text-record"><%= name %></h2>
 
         <% if allowed_to?(:edit?, @member) %>
-          <%# WHY: `-my-[0.0625rem]` lets the 32px pencil overhang the name's 30px line, so the name row is the name's height and its gap to Joined matches Joined's gap to the badges. %>
+          <%# WHY: `-my-[0.0625rem]` lets the 32px pencil overhang the name's 30px line, so the name row is the name's height rather than the pencil's. %>
           <%= link_to edit_group_member_path(@group, @member), class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-primary flex-none", aria: { label: "Edit" } do %>
             <%= icon :edit, class: "size-icon-control" %>
           <% end %>
@@ -33,7 +33,8 @@
         <%= icon :when, class: "size-icon-inline flex-none text-icon-muted" %>Joined <%= member_joined_on @member %>
       </p>
 
-      <div class="flex flex-wrap gap-1">
+      <%# WHY: `mt-1` because the name's 30px line keeps room under its baseline and Joined sits low in its own line, so even line gaps read as a wider gap above Joined than below it; 4px more above the badges evens the gaps between the letters. %>
+      <div class="mt-1 flex flex-wrap gap-1">
         <%= member_status_badge @member.status %>
         <%= render "members/roles", member: @member %>
       </div>
