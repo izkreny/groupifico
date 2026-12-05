@@ -312,6 +312,17 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
+  # WHY: a fact icon centred on its line box reads high beside lowercase text, so each sits a pixel below that centre.
+  it "sets each contact's fact icon 1px below the centre of its value's line" do
+    reader = create(:member, :active)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
+    sign_in_as reader.user
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("main dd a.link") ].map((link) => { const line = link.getBoundingClientRect(), icon = link.parentElement.querySelector("svg").getBoundingClientRect(); return (icon.top + icon.height / 2) - (line.top + line.height / 2) })))).to eq [ 1, 1 ]
+  end
+
   # WHY: the pencil is a control and each copy button sits on its value's fact line, so the pencil's glyph is the control size and each copy glyph the inline size.
   it "draws its edit icon at 20px and its copy icons at 16px" do
     reader = create(:member, :active, :members_administrator)
