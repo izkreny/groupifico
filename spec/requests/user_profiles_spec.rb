@@ -195,6 +195,7 @@ RSpec.describe "UserProfiles", type: :request do
         patch user_profile_path, params: { user_profile: { first_name: "Ada", last_name: "Lovelace" } }
 
         expect(response).to redirect_to root_path
+        expect(flash[:notice]).to eq "Profile saved."
         expect(user.profile.reload.full_name).to eq "Ada Lovelace"
       end
 
@@ -277,7 +278,7 @@ RSpec.describe "UserProfiles", type: :request do
         expect(response).to have_http_status :unprocessable_content
         expect(document.at_css("#user_profile_first_name_error").text).to eq "First name can't be blank"
         expect(document.at_css("#user_profile_last_name_error").text).to eq "Last name can't be blank"
-        expect(document.at_css("#user_profile_mobile_phone_error").text).to eq "Mobile phone can't be blank"
+        expect(document.at_css("#user_profile_mobile_phone_error").text).to eq "Mobile can't be blank"
       end
 
       # WHY: #472 AC5, the last name alone being enough to refuse, with the stored profile left as it was.

@@ -241,7 +241,7 @@ RSpec.describe "The Me menu", type: :system do
       fill_in "Email", with: "taken@example.com"
       click_button "Save"
 
-      expect(page).to have_css "#user_profile_mobile_phone_error", text: "Mobile phone is too long"
+      expect(page).to have_css "#user_profile_mobile_phone_error", text: "Mobile is too long"
       expect(page).to have_css "#user_profile_user_attributes_email_error", text: "Email has already been taken"
       expect(page).to paint "#error_explanation"
     end

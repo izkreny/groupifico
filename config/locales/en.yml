@@ -50,3 +50,6 @@ en:
         status_starts_on: "Starts on"
       member/status_change:
         starts_on: "Start date"
+      # The name the profile form's label gives the field, so its error messages read the same.
+      user_profile:
+        mobile_phone: "Mobile"
