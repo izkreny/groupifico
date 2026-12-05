@@ -21,9 +21,9 @@
 
     <div class="flex flex-wrap gap-2">
       <%= render "groups/join_link_confirm", id: id.(:regenerate), url: group_join_link_path(group), method: :post, glyph: :regenerate, trigger: "Regenerate link", confirm: "Regenerate",
-            title: "Regenerate join link?", body: "The current link stops working straight away. Anyone who has it but has not asked to join yet will need the new one." %>
+            title: "Regenerate join link?", body: "The current link stops working straight away. Anyone who has it but has not joined yet will need the new one." %>
       <%= render "groups/join_link_confirm", id: id.(:delete), url: group_join_link_path(group), method: :delete, glyph: :delete, trigger: "Delete link", confirm: "Delete link", classes: "text-error",
-            title: "Delete join link?", body: "The link stops working straight away. Anyone who has it but has not asked to join yet will not be able to. You can create a new link later." %>
+            title: "Delete join link?", body: "The link stops working straight away. Anyone who has it but has not joined yet will not be able to. You can create a new link later." %>
     </div>
   <% else %>
     <%= button_to safe_join([ icon(:invite_link, class: "size-icon-control"), "Create new join link" ]), group_join_link_path(group), class: "btn btn-primary w-full", form_class: "w-full", autofocus: namespace.nil? %>

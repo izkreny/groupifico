@@ -67,13 +67,13 @@ RSpec.describe "The join page", type: :system do
     resize_to ViewportHelper::MOBILE
 
     visit new_join_request_path(token:)
-    click_button "Ask to join Riverside Choir"
+    click_button "Join the Riverside Choir"
 
     expect(page).to have_current_path group_path(group)
     expect(page).to have_text "You joined Riverside Choir."
   end
 
-  it "has no accessibility violations on the ask to join button in light" do
+  it "has no accessibility violations on the join button in light" do
     sign_in_as create(:user)
     token = JoinLink.mint(create(:group, name: "Riverside Choir"))
     prefer_colour_scheme :light
@@ -81,11 +81,11 @@ RSpec.describe "The join page", type: :system do
 
     visit new_join_request_path(token:)
 
-    expect(page).to have_button "Ask to join Riverside Choir"
+    expect(page).to have_button "Join the Riverside Choir"
     expect(page).to be_accessible
   end
 
-  it "has no accessibility violations on the ask to join button in dark" do
+  it "has no accessibility violations on the join button in dark" do
     sign_in_as create(:user)
     token = JoinLink.mint(create(:group, name: "Riverside Choir"))
     prefer_colour_scheme :dark

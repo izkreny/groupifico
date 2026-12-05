@@ -5,12 +5,10 @@
 
   <% if authenticated? %>
     <% if @member.nil? %>
-      <%= button_to safe_join([ icon(:add_member, class: "size-icon-control"), "Ask to join #{@group.name}" ]), join_request_path,
+      <%= button_to safe_join([ icon(:add_member, class: "size-icon-control"), "Join the #{@group.name}" ]), join_request_path,
             params: { token: params[:token] }, class: "btn btn-primary btn-block" %>
     <% elsif @member.invited? %>
       <%# WHY: an invited member is invited whichever way they reached this page, so both ways in offer the same Join and Decline. %>
-      <p class="text-center">You are invited to join this group.</p>
-
       <%= button_to safe_join([ icon(:add_member, class: "size-icon-control"), "Join #{@group.name}" ]), group_invitation_path(@group),
             method: :patch, class: "btn btn-primary btn-block" %>
       <%= button_to safe_join([ icon(:cancel, class: "size-icon-control"), "Decline" ]), group_invitation_path(@group),

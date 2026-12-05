@@ -100,13 +100,13 @@ RSpec.describe "JoinRequests", type: :request do
       end
 
       # WHY: #447 AC1, the button carries the link's token so pressing it resolves the same link.
-      it "offers a visitor with no membership a button asking to join, posting the link's token" do
+      it "offers a visitor with no membership a button to join, posting the link's token" do
         sign_in_as create(:user)
         token = JoinLink.mint(create(:group, name: "Riverside Choir"))
 
         get new_join_request_path(token:)
 
-        expect(page_text(response.body)).to include("Ask to join Riverside Choir")
+        expect(page_text(response.body)).to include("Join the Riverside Choir")
         expect(response.body).to include(%(action="#{join_request_path}"))
         expect(response.body).to match(/<input type="hidden" name="token" value="#{token}"/)
       end
@@ -143,7 +143,6 @@ RSpec.describe "JoinRequests", type: :request do
         get new_join_request_path(token:)
 
         methods = Nokogiri::HTML(response.body).css(%(form[action="#{group_invitation_path(member.group)}"] input[name="_method"])).map { it["value"] }
-        expect(page_text(response.body)).to include("You are invited to join this group.")
         expect(methods).to eq %w[ patch delete ]
         expect(response.body).not_to include(%(action="#{join_request_path}"))
       end
