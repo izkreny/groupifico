@@ -685,7 +685,19 @@ RSpec.describe "Members", type: :request do
 
         html = Nokogiri::HTML(response.body)
         expect(html.css("dd").map { it.text.strip }).to eq [ target.email, target.mobile_phone, "14 Mar 2024" ]
-        expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "events admin", "active" ]
+        expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "active", "events admin" ]
+      end
+
+      # WHY: GHI-594 AC2; the status leads in its own colour, and the roles keep the neutral soft style.
+      it "draws the status badge first, in the success soft style for an active member, before the neutral role badges" do
+        reader = create(:member, :active)
+        target = create(:member, :active, :owner, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        badges = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map { [ it.text, it["class"] ] }
+        expect(badges).to eq [ [ "active", "badge badge-sm badge-soft badge-success" ], [ "owner", "badge badge-sm badge-soft" ] ]
       end
 
       # WHY: #370 AC1 and AC3; each copy button sits right after its value, carries the whole value for the clipboard and says whose value it copies.
@@ -805,6 +817,51 @@ RSpec.describe "Members", type: :request do
           [ "paused", "1 Jun 2026", "13 Sep 2026", actor.short_name ],
           [ "active", "2 Jan 2026", "31 May 2026", target.short_name ]
         ]
+      end
+
+      # WHY: GHI-594 AC2.
+      it "draws an invited member's status badge in the info soft style" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :invited, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(target)} .badge")["class"]).to eq "badge badge-sm badge-soft badge-info"
+      end
+
+      # WHY: GHI-594 AC2.
+      it "draws a paused member's status badge in the warning soft style" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :paused, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(target)} .badge")["class"]).to eq "badge badge-sm badge-soft badge-warning"
+      end
+
+      # WHY: GHI-594 AC2; a member who has left keeps the ghost style, with no colour.
+      it "draws an inactive member's status badge in the ghost style" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :inactive, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(target)} .badge")["class"]).to eq "badge badge-sm badge-ghost"
+      end
+
+      # WHY: GHI-594 AC3; the history's badges take the header's colours.
+      it "colours each status badge in the history table as the header does" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        badges = Nokogiri::HTML(response.body).css("#status_history table tbody .badge").map { [ it.text, it["class"] ] }
+        expect(badges).to eq [ [ "active", "badge badge-sm badge-soft badge-success" ], [ "paused", "badge badge-sm badge-soft badge-warning" ], [ "active", "badge badge-sm badge-soft badge-success" ] ]
       end
 
       # WHY: GHI-477 AC1.

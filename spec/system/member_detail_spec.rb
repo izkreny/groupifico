@@ -35,6 +35,34 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-594 AC2; the status colour is a class Tailwind has to compile, so only a browser sees it paint.
+  it "paints the status badge in its colour and a role badge neutral, in light" do
+    reader = create(:member, :active)
+    target = create(:member, :paused, :events_administrator, group: reader.group)
+    sign_in_as reader.user
+    prefer_colour_scheme :light
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
+  end
+
+  # WHY: GHI-594 AC2.
+  it "paints the status badge in its colour and a role badge neutral, in dark" do
+    reader = create(:member, :active)
+    target = create(:member, :paused, :events_administrator, group: reader.group)
+    sign_in_as reader.user
+    prefer_colour_scheme :dark
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
+  end
+
   # WHY: GHI-477 AC1; which drawing of the history shows is the `sm` breakpoint's, so only a browser sees it.
   it "draws the status history as a timeline on a phone, its current change's dot painted and the table hidden" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)

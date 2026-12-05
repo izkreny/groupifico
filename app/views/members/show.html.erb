@@ -29,8 +29,8 @@
       </div>
 
       <div class="flex flex-wrap gap-1">
+        <%= member_status_badge @member.status %>
         <%= render "members/roles", member: @member %>
-        <span class="badge badge-sm badge-ghost"><%= @member.status %></span>
       </div>
     </div>
   </div>

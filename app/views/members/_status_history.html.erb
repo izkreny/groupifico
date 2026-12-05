@@ -60,7 +60,7 @@
       <tbody class="[&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]">
         <% rows.each do |change, ends_on| %>
           <tr id="<%= dom_id change, namespace %>">
-            <td class="px-0 py-2"><span class="badge badge-sm badge-ghost"><%= change.status %></span></td>
+            <td class="px-0 py-2"><%= member_status_badge change.status %></td>
             <td class="px-0 py-2"><%= change.starts_on.strftime(Member::StatusChange::DATE_FORMAT) %></td>
             <td class="px-0 py-2">
               <% if ends_on %>

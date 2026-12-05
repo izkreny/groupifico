@@ -3,6 +3,13 @@ module MembersHelper
 
   RoleChoice = Data.define(:name, :label, :hint, :implied)
 
+  # WHY: whole class names rather than a `badge-#{…}` built from the status, because Tailwind compiles only the names it finds written out.
+  STATUS_BADGE_CLASSES = { "invited" => "badge-soft badge-info", "active" => "badge-soft badge-success", "paused" => "badge-soft badge-warning", "inactive" => "badge-ghost" }.freeze
+
+  def member_status_badge(status)
+    tag.span status, class: [ "badge badge-sm", STATUS_BADGE_CLASSES.fetch(status) ]
+  end
+
   # The tag a role reads as on the roster and the member screen, per the frames' legend: `owner`,
   # `admin`, `events admin`, `members admin`. Derived rather than listed, so a further module role
   # in `Role::NAMES` gets its tag with no change here.
