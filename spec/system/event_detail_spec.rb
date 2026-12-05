@@ -753,6 +753,51 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_text "1 spot reserved."
   end
 
+  %i[ light dark ].each do |scheme|
+    # WHY: GHI-584 AC3. The widest roster row, 576px, holds both buttons at an equal share, half of it each less the 8px gap, Reserve first.
+    it "shares one line equally between the list filling buttons on a desktop, Reserve first, in #{scheme}" do
+      owner, event, = rostered_event
+      sign_in_as owner.user
+      prefer_colour_scheme scheme
+      resize_to ViewportHelper::DESKTOP
+
+      visit group_event_path(event.group, event)
+      open_roster
+
+      expect(rendered_colour_scheme).to eq scheme.to_s
+      expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
+    end
+
+    # WHY: GHI-584 AC3. A phone's 326px roster row is too narrow for two equal shares, so the buttons stack at its full width, Reserve on top.
+    it "stacks the list filling buttons full width on a phone, Reserve on top, in #{scheme}" do
+      owner, event, = rostered_event
+      sign_in_as owner.user
+      prefer_colour_scheme scheme
+      resize_to ViewportHelper::MOBILE
+
+      visit group_event_path(event.group, event)
+      open_roster
+
+      expect(rendered_colour_scheme).to eq scheme.to_s
+      expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response for every reserved spot", 326 ] ], "lines" => 2 })
+    end
+  end
+
+  # WHY: GHI-584 AC3. A 320px phone leaves a 256px roster row, narrower than either label, so each label wraps onto two lines and its button grows to hold them: the label sits 9px inside it above and below, its padding, border and leading, where a button held to one line's height presses both lines flush against its edges.
+  it "grows each list filling button to hold its label on two lines on a 320px phone" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    resize_to [ 320, 800 ]
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    insets = list_filling_buttons(event).map { |selector| find(selector).evaluate_script(<<~JS) }
+      ((button, label) => [ Math.round(label.top - button.top), Math.round(button.bottom - label.bottom) ])(this.getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))
+    JS
+    expect(insets).to eq [ [ 9, 9 ], [ 9, 9 ] ]
+  end
+
   it "sets Who’s coming as a 16px heading" do
     owner, event, = rostered_event
     sign_in_as owner.user
@@ -1029,6 +1074,23 @@ RSpec.describe "The event detail", type: :system do
 
   def roster_names
     all("tbody tr td:first-child").map(&:text)
+  end
+
+  def list_filling_buttons(event)
+    [ "form[action='#{group_event_reservation_path(event.group, event)}'] .btn", request_every_reserved_spot(event) ]
+  end
+
+  # The list filling row as the reader sees it, read off the boxes as `form_actions_layout` reads a form's: each button's label and rendered width in whole px, top to bottom and then left to right, plus how many lines the row takes.
+  def list_filling_layout(event)
+    page.evaluate_script(<<~JS, list_filling_buttons(event))
+      ((selectors) => {
+        const boxes = selectors.map(selector => document.querySelector(selector)).map(button => {
+          const rect = button.getBoundingClientRect();
+          return { label: button.textContent.trim(), top: Math.round(rect.top), left: Math.round(rect.left), width: Math.round(rect.width) };
+        }).sort((a, b) => a.top - b.top || a.left - b.left);
+        return { buttons: boxes.map(box => [ box.label, box.width ]), lines: new Set(boxes.map(box => box.top)).size };
+      })(arguments[0])
+    JS
   end
 
   def request_every_reserved_spot(event)
