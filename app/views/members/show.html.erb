@@ -50,9 +50,9 @@
         <%= tag.dd data: clipboard_data(@member.email, "email") do %>
           <div class="flex items-center justify-between">
             <%# WHY: `min-w-0` on the value's side and on the link lets the row shrink the email, so it trims before its copy button rather than pushing the button off a phone. %>
-            <%# WHY: `translate-y-px` on each fact icon, because lowercase text sits low in its line box, so an icon centred on the box reads high; a pixel down centres it on the letters. %>
+            <%# WHY: `translate-y-[0.0625rem]` on each fact icon, because lowercase text sits low in its line box, so an icon centred on the box reads high; a pixel down centres it on the letters. %>
             <span class="flex min-w-0 items-center gap-icon-text">
-              <%= icon :email, class: "size-icon-inline flex-none translate-y-px text-icon-muted" %>
+              <%= icon :email, class: "size-icon-inline flex-none translate-y-[0.0625rem] text-icon-muted" %>
               <%= trimmed @member.email, :a, href: "mailto:#{@member.email}", class: "link min-w-0" %>
             </span>
 
@@ -69,7 +69,7 @@
           <%= tag.dd data: clipboard_data(@member.mobile_phone, "mobile") do %>
             <div class="flex items-center justify-between">
               <span class="flex min-w-0 items-center gap-icon-text">
-                <%= icon :call, class: "size-icon-inline flex-none translate-y-px text-icon-muted" %>
+                <%= icon :call, class: "size-icon-inline flex-none translate-y-[0.0625rem] text-icon-muted" %>
                 <%= phone_to @member.mobile_phone, class: "link min-w-0" %>
               </span>
 
