@@ -22,8 +22,6 @@
 <% may_fill = allowed_to?(:create?, unattached) %>
 <% may_answer = event.open_to_answers? && allowed_to?(:update?, unattached) %>
 <% answers = event.available_registration_answers %>
-<% anyone_to_request = may_fill && event.anyone_left_to_request? %>
-<% anyone_to_reserve = may_fill && event.anyone_left_to_reserve? %>
 <% order = roster_order %>
 <% descending = roster_descending? %>
 <% roster = event.roster(order:, descending:) %>
@@ -105,20 +103,5 @@
 
   <p class="text-meta"><%= safe_join([ list_tally(event.group, event), not_active_on_list_line(event) ].compact, " ") %></p>
 
-  <% if anyone_to_reserve || anyone_to_request %>
-    <div class="flex flex-wrap gap-2">
-      <%# Each only while it can do something: every active member already listed, or already requested, leaves it nothing. %>
-      <% if anyone_to_reserve %>
-        <%= button_to group_event_reservation_path(event.group, event), class: "btn btn-sm" do %>
-          <%= icon :reserved, class: "size-icon-control" %>Reserve a place for everyone
-        <% end %>
-      <% end %>
-
-      <% if anyone_to_request %>
-        <%= button_to group_event_response_request_path(event.group, event), class: "btn btn-sm" do %>
-          <%= icon :response_requested, class: "size-icon-control" %>Request the rest
-        <% end %>
-      <% end %>
-    </div>
-  <% end %>
+  <%= render "events/list_filling", event:, may_fill: %>
 </div>
