@@ -223,8 +223,8 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
-  # WHY: GHI-594 AC7, AC9; the open tab's underline is drawn as the lists draw theirs, and picking a tab has to land in a browser.
-  it "picks the Status history tab, showing its panel alone under the underlined tab" do
+  # WHY: GHI-594 AC7, AC9; the open tab's underline is drawn as the lists draw theirs, and picking a tab has to land in a browser; that the picked panel shows alone is the request spec's.
+  it "picks the Status history tab, landing on its panel under the underlined tab" do
     actor  = create(:member, :active, :members_administrator)
     target = create(:member, :active, group: actor.group)
     create(:event, group: actor.group, manager: target)
