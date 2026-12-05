@@ -40,7 +40,8 @@
   </div>
 
   <div class="card card-sm bg-base-200">
-    <dl class="card-body gap-3">
+    <%# WHY: `text-base` because `card-sm` sets its body at 12px, where the email and mobile read too small; 16px matches the event page's fact lines, which share their icon pattern. %>
+    <dl class="card-body gap-3 text-base">
       <%# Each row is one `div` holding only its `dt` and `dd`, the one wrapper a `dl` admits, so
           the copy button sits inside the `dd` beside the value it acts on. %>
       <%# WHY: each contact's status line sits below its row rather than in it, so the failure sentence it shows never squeezes the value and its button. %>

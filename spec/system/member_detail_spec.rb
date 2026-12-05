@@ -312,6 +312,17 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
+  # WHY: `card-sm` sets its body at 12px, so the contact text's size is a utility winning over daisyUI, which only a browser can measure.
+  it "sets the email and the mobile at 16px on a 24px line, as the event page sets its facts" do
+    reader = create(:member, :active)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
+    sign_in_as reader.user
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("main dd a.link") ].map((link) => [ getComputedStyle(link).fontSize, getComputedStyle(link).lineHeight ])))).to eq [ %w[ 16px 24px ], %w[ 16px 24px ] ]
+  end
+
   # WHY: a fact icon centred on its line box reads high beside lowercase text, so each sits a pixel below that centre.
   it "sets each contact's fact icon 1px below the centre of its value's line" do
     reader = create(:member, :active)
