@@ -279,7 +279,6 @@ RSpec.describe "The member detail page", type: :system do
     heading = "##{ActionView::RecordIdentifier.dom_id(target)} h2"
     expect(page.evaluate_script(%(Math.round(document.querySelector("#{heading}").getBoundingClientRect().height)))).to eq 60
     expect(page).to have_css heading, text: target.profile.full_name
-    expect(page.find(heading)[:title]).to eq target.profile.full_name
   end
 
   it "wraps a long multi-word name and mobile inside the screen on a phone" do

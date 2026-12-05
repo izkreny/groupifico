@@ -738,6 +738,17 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("dd a[href^='mailto:']")["title"]).to eq target.email
       end
 
+      # WHY: #597 RF8; the name trims at two lines, so its heading carries the whole of it in the `title`.
+      it "carries the member's whole name in the heading's title" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(target)} h2")["title"]).to eq target.profile.full_name
+      end
+
       # WHY: GHI-594 AC4; each contact is one row: its fact icon, the value as a plain underlined link, then its copy button.
       it "draws the email and the mobile as a fact icon, a mailto or tel link, then the copy button" do
         reader = create(:member, :active)
