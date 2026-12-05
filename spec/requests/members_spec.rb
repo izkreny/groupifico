@@ -796,7 +796,7 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).css("[aria-labelledby=manages] li a").map(&:text)).to eq [ "Tuesday rehearsal", "Autumn concert" ]
+        expect(Nokogiri::HTML(response.body).css("#manages li a").map(&:text)).to eq [ "Tuesday rehearsal", "Autumn concert" ]
       end
 
       # WHY: #368; a managed event's name trims, since it links to the event's screen, so the link carries it whole in the `title`.
@@ -808,7 +808,7 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).at_css("[aria-labelledby=manages] li a")["title"]).to eq "The Extraordinarily Long Named Spring Concert"
+        expect(Nokogiri::HTML(response.body).at_css("#manages li a")["title"]).to eq "The Extraordinarily Long Named Spring Concert"
       end
 
       it "leaves Manages out for a member who manages nothing" do
@@ -818,6 +818,33 @@ RSpec.describe "Members", type: :request do
         get group_member_path(reader.group, reader)
 
         expect(response.body).not_to include "Manages"
+      end
+
+      # WHY: GHI-594 AC8; a member holding no role sees no status history, so with nothing managed there is no tab to draw and no tab row.
+      it "draws no tab row when there is no tab to draw" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main").text).to include target.full_name
+        expect(html.css("main nav.tabs")).to be_empty
+      end
+
+      # WHY: GHI-594 AC8; a tab the member may not see stays undrawn even when the URL names it.
+      it "opens Manages for a tab the URL names that the member may not see" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        create(:event, group: reader.group, manager: target)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("main nav.tabs a").map { [ it.text, it["aria-current"] ] }).to eq [ [ "Manages (1)", "page" ] ]
+        expect(html.at_css("#status_history")).to be_nil
       end
 
       it "offers no edit link and no removal" do
@@ -965,8 +992,83 @@ RSpec.describe "Members", type: :request do
         get group_member_path(actor.group, target)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.at_css("#status_history a[aria-label='Add status change']")["href"]).to eq new_group_member_status_change_path(actor.group, target)
+        expect(html.at_css("#status_history a[href='#{new_group_member_status_change_path(actor.group, target)}']").text.squish).to eq "Add status change"
         expect(html.css("#status_history table a[aria-label^='Edit']").map { it["aria-label"] }).to eq [ "Edit active from 14 Sep 2026", "Edit paused from 1 Jun 2026", "Edit active from 2 Jan 2026" ]
+      end
+
+      # WHY: GHI-594 AC7; the lists' tabs, each named with its count and the noun it counts.
+      it "draws Manages and Status history as tabs, in that order, each named with its count" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        create_list(:event, 2, group: actor.group, manager: target)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        tabs = Nokogiri::HTML(response.body).css("main nav.tabs a").map { [ it.text, it["aria-label"], it["href"] ] }
+        expect(tabs).to eq [ [ "Manages (2)", "Manages (2 events)", group_member_path(actor.group, target, tab: "manages") ], [ "Status history (3)", "Status history (3 changes)", group_member_path(actor.group, target, tab: "status_history") ] ]
+      end
+
+      # WHY: GHI-594 AC8, AC9; the first tab drawn opens, and only its panel is drawn.
+      it "opens Manages first, drawing its panel alone" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        create(:event, group: actor.group, manager: target)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("main nav.tabs a[aria-current=page]").map(&:text)).to eq [ "Manages (1)" ]
+        expect([ html.at_css("#manages").present?, html.at_css("#status_history") ]).to eq [ true, nil ]
+      end
+
+      # WHY: GHI-594 AC9.
+      it "draws the Status history panel alone once its tab is picked" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        create(:event, group: actor.group, manager: target)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("main nav.tabs a[aria-current=page]").map(&:text)).to eq [ "Status history (1)" ]
+        expect([ html.at_css("#status_history").present?, html.at_css("#manages") ]).to eq [ true, nil ]
+      end
+
+      # WHY: GHI-594 AC8; a member who manages nothing gets no Manages tab, and Status history, the first tab drawn, opens.
+      it "draws no Manages tab for a member who manages nothing, opening Status history" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).css("main nav.tabs a").map { [ it.text, it["aria-current"] ] }).to eq [ [ "Status history (1)", "page" ] ]
+      end
+
+      # WHY: GHI-594 AC8; a tab the URL names that is not drawn opens the first tab drawn rather than answering 404.
+      it "opens the first tab drawn for a tab the URL names that is not drawn" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target, tab: "manages")
+
+        expect(Nokogiri::HTML(response.body).css("main nav.tabs a[aria-current=page]").map(&:text)).to eq [ "Status history (1)" ]
+      end
+
+      # WHY: GHI-594 AC10.
+      it "puts Add status change at the top of the Status history panel" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target, tab: "status_history")
+
+        first = Nokogiri::HTML(response.body).at_css("#status_history").element_children.first
+        expect([ first.name, first.text.squish, first["href"] ]).to eq [ "a", "Add status change", new_group_member_status_change_path(actor.group, target) ]
       end
 
       it "leaves the mark off the page of a member who has never signed in" do

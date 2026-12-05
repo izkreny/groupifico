@@ -78,7 +78,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         post group_member_status_changes_path(actor.group, member), params: { member_status_change: { status: "inactive", starts_on: "2026-03-01" } }
 
-        expect(response).to redirect_to group_member_path(actor.group, member)
+        expect(response).to redirect_to group_member_path(actor.group, member, tab: "status_history")
         expect(history(member)).to eq [ [ Date.new(2026, 1, 2), "active" ], [ Date.new(2026, 3, 1), "inactive" ], [ Date.new(2026, 6, 1), "paused" ], [ Date.new(2026, 9, 14), "active" ] ]
       end
 
@@ -215,7 +215,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         patch group_member_status_change_path(actor.group, member, change), params: { member_status_change: { status: "inactive", starts_on: "2026-06-02" } }
 
-        expect(response).to redirect_to group_member_path(actor.group, member)
+        expect(response).to redirect_to group_member_path(actor.group, member, tab: "status_history")
         expect(change.reload).to have_attributes(status: "inactive", starts_on: Date.new(2026, 6, 2), updater_id: actor.id)
       end
 
@@ -284,7 +284,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         delete group_member_status_change_path(actor.group, member, change_on(member, Date.new(2026, 6, 1)))
 
-        expect(response).to redirect_to group_member_path(actor.group, member)
+        expect(response).to redirect_to group_member_path(actor.group, member, tab: "status_history")
         expect(history(member)).to eq [ [ Date.new(2026, 1, 2), "active" ] ]
       end
 
@@ -296,7 +296,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         delete group_member_status_change_path(actor.group, member, member.status_changes.sole)
 
-        expect([ response, flash[:alert], member.status_changes.count ]).to match [ redirect_to(group_member_path(actor.group, member)), "This is the member's only change, so it cannot be removed.", 1 ]
+        expect([ response, flash[:alert], member.status_changes.count ]).to match [ redirect_to(group_member_path(actor.group, member, tab: "status_history")), "This is the member's only change, so it cannot be removed.", 1 ]
       end
     end
 

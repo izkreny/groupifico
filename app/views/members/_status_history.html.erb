@@ -6,16 +6,12 @@
 <%# WHY: `namespace` prefixes the ids, because the styleguide draws the history once per theme on one page. %>
 <% id = [ namespace, "status_history" ].compact.join("_") %>
 <% rows = status_history_rows(changes.to_a) %>
-<section id="<%= id %>" class="flex flex-col gap-2" aria-labelledby="<%= id %>_heading">
-  <div class="flex items-center justify-between gap-2">
-    <h3 id="<%= id %>_heading" class="font-semibold">Status history</h3>
-
-    <% if allowed_to?(:create?, Member::StatusChange.new(member: member)) %>
-      <%= link_to new_group_member_status_change_path(group, member), class: "btn btn-ghost btn-circle btn-sm text-primary flex-none", aria: { label: "Add status change" } do %>
-        <%= icon :new, class: "size-icon-control" %>
-      <% end %>
+<section id="<%= id %>" class="flex flex-col gap-2" aria-label="Status history">
+  <% if allowed_to?(:create?, Member::StatusChange.new(member: member)) %>
+    <%= link_to new_group_member_status_change_path(group, member), class: "btn btn-ghost btn-sm text-primary self-start" do %>
+      <%= icon :new, class: "size-icon-control" %>Add status change
     <% end %>
-  </div>
+  <% end %>
 
   <ul class="timeline timeline-vertical timeline-compact timeline-snap-icon sm:hidden">
     <% rows.each_with_index do |(change, ends_on), index| %>

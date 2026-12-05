@@ -135,6 +135,22 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-594 AC7, AC9; the open tab's underline is drawn as the lists draw theirs, and picking a tab has to land in a browser.
+  it "picks the Status history tab, showing its panel alone under the underlined tab" do
+    actor  = create(:member, :active, :members_administrator)
+    target = create(:member, :active, group: actor.group)
+    create(:event, group: actor.group, manager: target)
+    sign_in_as actor.user
+
+    visit group_member_path(target.group, target)
+    click_link "Status history (1 change)"
+
+    expect(page).to have_css "#status_history"
+    expect(page).to have_no_css "#manages"
+    expect(page.evaluate_script(%((() => { const tab = document.querySelector("main nav.tabs a[aria-current='page']"), ink = document.createElement("span"); ink.className = "text-primary"; tab.after(ink); const under = getComputedStyle(tab); return [ under.borderBottomWidth, under.borderBottomColor == getComputedStyle(ink).color ] })()))).to eq [ "2px", true ]
+    expect(page).to be_accessible
+  end
+
   it "opens a change's edit page from its pencil" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :with_all_attributes, group: actor.group)
@@ -204,7 +220,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(page).to have_css "#manages"
-    expect(truncated?("section[aria-labelledby='manages'] li a")).to be true
+    expect(truncated?("#manages li a")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
@@ -218,7 +234,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(page).to have_css "#manages"
-    expect(truncated?("section[aria-labelledby='manages'] li a")).to be true
+    expect(truncated?("#manages li a")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
