@@ -1,6 +1,6 @@
 <%# locals: (brand_name:, group: nil, group_name: nil, title: nil, profile: nil, me_menu_id: "me-menu", editable: false, switcher_id: nil, memberships: nil, back_path: nil, tabs: false, section: nil) %>
 <%# The leading 20px slot is present whether it holds the group mark or a back chevron: that is what makes every title start at the same x. %>
-<header class="navbar bg-base-100 border-b border-base-content/5 min-h-0 gap-2.5 px-4 py-3">
+<header class="navbar bg-base-100 border-b border-base-content/5 min-h-0 gap-title-icon px-4 py-3">
   <span class="flex-none grid size-icon-control place-items-center">
     <% if back_path %>
       <%# WHY: an icon button like every other, so its 32px box is tapped as easily as theirs and tints under a finger as they do, centred on the 20px slot by its inset so the chevron stays where the group mark stands. %>
@@ -33,8 +33,8 @@
   <% end %>
 
   <% if editable && !title %>
-    <%# WHY: the navbar's `gap-2.5`, 0.625rem, spaces the whole row, so the pencil pulls back from it: its circle lands `controls` from the chevron's, as any two icon buttons stand, or `title-control` from the name where no switcher stands between them, as the chevron's does. %>
-    <%= link_to edit_group_path(group), class: [ "btn btn-ghost btn-circle btn-sm text-primary flex-none", switcher_id ? "ml-[calc(var(--spacing-controls)-0.625rem)]" : "ml-[calc(var(--spacing-title-control)-0.625rem)]" ], aria: { label: "Edit group" } do %>
+    <%# WHY: the navbar's `gap-title-icon` spaces the whole row, so the pencil pulls back from it: its circle lands `controls` from the chevron's, as any two icon buttons stand, or `title-control` from the name where no switcher stands between them, as the chevron's does. %>
+    <%= link_to edit_group_path(group), class: [ "btn btn-ghost btn-circle btn-sm text-primary flex-none", switcher_id ? "ml-[calc(var(--spacing-controls)-var(--spacing-title-icon))]" : "ml-[calc(var(--spacing-title-control)-var(--spacing-title-icon))]" ], aria: { label: "Edit group" } do %>
       <%= icon :edit, class: "size-icon-control" %>
     <% end %>
   <% end %>
