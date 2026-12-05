@@ -255,7 +255,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: #370 AC5, as GHI-594 AC4 reshapes it; once the email can be copied it trims rather than wraps, up to its copy button at the row's end.
+  # WHY: #370 AC5, as GHI-594 AC4 reshapes it; once the email can be copied it trims rather than wraps, up to its copy button at the row's end, whose glyph sits `text-icon`, 12px, after the trimmed text.
   it "trims a long email before its copy button on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, email: "simpsoncalifragilisticexpialaciousannoyedgruntcious@example.com"))
@@ -266,6 +266,7 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(truncated?("main dd a[title]")).to be true
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
+    expect(page.evaluate_script(%((() => { const glyph = document.querySelector("main button[aria-label$=' email'] [data-clipboard-target='idle'] svg").getBoundingClientRect(), email = document.querySelector("main dd a[title]").getBoundingClientRect(); return Math.round(glyph.left - email.right) })()))).to eq 12
     expect(horizontal_overflow).to eq 0
   end
 
@@ -296,6 +297,17 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_css "#manages"
     expect(truncated?("#manages li a")).to be true
     expect(horizontal_overflow).to eq 0
+  end
+
+  # WHY: the pencil is a control and each copy button sits inline after its value, so the pencil's glyph is the control size and each copy glyph the inline size.
+  it "draws its edit icon at 20px and its copy icons at 16px" do
+    reader = create(:member, :active, :members_administrator)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
+    sign_in_as reader.user
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ "a[aria-label='Edit']", "button[aria-label$=' email']", "button[aria-label$=' mobile']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 20, 16, 16 ]
   end
 
   # WHY: GHI-594 AC4; each copy button sits at its row's right edge, and each value is a link underlined at rest, on a phone.
