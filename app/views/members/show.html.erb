@@ -19,7 +19,7 @@
 
     <div class="flex flex-col gap-2 grow min-w-0">
       <div class="flex items-start justify-between gap-2">
-        <%= trimmed name, :h2, lines: 2, class: "text-record" %>
+        <h2 class="text-record wrap-anywhere"><%= name %></h2>
 
         <% if allowed_to?(:edit?, @member) %>
           <%# WHY: `-my-[0.0625rem]` lets the 32px pencil overhang the name's 30px line, so the name row is the name's height rather than the pencil's. %>

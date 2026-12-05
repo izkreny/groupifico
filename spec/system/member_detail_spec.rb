@@ -267,18 +267,16 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: whether the name is cut at two lines is geometry, which only a browser can measure.
-  it "holds the longest name the profile allows to two lines, keeping all of it in the heading" do
+  # WHY: GHI-594 AC1; a heading names the member in full, breaking after a hyphen and between words, so this name takes three whole 30px lines at 360px; how a name wraps is geometry only a browser can measure.
+  it "shows a hyphenated name in full on a narrow phone, keeping each part of it whole" do
     reader = create(:member, :active)
-    target = create(:member, :active, group: reader.group, user: create(:user, first_name: ("Runolfsdottir " * 17).strip, last_name: ("Featherstonehaugh " * 13).strip, email: "long.name@example.com"))
+    target = create(:member, :active, group: reader.group, user: create(:user, first_name: "Derick", last_name: "Runolfsdottir-Featherstonehaugh", email: "derick@example.com"))
     sign_in_as reader.user
-    resize_to ViewportHelper::MOBILE
+    resize_to [ 360, 640 ]
 
     visit group_member_path(target.group, target)
 
-    heading = "##{ActionView::RecordIdentifier.dom_id(target)} h2"
-    expect(page.evaluate_script(%(Math.round(document.querySelector("#{heading}").getBoundingClientRect().height)))).to eq 60
-    expect(page).to have_css heading, text: target.profile.full_name
+    expect(page.evaluate_script(%((() => { const h2 = document.querySelector("##{ActionView::RecordIdentifier.dom_id(target)} h2"), node = h2.firstChild, text = node.textContent, linesOf = (word) => { const range = document.createRange(), start = text.indexOf(word); range.setStart(node, start); range.setEnd(node, start + word.length); return new Set([ ...range.getClientRects() ].map((rect) => Math.round(rect.top))).size }; return [ Math.round(h2.getBoundingClientRect().height), [ "Derick", "Runolfsdottir-", "Featherstonehaugh" ].map(linesOf) ] })()))).to eq [ 90, [ 1, 1, 1 ] ]
   end
 
   it "wraps a long multi-word name and mobile inside the screen on a phone" do
