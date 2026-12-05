@@ -312,6 +312,18 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
+  # WHY: the pencil is taller than the name's line, so only a browser can tell whether it stretches the name row and unevens the header's gaps.
+  it "spaces the name, Joined and badges rows evenly beside the avatar" do
+    reader = create(:member, :active, :members_administrator)
+    target = create(:member, :active, :events_administrator, group: reader.group)
+    sign_in_as reader.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%((() => { const rows = [ ...document.querySelectorAll("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *") ].map((row) => row.getBoundingClientRect()); return [ rows[1].top - rows[0].bottom, rows[2].top - rows[1].bottom, rows[0].height ] })()))).to eq [ 6, 6, 30 ]
+  end
+
   # WHY: `card-sm` sets its body at 12px, so the contact text's size is a utility winning over daisyUI, which only a browser can measure.
   it "sets the email and the mobile at 16px on a 24px line, as the event page sets its facts" do
     reader = create(:member, :active)

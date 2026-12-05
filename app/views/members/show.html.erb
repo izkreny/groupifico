@@ -22,7 +22,8 @@
         <h2 class="text-record"><%= name %></h2>
 
         <% if allowed_to?(:edit?, @member) %>
-          <%= link_to edit_group_member_path(@group, @member), class: "btn btn-ghost btn-circle btn-sm text-primary flex-none", aria: { label: "Edit" } do %>
+          <%# WHY: `-my-[0.0625rem]` lets the 32px pencil overhang the name's 30px line, so the name row is the name's height and its gap to Joined matches Joined's gap to the badges. %>
+          <%= link_to edit_group_member_path(@group, @member), class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-primary flex-none", aria: { label: "Edit" } do %>
             <%= icon :edit, class: "size-icon-control" %>
           <% end %>
         <% end %>
