@@ -19,7 +19,8 @@
 
     <div class="flex flex-col gap-2 grow min-w-0">
       <div class="flex items-start justify-between gap-2">
-        <h2 class="text-record"><%= name %></h2>
+        <%# WHY: `line-clamp-2` because a name may run to 500 characters, and past two lines it would push the page down; the whole name stays in the markup for a screen reader and shows whole on the edit form. %>
+        <h2 class="text-record line-clamp-2"><%= name %></h2>
 
         <% if allowed_to?(:edit?, @member) %>
           <%# WHY: `-my-[0.0625rem]` lets the 32px pencil overhang the name's 30px line, so the name row is the name's height rather than the pencil's. %>

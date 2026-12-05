@@ -253,6 +253,20 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
+  # WHY: whether the name is cut at two lines is geometry, which only a browser can measure.
+  it "holds the longest name the profile allows to two lines, keeping all of it in the heading" do
+    reader = create(:member, :active)
+    target = create(:member, :active, group: reader.group, user: create(:user, first_name: ("Runolfsdottir " * 17).strip, last_name: ("Featherstonehaugh " * 13).strip, email: "long.name@example.com"))
+    sign_in_as reader.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    heading = "##{ActionView::RecordIdentifier.dom_id(target)} h2"
+    expect(page.evaluate_script(%(Math.round(document.querySelector("#{heading}").getBoundingClientRect().height)))).to eq 60
+    expect(page).to have_css heading, text: target.profile.full_name
+  end
+
   it "wraps a long multi-word name and mobile inside the screen on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))
