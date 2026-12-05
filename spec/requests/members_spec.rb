@@ -714,8 +714,8 @@ RSpec.describe "Members", type: :request do
         expect(badges).to eq [ [ "active", "badge badge-sm badge-soft badge-success" ], [ "owner", "badge badge-sm badge-soft" ] ]
       end
 
-      # WHY: #370 AC1 and AC3; each copy button sits right after its value, carries the whole value for the clipboard and says whose value it copies.
-      it "offers a copy button right after the email and the mobile, named for the member" do
+      # WHY: #370 AC1 and AC3; each copy button sits in its value's row, carries the whole value for the clipboard and says whose value it copies.
+      it "offers a copy button in the email's row and the mobile's, named for the member" do
         reader = create(:member, :active)
         target = create(:member, group: reader.group, user: create(:user, :with_full_profile))
         sign_in_as(reader.user)
@@ -727,7 +727,7 @@ RSpec.describe "Members", type: :request do
         expect(buttons.map { it.ancestors("dd").first["data-clipboard-content-value"] }).to eq [ target.email, target.mobile_phone ]
       end
 
-      # WHY: #370 AC5; the email trims once it can be copied, so its span carries the whole of it in the `title`.
+      # WHY: #370 AC5; the email trims once it can be copied, so its mailto link carries the whole of it in the `title`.
       it "carries the member's whole email in its title" do
         reader = create(:member, :active)
         target = create(:member, group: reader.group)

@@ -3,7 +3,7 @@
 <div class="relative" data-controller="scroll-arrows" data-action="resize@window->scroll-arrows#update">
   <nav class="tabs relative flex-nowrap overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--color-base-300)]" aria-label="<%= name %>" data-controller="scroll-to" data-scroll-arrows-target="row" data-action="scroll->scroll-arrows#update">
     <% tabs.each do |tab| %>
-      <%# WHY: the count names what the tab would list with every filter on, and the name says what it counts, so the tab reads "Active (19)" and is named "Active (19 members)". A label rather than a visually hidden noun, because Chromium spaces an absolutely positioned span off its neighbours and named the tab "Active (19 members )". %>
+      <%# WHY: the caller decides what each count counts, and the name adds the noun it counts, so the tab reads "Active (19)" and is named "Active (19 members)". A label rather than a visually hidden noun, because Chromium spaces an absolutely positioned span off its neighbours and named the tab "Active (19 members )". %>
       <%= link_to "#{tab[:name]} (#{count_label(tab[:count])})", tab[:path], class: [ "tab flex-1 shrink-0 whitespace-nowrap", tab[:current] ? "tab-active border-b-2 border-primary font-semibold" : "text-muted" ], aria: { current: ("page" if tab[:current]), label: "#{tab[:name]} (#{count_label(tab[:count])} #{tab[:noun].pluralize(tab[:count])})" }, data: { scroll_to_target: ("target" if tab[:current]) } %>
     <% end %>
   </nav>

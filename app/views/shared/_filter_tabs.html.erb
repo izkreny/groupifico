@@ -1,3 +1,4 @@
 <%# locals: (group:, filter:, counts:) %>
+<%# WHY: each count names what its tab would list with every filter on. %>
 <% tabs = filter.tabs.map { |name, value, params| { name:, count: counts.fetch(value, 0), noun: filter.noun, path: polymorphic_path([ group, filter.model ], params), current: value == filter.tab } } %>
 <%= render "shared/tabs", name: "#{filter.noun.capitalize} lists", tabs: %>
