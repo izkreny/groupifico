@@ -6,23 +6,20 @@
 <%# WHY: `namespace` prefixes the ids, because the styleguide draws the history once per theme on one page. %>
 <% id = [ namespace, "status_history" ].compact.join("_") %>
 <% rows = status_history_rows(changes.to_a) %>
-<section id="<%= id %>" class="flex flex-col gap-2" aria-labelledby="<%= id %>_heading">
-  <div class="flex items-center justify-between gap-2">
-    <h3 id="<%= id %>_heading" class="font-semibold">Status history</h3>
-
-    <% if allowed_to?(:create?, Member::StatusChange.new(member: member)) %>
-      <%= link_to new_group_member_status_change_path(group, member), class: "btn btn-ghost btn-circle btn-sm text-primary flex-none", aria: { label: "Add status change" } do %>
-        <%= icon :new, class: "size-icon-control" %>
-      <% end %>
+<section id="<%= id %>" class="flex flex-col gap-2" aria-label="Status history">
+  <% if allowed_to?(:create?, Member::StatusChange.new(member: member)) %>
+    <%= link_to new_group_member_status_change_path(group, member), class: "btn btn-ghost btn-sm text-primary self-start" do %>
+      <%= icon :new, class: "size-icon-control" %>Add status change
     <% end %>
-  </div>
+  <% end %>
 
   <ul class="timeline timeline-vertical timeline-compact timeline-snap-icon sm:hidden">
     <% rows.each_with_index do |(change, ends_on), index| %>
       <li>
         <% unless index.zero? %><hr class="bg-base-300"><% end %>
         <div class="timeline-middle">
-          <span class="<%= class_names("block size-3 rounded-full border-2", "border-primary bg-primary" => index.zero?, "border-icon-muted" => !index.zero?) %>"></span>
+          <%# WHY: `my-0.5` because `timeline-snap-icon` pins the dot 8px below the row's top, 2px above the centre of its status's 24px line, and touching the line; the margin moves the dot down onto that centre and leaves the line 2px short of it on both sides. %>
+          <span class="<%= class_names("block size-3 my-0.5 rounded-full border-2", "border-primary bg-primary" => index.zero?, "border-icon-muted" => !index.zero?) %>"></span>
         </div>
         <div class="timeline-end flex w-full items-start justify-between gap-2 pb-4">
           <div class="flex flex-col">
@@ -60,7 +57,7 @@
       <tbody class="[&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]">
         <% rows.each do |change, ends_on| %>
           <tr id="<%= dom_id change, namespace %>">
-            <td class="px-0 py-2"><span class="badge badge-sm badge-ghost"><%= change.status %></span></td>
+            <td class="px-0 py-2"><%= member_status_badge change.status %></td>
             <td class="px-0 py-2"><%= change.starts_on.strftime(Member::StatusChange::DATE_FORMAT) %></td>
             <td class="px-0 py-2">
               <% if ends_on %>

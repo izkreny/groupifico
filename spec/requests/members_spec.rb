@@ -675,7 +675,7 @@ RSpec.describe "Members", type: :request do
         expect(html.at_css("#status_history")).to be_nil
       end
 
-      it "shows the member's email, mobile, joined date, roles and status" do
+      it "shows the member's email, mobile, roles and status" do
         reader = create(:member, :active)
         target = create(:member, :active, :events_administrator, group: reader.group,
           user: create(:user, :with_full_profile), created_at: Time.zone.local(2024, 3, 14))
@@ -684,12 +684,38 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("dd").map { it.text.strip }).to eq [ target.email, target.mobile_phone, "14 Mar 2024" ]
-        expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "events admin", "active" ]
+        expect(html.css("dd").map { it.text.strip }).to eq [ target.email, target.mobile_phone ]
+        expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "active", "events admin" ]
       end
 
-      # WHY: #370 AC1 and AC3; each copy button sits right after its value, carries the whole value for the clipboard and says whose value it copies.
-      it "offers a copy button right after the email and the mobile, named for the member" do
+      # WHY: GHI-594 AC1; the avatar beside three rows: the name with its pencil, Joined with its calendar fact icon, then the badges.
+      it "heads the page with the avatar beside the name and its pencil, the joined date, then the badges" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group, created_at: Time.zone.local(2024, 3, 14))
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        rows = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *")
+        expect(rows.map { it.text.squish }).to eq [ target.full_name, "Joined 14 Mar 2024", "active" ]
+        expect(rows[0].at_css("a[aria-label='Edit']")["href"]).to eq edit_group_member_path(target.group, target)
+        expect(rows[1].at_css("svg.size-icon-inline.text-icon-muted")).to be_present
+      end
+
+      # WHY: GHI-594 AC2; the status leads in its own colour, and the roles keep the neutral soft style.
+      it "draws the status badge first, in the success soft style for an active member, before the neutral role badges" do
+        reader = create(:member, :active)
+        target = create(:member, :active, :owner, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        badges = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map { [ it.text, it["class"] ] }
+        expect(badges).to eq [ [ "active", "badge badge-sm badge-soft badge-success" ], [ "owner", "badge badge-sm badge-soft" ] ]
+      end
+
+      # WHY: #370 AC1 and AC3; each copy button sits in its value's row, carries the whole value for the clipboard and says whose value it copies.
+      it "offers a copy button in the email's row and the mobile's, named for the member" do
         reader = create(:member, :active)
         target = create(:member, group: reader.group, user: create(:user, :with_full_profile))
         sign_in_as(reader.user)
@@ -701,7 +727,7 @@ RSpec.describe "Members", type: :request do
         expect(buttons.map { it.ancestors("dd").first["data-clipboard-content-value"] }).to eq [ target.email, target.mobile_phone ]
       end
 
-      # WHY: #370 AC5; the email trims once it can be copied, so its span carries the whole of it in the `title`.
+      # WHY: #370 AC5; the email trims once it can be copied, so its mailto link carries the whole of it in the `title`.
       it "carries the member's whole email in its title" do
         reader = create(:member, :active)
         target = create(:member, group: reader.group)
@@ -709,7 +735,45 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).at_css("dd span + button").previous_element["title"]).to eq target.email
+        expect(Nokogiri::HTML(response.body).at_css("dd a[href^='mailto:']")["title"]).to eq target.email
+      end
+
+      # WHY: GHI-594 AC4; each contact is one row: its fact icon, the value as a plain underlined link, then its copy button.
+      it "draws the email and the mobile as a fact icon, a mailto or tel link, then the copy button" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group, user: create(:user, :with_full_profile))
+        target.profile.update!(mobile_phone: "+385 91 234 5678")
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        rows = Nokogiri::HTML(response.body).css("dd > div")
+        expect(rows.map { |row| row.css("svg.text-icon-muted, a, button").map(&:name) }).to eq [ %w[ svg a button ], %w[ svg a button ] ]
+        expect(rows.map { [ it.at_css("a")["href"], it.at_css("a").text, it.at_css("a")["class"].split.include?("link") ] }).to eq [ [ "mailto:#{target.email}", target.email, true ], [ "tel:%2B385%2091%20234%205678", "+385 91 234 5678", true ] ]
+      end
+
+      # WHY: GHI-594 AC5.
+      it "draws the email row alone for a member without a mobile" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group, user: create(:user, :not_set_up))
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).css("dl > div").map { it.text.squish }).to eq [ "Email #{target.email}" ]
+      end
+
+      # WHY: GHI-594 AC6; the labels leave the screen but not the description list, so a screen reader still hears each before its value.
+      it "labels the email and the mobile for a screen reader, each before its value" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group, user: create(:user, :with_full_profile))
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        rows = Nokogiri::HTML(response.body).css("dl > div")
+        expect(rows.map { |row| row.element_children.map { [ it.name, (it.text.strip if it.name == "dt") ] } }).to eq [ [ [ "dt", "Email" ], [ "dd", nil ] ], [ [ "dt", "Mobile" ], [ "dd", nil ] ] ]
+        expect(rows.css("dt[hidden], dt[aria-hidden]")).to be_empty
       end
 
       # WHY: #370 AC4; a member without a mobile has no mobile to copy, just as they have none to call.
@@ -732,7 +796,7 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).css("[aria-labelledby=manages] li a").map(&:text)).to eq [ "Tuesday rehearsal", "Autumn concert" ]
+        expect(Nokogiri::HTML(response.body).css("#manages li a").map(&:text)).to eq [ "Tuesday rehearsal", "Autumn concert" ]
       end
 
       # WHY: #368; a managed event's name trims, since it links to the event's screen, so the link carries it whole in the `title`.
@@ -744,7 +808,7 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).at_css("[aria-labelledby=manages] li a")["title"]).to eq "The Extraordinarily Long Named Spring Concert"
+        expect(Nokogiri::HTML(response.body).at_css("#manages li a")["title"]).to eq "The Extraordinarily Long Named Spring Concert"
       end
 
       it "leaves Manages out for a member who manages nothing" do
@@ -754,6 +818,33 @@ RSpec.describe "Members", type: :request do
         get group_member_path(reader.group, reader)
 
         expect(response.body).not_to include "Manages"
+      end
+
+      # WHY: GHI-594 AC8; a member holding no role sees no status history, so with nothing managed there is no tab to draw and no tab row.
+      it "draws no tab row when there is no tab to draw" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("main").text).to include target.full_name
+        expect(html.css("main nav.tabs")).to be_empty
+      end
+
+      # WHY: GHI-594 AC8; a tab the member may not see stays undrawn even when the URL names it.
+      it "opens Manages for a tab the URL names that the member may not see" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        create(:event, group: reader.group, manager: target)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("main nav.tabs a").map { [ it.text, it["aria-current"] ] }).to eq [ [ "Manages (1)", "page" ] ]
+        expect(html.at_css("#status_history")).to be_nil
       end
 
       it "offers no edit link and no removal" do
@@ -807,6 +898,51 @@ RSpec.describe "Members", type: :request do
         ]
       end
 
+      # WHY: GHI-594 AC2.
+      it "draws an invited member's status badge in the info soft style" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :invited, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(target)} .badge")["class"]).to eq "badge badge-sm badge-soft badge-info"
+      end
+
+      # WHY: GHI-594 AC2.
+      it "draws a paused member's status badge in the warning soft style" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :paused, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(target)} .badge")["class"]).to eq "badge badge-sm badge-soft badge-warning"
+      end
+
+      # WHY: GHI-594 AC2; a member who has left keeps the ghost style, with no colour.
+      it "draws an inactive member's status badge in the ghost style" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :inactive, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(target)} .badge")["class"]).to eq "badge badge-sm badge-ghost"
+      end
+
+      # WHY: GHI-594 AC3; the history's badges take the header's colours.
+      it "colours each status badge in the history table as the header does" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        badges = Nokogiri::HTML(response.body).css("#status_history table tbody .badge").map { [ it.text, it["class"] ] }
+        expect(badges).to eq [ [ "active", "badge badge-sm badge-soft badge-success" ], [ "paused", "badge badge-sm badge-soft badge-warning" ], [ "active", "badge badge-sm badge-soft badge-success" ] ]
+      end
+
       # WHY: GHI-477 AC1.
       it "draws each period on the phone's timeline with its shared month and year written once" do
         actor  = create(:member, :active, :members_administrator)
@@ -856,8 +992,83 @@ RSpec.describe "Members", type: :request do
         get group_member_path(actor.group, target)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.at_css("#status_history a[aria-label='Add status change']")["href"]).to eq new_group_member_status_change_path(actor.group, target)
+        expect(html.at_css("#status_history a[href='#{new_group_member_status_change_path(actor.group, target)}']").text.squish).to eq "Add status change"
         expect(html.css("#status_history table a[aria-label^='Edit']").map { it["aria-label"] }).to eq [ "Edit active from 14 Sep 2026", "Edit paused from 1 Jun 2026", "Edit active from 2 Jan 2026" ]
+      end
+
+      # WHY: GHI-594 AC7; the lists' tabs, each named with its count and the noun it counts.
+      it "draws Manages and Status history as tabs, in that order, each named with its count" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        create_list(:event, 2, group: actor.group, manager: target)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        tabs = Nokogiri::HTML(response.body).css("main nav.tabs a").map { [ it.text, it["aria-label"], it["href"] ] }
+        expect(tabs).to eq [ [ "Manages (2)", "Manages (2 events)", group_member_path(actor.group, target, tab: "manages") ], [ "Status history (3)", "Status history (3 changes)", group_member_path(actor.group, target, tab: "status_history") ] ]
+      end
+
+      # WHY: GHI-594 AC8, AC9; the first tab drawn opens, and only its panel is drawn.
+      it "opens Manages first, drawing its panel alone" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        create(:event, group: actor.group, manager: target)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("main nav.tabs a[aria-current=page]").map(&:text)).to eq [ "Manages (1)" ]
+        expect([ html.at_css("#manages").present?, html.at_css("#status_history") ]).to eq [ true, nil ]
+      end
+
+      # WHY: GHI-594 AC9.
+      it "draws the Status history panel alone once its tab is picked" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        create(:event, group: actor.group, manager: target)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("main nav.tabs a[aria-current=page]").map(&:text)).to eq [ "Status history (1)" ]
+        expect([ html.at_css("#status_history").present?, html.at_css("#manages") ]).to eq [ true, nil ]
+      end
+
+      # WHY: GHI-594 AC8; a member who manages nothing gets no Manages tab, and Status history, the first tab drawn, opens.
+      it "draws no Manages tab for a member who manages nothing, opening Status history" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).css("main nav.tabs a").map { [ it.text, it["aria-current"] ] }).to eq [ [ "Status history (1)", "page" ] ]
+      end
+
+      # WHY: GHI-594 AC8; a tab the URL names that is not drawn opens the first tab drawn rather than answering 404.
+      it "opens the first tab drawn for a tab the URL names that is not drawn" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target, tab: "manages")
+
+        expect(Nokogiri::HTML(response.body).css("main nav.tabs a[aria-current=page]").map(&:text)).to eq [ "Status history (1)" ]
+      end
+
+      # WHY: GHI-594 AC10.
+      it "puts Add status change at the top of the Status history panel" do
+        actor  = create(:member, :active, :members_administrator)
+        target = three_periods(actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target, tab: "status_history")
+
+        first = Nokogiri::HTML(response.body).at_css("#status_history").element_children.first
+        expect([ first.name, first.text.squish, first["href"] ]).to eq [ "a", "Add status change", new_group_member_status_change_path(actor.group, target) ]
       end
 
       it "leaves the mark off the page of a member who has never signed in" do

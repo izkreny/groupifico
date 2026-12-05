@@ -2,11 +2,12 @@ require "rails_helper"
 
 # Only what a browser adds. Which facts the screen states, and the pencil per reader, are
 # `spec/requests/members_spec.rb`'s assertions. What is left: that the role badge and the contact
-# card paint, that the screen, its description list included, has no accessibility violations,
-# and the size its icons draw at.
+# card paint, that the screen, its description list and tab row included, has no accessibility
+# violations, and where its copy buttons, tabs and timeline land once laid out.
 RSpec.describe "The member detail page", type: :system do
-  it "paints the member screen in light, with no accessibility violations" do
-    reader = create(:member, :active, :with_all_attributes)
+  # WHY: GHI-594 AC13; a members administrator sees the tab row, and on a phone the Status history tab, the only one drawn here, opens on its timeline.
+  it "paints the member screen in light on a phone, with no accessibility violations" do
+    reader = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
     prefer_colour_scheme :light
@@ -17,11 +18,12 @@ RSpec.describe "The member detail page", type: :system do
     expect(rendered_colour_scheme).to eq "light"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft"
     expect(page).to paint ".card"
-    expect(page).to be_accessible
+    expect(page).to have_css("main nav.tabs").and have_css("#status_history .timeline").and be_accessible
   end
 
-  it "paints the member screen in dark, with no accessibility violations" do
-    reader = create(:member, :active, :with_all_attributes)
+  # WHY: GHI-594 AC13.
+  it "paints the member screen in dark on a phone, with no accessibility violations" do
+    reader = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
     prefer_colour_scheme :dark
@@ -32,7 +34,65 @@ RSpec.describe "The member detail page", type: :system do
     expect(rendered_colour_scheme).to eq "dark"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft"
     expect(page).to paint ".card"
-    expect(page).to be_accessible
+    expect(page).to have_css("main nav.tabs").and have_css("#status_history .timeline").and be_accessible
+  end
+
+  # WHY: GHI-594 AC13; on a desktop the member manages an event, so the Manages tab opens first.
+  it "has no accessibility violations in light on a desktop, the Manages tab open" do
+    reader = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
+    create(:event, group: reader.group, manager: target)
+    sign_in_as reader.user
+    prefer_colour_scheme :light
+    resize_to [ 1280, 800 ]
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page).to have_css("main nav.tabs").and have_css("#manages").and be_accessible
+  end
+
+  # WHY: GHI-594 AC13.
+  it "has no accessibility violations in dark on a desktop, the Manages tab open" do
+    reader = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
+    create(:event, group: reader.group, manager: target)
+    sign_in_as reader.user
+    prefer_colour_scheme :dark
+    resize_to [ 1280, 800 ]
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page).to have_css("main nav.tabs").and have_css("#manages").and be_accessible
+  end
+
+  # WHY: GHI-594 AC2; the status colour is a class Tailwind has to compile, so only a browser sees it paint.
+  it "paints the status badge in its colour and a role badge neutral, in light" do
+    reader = create(:member, :active)
+    target = create(:member, :paused, :events_administrator, group: reader.group)
+    sign_in_as reader.user
+    prefer_colour_scheme :light
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
+  end
+
+  # WHY: GHI-594 AC2.
+  it "paints the status badge in its colour and a role badge neutral, in dark" do
+    reader = create(:member, :active)
+    target = create(:member, :paused, :events_administrator, group: reader.group)
+    sign_in_as reader.user
+    prefer_colour_scheme :dark
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
+    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
   end
 
   # WHY: GHI-477 AC1; which drawing of the history shows is the `sm` breakpoint's, so only a browser sees it.
@@ -48,6 +108,34 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_css "#status_history table", visible: :hidden
     expect(page).to paint "#status_history .timeline-middle .bg-primary"
     expect(page).to be_accessible
+  end
+
+  # WHY: GHI-594 AC11; measured, because where daisyUI's grid puts a dot is only known once a browser has laid it out.
+  it "centres each timeline dot on the line of the status it marks" do
+    actor  = create(:member, :active, :members_administrator)
+    target = create(:member, :active, group: actor.group, status_starts_on: 1.month.ago.to_date)
+    target.change_status(:paused, starts_on: 2.weeks.ago.to_date, updater: actor)
+    target.change_status(:active, starts_on: 1.week.ago.to_date, updater: actor)
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), status = row.querySelector(".timeline-end .font-semibold").getBoundingClientRect(); return Math.round((dot.top + dot.height / 2) - (status.top + status.height / 2)) })))).to eq [ 0, 0, 0 ]
+  end
+
+  # WHY: GHI-594 AC12; the line stops 2px short of each dot, above and below, so a dot never sits on it.
+  it "stops the line joining the timeline's dots 2px short of each dot" do
+    actor  = create(:member, :active, :members_administrator)
+    target = create(:member, :active, group: actor.group, status_starts_on: 1.month.ago.to_date)
+    target.change_status(:paused, starts_on: 2.weeks.ago.to_date, updater: actor)
+    target.change_status(:active, starts_on: 1.week.ago.to_date, updater: actor)
+    sign_in_as actor.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), above = row.querySelector(":scope > hr:first-child"), below = row.querySelector(":scope > hr:last-child"); return [ above && Math.round(dot.top - above.getBoundingClientRect().bottom), below && Math.round(below.getBoundingClientRect().top - dot.bottom) ] })))).to eq [ [ nil, 2 ], [ 2, 2 ], [ 2, nil ] ]
   end
 
   # WHY: GHI-477 AC1.
@@ -107,6 +195,22 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-594 AC7, AC9; the open tab's underline is drawn as the lists draw theirs, and picking a tab has to land in a browser.
+  it "picks the Status history tab, showing its panel alone under the underlined tab" do
+    actor  = create(:member, :active, :members_administrator)
+    target = create(:member, :active, group: actor.group)
+    create(:event, group: actor.group, manager: target)
+    sign_in_as actor.user
+
+    visit group_member_path(target.group, target)
+    click_link "Status history (1 change)"
+
+    expect(page).to have_css "#status_history"
+    expect(page).to have_no_css "#manages"
+    expect(page.evaluate_script(%((() => { const tab = document.querySelector("main nav.tabs a[aria-current='page']"), ink = document.createElement("span"); ink.className = "text-primary"; tab.after(ink); const under = getComputedStyle(tab); return [ under.borderBottomWidth, under.borderBottomColor == getComputedStyle(ink).color ] })()))).to eq [ "2px", true ]
+    expect(page).to be_accessible
+  end
+
   it "opens a change's edit page from its pencil" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :with_all_attributes, group: actor.group)
@@ -120,7 +224,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_field "Start date", with: Date.current.iso8601
   end
 
-  # WHY: #368; the screen wraps a long name and mobile, and keeps the pencil and the Email and Call buttons inside it, a long email included.
+  # WHY: #368; the screen wraps a long name and mobile, and keeps the pencil and the copy buttons inside it, a long email included.
   it "wraps a long one-word name and mobile inside the screen on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", email: "simpsoncalifragilisticexpialaciousannoyedgruntcious@example.com"))
@@ -131,8 +235,8 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Email ']", "main .card-body")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Call ']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -146,13 +250,13 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Email ']", "main .card-body")).to be >= 0
-    expect(gap_to_row_end("main a[aria-label^='Call ']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: #370 AC5; once the email can be copied it trims rather than wraps, within three quarters of its row, the cap read from the computed style so a class Tailwind never compiled fails it.
-  it "trims a long email within three quarters of its row on a phone" do
+  # WHY: #370 AC5, as GHI-594 AC4 reshapes it; once the email can be copied it trims rather than wraps, up to its copy button at the row's end, whose glyph sits `text-icon`, 12px, after the trimmed text.
+  it "trims a long email before its copy button on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, email: "simpsoncalifragilisticexpialaciousannoyedgruntcious@example.com"))
     sign_in_as owner.user
@@ -160,10 +264,9 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(truncated?("main dd span[title]")).to be true
-    expect(page.evaluate_script(<<~JS)).to eq [ "75%", true ]
-      (email => [ getComputedStyle(email).maxWidth, email.getBoundingClientRect().width <= email.parentElement.getBoundingClientRect().width * 0.75 + 0.5 ])(document.querySelector("main dd span[title]"))
-    JS
+    expect(truncated?("main dd a[title]")).to be true
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
+    expect(page.evaluate_script(%((() => { const glyph = document.querySelector("main button[aria-label$=' email'] [data-clipboard-target='idle'] svg").getBoundingClientRect(), email = document.querySelector("main dd a[title]").getBoundingClientRect(); return Math.round(glyph.left - email.right) })()))).to eq 12
     expect(horizontal_overflow).to eq 0
   end
 
@@ -178,7 +281,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(page).to have_css "#manages"
-    expect(truncated?("section[aria-labelledby='manages'] li a")).to be true
+    expect(truncated?("#manages li a")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
@@ -192,35 +295,47 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(page).to have_css "#manages"
-    expect(truncated?("section[aria-labelledby='manages'] li a")).to be true
+    expect(truncated?("#manages li a")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: the copy buttons sit inline after their values, so their glyphs are the inline size while the Edit, Email and Call buttons keep the control size.
-  it "draws its edit, email and call icons at 20px and its copy icons at 16px" do
-    reader = create(:member, :active, :members_administrator, :with_all_attributes)
+  # WHY: the pencil is a control and each copy button sits on its value's fact line, so the pencil's glyph is the control size and each copy glyph the inline size.
+  it "draws its edit icon at 20px and its copy icons at 16px" do
+    reader = create(:member, :active, :members_administrator)
     target = create(:member, :active, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(<<~JS)).to eq [ 20, 20, 20, 16, 16 ]
-      [ "a[aria-label^='Edit']", "a[aria-label^='Email ']", "a[aria-label^='Call ']", "button[aria-label$=' email']", "button[aria-label$=' mobile']" ]
-        .map(control => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)
-    JS
+    expect(page.evaluate_script(%([ "a[aria-label='Edit']", "button[aria-label$=' email']", "button[aria-label$=' mobile']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 20, 16, 16 ]
   end
 
-  # WHY: an inline glyph after text sits `text-icon`, 12px, after it; the button's box around the glyph is what the margin has to account for.
-  it "sets each copy glyph 12px after its value" do
+  # WHY: GHI-594 AC4; each copy button sits at its row's right edge, and each value is a link underlined at rest, on a phone.
+  it "puts each copy button at its row's right edge and underlines each value, on a phone" do
     reader = create(:member, :active)
-    target = create(:member, :active, group: reader.group)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
+    resize_to ViewportHelper::MOBILE
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(<<~JS)).to eq [ 12, 12 ]
-      [ ...document.querySelectorAll("main dd [data-clipboard-target='idle'] svg") ].map(glyph => Math.round(glyph.getBoundingClientRect().left - glyph.closest("div").firstElementChild.getBoundingClientRect().right))
-    JS
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to eq 0
+    expect(page.evaluate_script("[...document.querySelectorAll('main dd a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline ]
+  end
+
+  # WHY: GHI-594 AC4.
+  it "puts each copy button at its row's right edge and underlines each value, on a desktop" do
+    reader = create(:member, :active)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
+    sign_in_as reader.user
+    resize_to [ 1280, 800 ]
+
+    visit group_member_path(target.group, target)
+
+    expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to eq 0
+    expect(page.evaluate_script("[...document.querySelectorAll('main dd a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline ]
   end
 
   # WHY: #370 AC2, walked in the browser, since only the browser can tell that the copy wrote the clipboard and confirmed it on the screen it was pressed on.
