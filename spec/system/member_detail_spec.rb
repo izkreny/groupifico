@@ -324,15 +324,15 @@ RSpec.describe "The member detail page", type: :system do
     expect(page.evaluate_script(%((() => { const rows = [ ...document.querySelectorAll("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *") ].map((row) => row.getBoundingClientRect()); return [ rows[1].top - rows[0].bottom, rows[2].top - rows[1].bottom, rows[0].height ] })()))).to eq [ 6, 10, 30 ]
   end
 
-  # WHY: every fact line takes the event page's 16px, and `card-sm` sets its body at 12px, so the contacts' size is a utility winning over daisyUI, which only a browser can measure.
-  it "sets Joined, the email and the mobile at 16px on a 24px line, as the event page sets its facts" do
+  # WHY: the contacts take the event page's 16px and Joined sits a step below at 14px; `card-sm` sets its body at 12px, so the contacts' size is a utility winning over daisyUI, which only a browser can measure.
+  it "sets Joined at 14px on a 20px line, and the email and the mobile at 16px on a 24px line" do
     reader = create(:member, :active)
     target = create(:member, :active, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%([ ...document.querySelectorAll("main [id^='member_'] > .avatar + div > p, main dd a.link") ].map((line) => [ getComputedStyle(line).fontSize, getComputedStyle(line).lineHeight ])))).to eq [ %w[ 16px 24px ], %w[ 16px 24px ], %w[ 16px 24px ] ]
+    expect(page.evaluate_script(%([ ...document.querySelectorAll("main [id^='member_'] > .avatar + div > p, main dd a.link") ].map((line) => [ getComputedStyle(line).fontSize, getComputedStyle(line).lineHeight ])))).to eq [ %w[ 14px 20px ], %w[ 16px 24px ], %w[ 16px 24px ] ]
   end
 
   # WHY: a fact icon centred on its line box reads high beside lowercase text, so each sits a pixel below that centre.
