@@ -999,6 +999,16 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("input[type=email][name='member[email]']")).to be_one
       end
 
+      it "titles and heads the page Invite by email" do
+        member = create(:member, :active, :members_administrator)
+        sign_in_as(member.user)
+
+        get new_group_member_path(member.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("title").text).to eq "Invite by email"
+        expect(headings(response.body)).to include "Invite by email"
+      end
+
       # The paper plane every invitation draws, read off its own drawing, rather than the check a save draws.
       it "sends the invite under the paper plane" do
         member = create(:member, :active, :members_administrator)
