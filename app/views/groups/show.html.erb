@@ -43,10 +43,8 @@
       <% end %>
     <% end %>
 
-    <%# The invite route arrives with #208, so the call to action is text until it exists: a link
-        that lands nowhere is worse than a sentence that requests one. %>
     <% if @group.current_members.one? %>
-      <p class="mt-4 rounded-box bg-base-200 p-4 text-meta">It&rsquo;s just you in here so far. Invite the others</p>
+      <p class="mt-4 rounded-box bg-base-200 p-4 text-meta">It&rsquo;s just you in here so far. <%= link_to "Invite the others", group_members_path(@group), class: "link" %>.</p>
     <% end %>
   </div>
 <% end %>
