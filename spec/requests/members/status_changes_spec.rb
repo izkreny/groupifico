@@ -42,7 +42,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
         expect(html.at_css("#member_status_change_starts_on_hint").text).to eq "Between 2 Jan 2026 and today. From 14 Sep 2026 on it becomes #{member.full_name}'s current status; earlier, it takes its place between the changes around it."
       end
 
-      # WHY: GHI-594 AC9; leaving the form goes back to the Status history tab it was opened from, not to the first tab the member page draws.
+      # WHY: GHI-594 RF3; leaving the form goes back to the Status history tab it was opened from, not to the first tab the member page draws.
       it "points Back and Cancel at the member's Status history tab" do
         actor  = create(:member, :active, :members_administrator)
         member = create(:member, :active, group: actor.group)
@@ -146,7 +146,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
         expect(html.at_css("dialog p[id$='_body']").text).to eq "The paused period goes, and the active periods either side of it join into one, active since 2 Jan 2026. This can't be undone."
       end
 
-      # WHY: GHI-594 AC9.
+      # WHY: GHI-594 RF3.
       it "points Back and Cancel at the member's Status history tab" do
         actor  = create(:member, :active, :members_administrator)
         member = create(:member, :active, group: actor.group)
