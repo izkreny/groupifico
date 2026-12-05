@@ -675,7 +675,7 @@ RSpec.describe "Members", type: :request do
         expect(html.at_css("#status_history")).to be_nil
       end
 
-      it "shows the member's email, mobile, joined date, roles and status" do
+      it "shows the member's email, mobile, roles and status" do
         reader = create(:member, :active)
         target = create(:member, :active, :events_administrator, group: reader.group,
           user: create(:user, :with_full_profile), created_at: Time.zone.local(2024, 3, 14))
@@ -684,8 +684,22 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("dd").map { it.text.strip }).to eq [ target.email, target.mobile_phone, "14 Mar 2024" ]
+        expect(html.css("dd").map { it.text.strip }).to eq [ target.email, target.mobile_phone ]
         expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "active", "events admin" ]
+      end
+
+      # WHY: GHI-594 AC1; the avatar beside three rows: the name with its pencil, Joined with its calendar fact icon, then the badges.
+      it "heads the page with the avatar beside the name and its pencil, the joined date, then the badges" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group, created_at: Time.zone.local(2024, 3, 14))
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        rows = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *")
+        expect(rows.map { it.text.squish }).to eq [ target.full_name, "Joined 14 Mar 2024", "active" ]
+        expect(rows[0].at_css("a[aria-label='Edit']")["href"]).to eq edit_group_member_path(target.group, target)
+        expect(rows[1].at_css("svg.size-icon-inline.text-icon-muted")).to be_present
       end
 
       # WHY: GHI-594 AC2; the status leads in its own colour, and the roles keep the neutral soft style.

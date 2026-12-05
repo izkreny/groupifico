@@ -10,14 +10,14 @@
 <% name = @member.full_name %>
 <%# WHY: `wrap-anywhere` on the whole screen, which every line inherits, because a long one-word name or mobile would otherwise push the pencil and the Call button off a phone; the email trims instead, since its copy button puts the whole of it a tap away. %>
 <div class="flex flex-col gap-4 w-full wrap-anywhere">
-  <div id="<%= dom_id @member %>" class="flex items-start gap-3">
+  <div id="<%= dom_id @member %>" class="flex items-center gap-4">
     <div class="avatar avatar-placeholder flex-none">
-      <div class="bg-base-300 text-base-content w-16 rounded-full">
-        <span class="text-xl"><%= @member.initials %></span>
+      <div class="bg-base-300 text-base-content w-22 rounded-full">
+        <span class="text-3xl"><%= @member.initials %></span>
       </div>
     </div>
 
-    <div class="flex flex-col gap-2 grow">
+    <div class="flex flex-col gap-1.5 grow min-w-0">
       <div class="flex items-start justify-between gap-2">
         <h2 class="text-record"><%= name %></h2>
 
@@ -27,6 +27,10 @@
           <% end %>
         <% end %>
       </div>
+
+      <p class="flex items-center gap-icon-text text-card-fact">
+        <%= icon :when, class: "size-icon-inline flex-none text-icon-muted" %>Joined <%= member_joined_on @member %>
+      </p>
 
       <div class="flex flex-wrap gap-1">
         <%= member_status_badge @member.status %>
@@ -76,11 +80,6 @@
           <% end %>
         </div>
       <% end %>
-
-      <div>
-        <dt class="text-xs">Joined</dt>
-        <dd><%= member_joined_on @member %></dd>
-      </div>
     </dl>
   </div>
 
