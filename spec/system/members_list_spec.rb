@@ -2,9 +2,8 @@ require "rails_helper"
 
 # Only what a browser adds. Who sees the "not signed in yet" mark, the +, the pencil and which
 # tabs and filters, which members are listed and in what order, are `spec/requests/members_spec.rb`'s
-# assertions. What is left: that the tags and the buttons paint, that a dimmed row stays readable,
-# which axe-core measures here since the dim is a theme colour with its own alpha, and that the
-# name and the pencil land where they say.
+# assertions. What is left: that the tags and the buttons paint, that the roster stays readable,
+# which axe-core measures here, and that the name and the pencil land where they say.
 RSpec.describe "The members list", type: :system do
   it "paints the mark on a member who has never signed in, with no accessibility violations" do
     actor = create(:member, :active, :members_administrator, :with_all_attributes)
@@ -17,7 +16,7 @@ RSpec.describe "The members list", type: :system do
     expect(page).to be_accessible
   end
 
-  # WHY: N7 in the browser, the plane on a dimmed row opening its dialog rather than posting, and the dialog itself undimmed.
+  # WHY: N7 in the browser, the plane on an invited row opening its dialog rather than posting.
   it "opens the Send again dialog from an invited row's plane, with no accessibility violations" do
     actor = create(:member, :active, :members_administrator, :with_all_attributes)
     create(:member, :invited, group: actor.group, user: create(:user, first_name: "Casey", last_name: "Moreno"))
@@ -27,7 +26,6 @@ RSpec.describe "The members list", type: :system do
     click_button "Resend invitation to Casey Moreno"
 
     expect(page).to have_css "dialog[open]", text: "Send Casey Moreno the invitation again?"
-    expect(page.evaluate_script("getComputedStyle(document.querySelector('dialog[open] h3')).color")).not_to match %r{/ 0\.\d+\)}
     expect(page).to be_accessible
   end
 
@@ -59,7 +57,7 @@ RSpec.describe "The members list", type: :system do
     expect(page).to be_accessible
   end
 
-  it "paints the roster in light, its paused row dimmed and still readable" do
+  it "paints the roster in light, its paused row readable" do
     actor  = create(:member, :active, :owner, :with_all_attributes)
     paused = create(:member, :paused, :owner, :with_all_attributes, group: actor.group)
     sign_in_as actor.user
@@ -73,7 +71,7 @@ RSpec.describe "The members list", type: :system do
     expect(page).to be_accessible
   end
 
-  it "paints the roster in dark, its paused row dimmed and still readable" do
+  it "paints the roster in dark, its paused row readable" do
     actor  = create(:member, :active, :owner, :with_all_attributes)
     paused = create(:member, :paused, :owner, :with_all_attributes, group: actor.group)
     sign_in_as actor.user
