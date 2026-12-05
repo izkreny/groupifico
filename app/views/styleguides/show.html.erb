@@ -255,7 +255,7 @@
 
   <% if allowed_to?(:new?, newcomer) %>
     <%= render layout: "styleguides/section", locals: { title: "Member form" } do |theme| %>
-      <%= render "members/form", group: @group, member: newcomer, submit: "Send invite", fits_at: 18, cancel: "#", namespace: "#{theme}_member" %>
+      <%= render "members/form", group: @group, member: newcomer, submit: "Send invitation", fits_at: 18, cancel: "#", namespace: "#{theme}_member" %>
     <% end %>
 
     <%= render layout: "styleguides/section", locals: { title: "Invite by email" } do |theme| %>

@@ -1007,7 +1007,7 @@ RSpec.describe "Members", type: :request do
         get new_group_member_path(member.group)
 
         submit = Nokogiri::HTML(response.body).at_css("form button.btn-primary[type=submit]")
-        expect([ submit.text.strip, submit.at_css("svg path")["d"] ]).to eq [ "Send invite", File.read(Rails.root.join("app/assets/svg/icons/heroicons/mini/paper-airplane.svg"))[/ d="([^"]+)"/, 1] ]
+        expect([ submit.text.strip, submit.at_css("svg path")["d"] ]).to eq [ "Send invitation", File.read(Rails.root.join("app/assets/svg/icons/heroicons/mini/paper-airplane.svg"))[/ d="([^"]+)"/, 1] ]
       end
 
       it "offers no role checkboxes" do
