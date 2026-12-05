@@ -1780,7 +1780,7 @@ RSpec.describe "Events", type: :request do
         expect(response).to have_http_status :ok
       end
 
-      it "picks reserving a place for everyone" do
+      it "picks reserving a spot for every active member" do
         actor = create(:member, :active, :events_administrator)
         sign_in_as(actor.user)
 
@@ -1887,7 +1887,7 @@ RSpec.describe "Events", type: :request do
       end
 
       # The app's alert kinds and nothing custom: the copy's note is an info alert, announced politely since it describes the form rather than reporting a failure.
-      it "picks reserving a place for everyone, since the copy is a new event" do
+      it "picks reserving a spot for every active member, since the copy is a new event" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, group: actor.group)
         sign_in_as(actor.user)

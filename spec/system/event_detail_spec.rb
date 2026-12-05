@@ -8,7 +8,7 @@ require "rails_helper"
 # when the counts are pressed, that the card and a row's lit pill paint against the surface behind
 # them in both themes, that a requested row's paper plane is tinted where a reserved row's is not,
 # that an owner's row of controls fits a phone, and where the roster's pill, its paper plane, Request
-# the rest and the pencil land.
+# response for every reserved spot and the pencil land.
 #
 # Neither paper plane nor Request response for every reserved spot takes a `paint` assertion, and both were measured rather
 # than assumed: the planes are ghost buttons, and Request response for every reserved spot is a
@@ -727,7 +727,7 @@ RSpec.describe "The event detail", type: :system do
     end
   end
 
-  it "requests the rest and lands back on the event" do
+  it "requests a response for every reserved spot and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
 
@@ -740,7 +740,7 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_text "1 response requested."
   end
 
-  it "reserves a place for everyone off the list and lands back on the event" do
+  it "reserves a spot for every active member off the list and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
 
