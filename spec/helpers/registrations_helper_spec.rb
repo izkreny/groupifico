@@ -105,7 +105,7 @@ RSpec.describe RegistrationsHelper, type: :helper do
     end
 
     it "reads a reserved registration as a place held before any request" do
-      expect(helper.registration_status_label(build(:registration, status: :reserved))).to eq "Place reserved, no response requested yet"
+      expect(helper.registration_status_label(build(:registration, status: :reserved))).to eq "Spot reserved, no response requested yet"
     end
   end
 end

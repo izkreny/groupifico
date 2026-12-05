@@ -67,7 +67,7 @@ RSpec.describe "Events::Reservations", type: :request do
 
         expect(event.registrations.pluck(:status)).to eq %w[ reserved reserved ]
         expect(response).to redirect_to group_event_path(event.group, event)
-        expect(flash[:notice]).to eq "2 places reserved."
+        expect(flash[:notice]).to eq "2 spots reserved."
       end
     end
 

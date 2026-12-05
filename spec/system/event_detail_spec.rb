@@ -10,11 +10,11 @@ require "rails_helper"
 # that an owner's row of controls fits a phone, and where the roster's pill, its paper plane, Request
 # the rest and the pencil land.
 #
-# Neither paper plane nor Request the rest takes a `paint` assertion, and both were measured rather
-# than assumed: the planes are ghost buttons, and Request the rest is a
+# Neither paper plane nor Request response for every reserved spot takes a `paint` assertion, and both were measured rather
+# than assumed: the planes are ghost buttons, and Request response for every reserved spot is a
 # plain `btn` whose base-200 face sits on the card's own base-200, so each scores exactly 1. A
 # face-less control is seen by its glyph and its label, so that is what they assert instead: the
-# planes against the 3:1 WCAG requires of an icon, Request the rest against the 4.5:1 it requires of text.
+# planes against the 3:1 WCAG requires of an icon, Request response for every reserved spot against the 4.5:1 it requires of text.
 # A soft primary face on the requested plane scored 1.01 in organic, which is a tint nobody can see, so
 # the tint is the glyph's colour and is compared directly.
 #
@@ -34,7 +34,7 @@ RSpec.describe "The event detail", type: :system do
     expect(colour_of("Response requested from Carla Duke")).not_to eq colour_of("Request a response from Ben Cole")
   end
 
-  it "shows the planes and Request the rest by their glyphs and label in light" do
+  it "shows the planes and Request response for every reserved spot by their glyphs and label in light" do
     owner, event, = rostered_event
     sign_in_as owner.user
     prefer_colour_scheme :light
@@ -45,7 +45,7 @@ RSpec.describe "The event detail", type: :system do
     expect(rendered_colour_scheme).to eq "light"
     expect(text_contrast("[aria-label='Response requested from Carla Duke']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(text_contrast("[aria-label^='Request a response from Ben Cole']")).to be >= ContrastHelper::WCAG_NON_TEXT
-    expect(text_contrast(request_the_rest(event))).to be >= ContrastHelper::WCAG_AA
+    expect(text_contrast(request_every_reserved_spot(event))).to be >= ContrastHelper::WCAG_AA
   end
 
   it "shows the same three in dark" do
@@ -59,7 +59,7 @@ RSpec.describe "The event detail", type: :system do
     expect(rendered_colour_scheme).to eq "dark"
     expect(text_contrast("[aria-label='Response requested from Carla Duke']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(text_contrast("[aria-label^='Request a response from Ben Cole']")).to be >= ContrastHelper::WCAG_NON_TEXT
-    expect(text_contrast(request_the_rest(event))).to be >= ContrastHelper::WCAG_AA
+    expect(text_contrast(request_every_reserved_spot(event))).to be >= ContrastHelper::WCAG_AA
   end
 
   it "paints the card and tints the same plane in dark" do
@@ -109,7 +109,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    measures = [ "Yes", "Maybe", "No", "Request the rest" ].map { |label| find(".btn", exact_text: label).evaluate_script(<<~JS) }
+    measures = [ "Yes", "Maybe", "No", "Request response for every reserved spot" ].map { |label| find(".btn", exact_text: label).evaluate_script(<<~JS) }
       ((icon, label) => [ icon.width, Math.round(label.left - icon.right) ])(this.querySelector("svg").getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))
     JS
     expect(measures).to all eq [ 20, 8 ]
@@ -733,7 +733,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
     open_roster
-    click_button "Request the rest"
+    click_button "Request response for every reserved spot"
 
     # WHY: Ben's held place moves, and the member off the list stays off it.
     expect(page).to have_current_path group_event_path(event.group, event)
@@ -747,10 +747,10 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
     expect(text_contrast("form[action$='/reservation'] .btn")).to be >= ContrastHelper::WCAG_AA
-    click_button "Reserve a place for everyone"
+    click_button "Reserve a spot for every active member"
 
     expect(page).to have_current_path group_event_path(event.group, event)
-    expect(page).to have_text "1 place reserved."
+    expect(page).to have_text "1 spot reserved."
   end
 
   it "sets Who’s coming as a 16px heading" do
@@ -1031,7 +1031,7 @@ RSpec.describe "The event detail", type: :system do
     all("tbody tr td:first-child").map(&:text)
   end
 
-  def request_the_rest(event)
+  def request_every_reserved_spot(event)
     "form[action='#{group_event_response_request_path(event.group, event)}'] .btn"
   end
 
@@ -1062,7 +1062,7 @@ RSpec.describe "The event detail", type: :system do
 
   # An owner who has answered, Ben, whose place is reserved, Carla, whose response is requested, and an active
   # member off the list: a row with a lit pill, a plain member's badge on Ben's row, the tinted
-  # paper plane on Carla's, Request the rest for Ben, and Reserve a place for everyone for the member off the list. Named, because every row
+  # paper plane on Carla's, Request response for every reserved spot for Ben, and Reserve a spot for every active member for the member off the list. Named, because every row
   # draws a name and the pills and planes are pressed by it.
   def rostered_event
     group = create(:group)

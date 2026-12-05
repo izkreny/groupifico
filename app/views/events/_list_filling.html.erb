@@ -7,13 +7,13 @@
     <%# Each only while it can do something: every active member already listed, or already requested, leaves it nothing. %>
     <% if anyone_to_reserve %>
       <%= button_to group_event_reservation_path(event.group, event), class: "btn btn-sm" do %>
-        <%= icon :reserved, class: "size-icon-control" %>Reserve a place for everyone
+        <%= icon :reserved, class: "size-icon-control" %>Reserve a spot for every active member
       <% end %>
     <% end %>
 
     <% if anyone_to_request %>
       <%= button_to group_event_response_request_path(event.group, event), class: "btn btn-sm" do %>
-        <%= icon :response_requested, class: "size-icon-control" %>Request the rest
+        <%= icon :response_requested, class: "size-icon-control" %>Request response for every reserved spot
       <% end %>
     <% end %>
   </div>

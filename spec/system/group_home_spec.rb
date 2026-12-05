@@ -338,7 +338,7 @@ RSpec.describe "The group home", type: :system do
     expect(registration.reload).to be_yes
   end
 
-  # Frame 4n. Which reader is offered it is `spec/requests/groups_spec.rb`'s; that its label shows and where pressing it lands is what a browser adds. No `paint` assertion, measured rather than assumed: it is a plain `btn`, whose base-200 face sits on the card's own base-200 and scores exactly 1, as Request the rest does on the event's roster, so its label carries the claim instead.
+  # Frame 4n. Which reader is offered it is `spec/requests/groups_spec.rb`'s; that its label shows and where pressing it lands is what a browser adds. No `paint` assertion, measured rather than assumed: it is a plain `btn`, whose base-200 face sits on the card's own base-200 and scores exactly 1, as Request response for every reserved spot does on the event's roster, so its label carries the claim instead.
   # WHY: #473 AC3, for the same reason as the answer above.
   it "shows Request responses by its label, and lands back on the home" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
