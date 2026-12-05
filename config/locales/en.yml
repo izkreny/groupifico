@@ -52,4 +52,4 @@ en:
         starts_on: "Start date"
       # The profile form's name for the mobile field. Here rather than as `label:` on the field, because the error messages read the same name.
       user_profile:
-        mobile_phone: "Mobile"
+        mobile_phone: "Mobile number"

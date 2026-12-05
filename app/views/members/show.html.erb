@@ -60,12 +60,12 @@
 
       <% if @member.mobile_phone %>
         <div>
-          <dt class="text-xs">Mobile</dt>
-          <%= tag.dd data: clipboard_data(@member.mobile_phone, "mobile") do %>
+          <dt class="text-xs">Mobile number</dt>
+          <%= tag.dd data: clipboard_data(@member.mobile_phone, "mobile number") do %>
             <div class="flex items-center">
               <span><%= @member.mobile_phone %></span>
 
-              <%= clipboard_icon_button "Copy #{name}'s mobile" %>
+              <%= clipboard_icon_button "Copy #{name}'s mobile number" %>
 
               <%= phone_to @member.mobile_phone, class: "btn btn-ghost btn-circle btn-sm flex-none ms-auto", aria: { label: "Call #{name}" } do %>
                 <%= icon :call, class: "size-icon-control" %>

@@ -205,7 +205,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(page.evaluate_script(<<~JS)).to eq [ 20, 20, 20, 16, 16 ]
-      [ "a[aria-label^='Edit']", "a[aria-label^='Email ']", "a[aria-label^='Call ']", "button[aria-label$=' email']", "button[aria-label$=' mobile']" ]
+      [ "a[aria-label^='Edit']", "a[aria-label^='Email ']", "a[aria-label^='Call ']", "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ]
         .map(control => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)
     JS
   end
@@ -252,10 +252,10 @@ RSpec.describe "The member detail page", type: :system do
 
       visit group_member_path(target.group, target)
       clipboard "clipboard-read", "granted"
-      click_on "Copy #{target.full_name}'s mobile"
+      click_on "Copy #{target.full_name}'s mobile number"
 
-      expect(page).to have_css "button[aria-label$=' mobile'] [data-clipboard-target='done']:not([hidden])", visible: :all
-      expect(page).to have_css "[role='status'].sr-only", exact_text: "Mobile copied", visible: :all
+      expect(page).to have_css "button[aria-label$=' mobile number'] [data-clipboard-target='done']:not([hidden])", visible: :all
+      expect(page).to have_css "[role='status'].sr-only", exact_text: "Mobile number copied", visible: :all
       expect(page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")).to eq target.mobile_phone
     end
 

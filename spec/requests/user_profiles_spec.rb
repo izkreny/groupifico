@@ -110,7 +110,7 @@ RSpec.describe "UserProfiles", type: :request do
         get edit_user_profile_path
         document = Nokogiri::HTML(response.body)
 
-        expect(document.css("form label").map { it.text.squish }).to eq [ "First name", "Last name", "Mobile", "Email" ]
+        expect(document.css("form label").map { it.text.squish }).to eq [ "First name", "Last name", "Mobile number", "Email" ]
       end
 
       # WHY: #472 AC5. Every field is required, so none says it may stay empty.
@@ -278,7 +278,7 @@ RSpec.describe "UserProfiles", type: :request do
         expect(response).to have_http_status :unprocessable_content
         expect(document.at_css("#user_profile_first_name_error").text).to eq "First name can't be blank"
         expect(document.at_css("#user_profile_last_name_error").text).to eq "Last name can't be blank"
-        expect(document.at_css("#user_profile_mobile_phone_error").text).to eq "Mobile can't be blank"
+        expect(document.at_css("#user_profile_mobile_phone_error").text).to eq "Mobile number can't be blank"
       end
 
       # WHY: #472 AC5, the last name alone being enough to refuse, with the stored profile left as it was.

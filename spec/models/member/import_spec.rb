@@ -131,7 +131,7 @@ RSpec.describe Member::Import do
       import = described_class.new(group, csv("Ana,Horvat,ana@example.com,"))
 
       expect { expect(import.save).to be(false) }.not_to change(User, :count)
-      expect(import.rows).to contain_exactly(have_attributes(line: 2, outcome: :refused, reasons: [ "Mobile can't be blank" ]))
+      expect(import.rows).to contain_exactly(have_attributes(line: 2, outcome: :refused, reasons: [ "Mobile number can't be blank" ]))
     end
 
     it "adds an account whose profile already holds all three, the row's blanks left to it" do
@@ -149,7 +149,7 @@ RSpec.describe Member::Import do
     import = described_class.new(group, csv("Ana,Horvat,ana@example.com,+385955555555"))
 
     expect { import.save }.not_to change(User, :count)
-    expect(import.rows).to contain_exactly(have_attributes(line: 2, outcome: :refused, reasons: [ "Mobile has already been taken" ]))
+    expect(import.rows).to contain_exactly(have_attributes(line: 2, outcome: :refused, reasons: [ "Mobile number has already been taken" ]))
   end
 
   it "refuses a header row other than first_name, last_name, email and mobile_phone before reading any row" do

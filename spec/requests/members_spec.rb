@@ -697,7 +697,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         buttons = Nokogiri::HTML(response.body).css("dd span + button")
-        expect(buttons.map { it["aria-label"] }).to eq [ "Copy #{target.full_name}'s email", "Copy #{target.full_name}'s mobile" ]
+        expect(buttons.map { it["aria-label"] }).to eq [ "Copy #{target.full_name}'s email", "Copy #{target.full_name}'s mobile number" ]
         expect(buttons.map { it.ancestors("dd").first["data-clipboard-content-value"] }).to eq [ target.email, target.mobile_phone ]
       end
 

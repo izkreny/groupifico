@@ -136,7 +136,7 @@ RSpec.describe "Creating a group", type: :system do
       click_button "Sign in and create group"
       fill_in "First name", with: "Ada"
       fill_in "Last name", with: "Lovelace"
-      fill_in "Mobile", with: "+385911111111"
+      fill_in "Mobile number", with: "+385911111111"
       click_button "Save"
 
       expect(page).to have_current_path %r{\A/groups/\d+\z}

@@ -32,7 +32,7 @@ module StyleguidesHelper
     home: "The Home tab, in the header and in the bottom dock.",
     events: "The Events tab, in the header and in the bottom dock.",
     members: "The Members tab, in the header and in the bottom dock, the credits line on the event screen, and the Responses line on the next-up card and the event screen.",
-    call: "Calling a member: their row on the members list and the Mobile row on their screen.",
+    call: "Calling a member: their row on the members list and the Mobile number row on their screen.",
     email: "Emailing a member: their row on the members list and the Email row on their screen. Asking for an emailed link: the button on the sign-in and create-a-group forms.",
     add_member: "Not drawn yet: the legend's adding of a person.",
     send_invite: "Bringing someone into the group: Send invitation on the new member form and in the members list's Add member dialog.",
