@@ -299,7 +299,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: the pencil is a control and each copy button sits inline after its value, so the pencil's glyph is the control size and each copy glyph the inline size.
+  # WHY: the pencil is a control and each copy button sits on its value's fact line, so the pencil's glyph is the control size and each copy glyph the inline size.
   it "draws its edit icon at 20px and its copy icons at 16px" do
     reader = create(:member, :active, :members_administrator)
     target = create(:member, :active, :with_all_attributes, group: reader.group)
