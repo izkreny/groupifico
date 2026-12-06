@@ -23,7 +23,7 @@ module AxeMatcher
 
   # `Axe::Core#wrap_driver` probes for methods rather than requiring a driver class, so these are
   # the whole of what axe asks of a browser - and answering them here is what keeps
-  # `Capybara::Cuprite::Browser` unreopened. `execute_async_script` is the one that matters: the
+  # the driver's `Ferrum::Browser` unreopened. `execute_async_script` is the one that matters: the
   # gem calls Selenium's name for it and Capybara's is `evaluate_async_script`. Both append their callback
   # as the last argument, which is what axe's own `arguments[arguments.length - 1]` reads.
   class Page
