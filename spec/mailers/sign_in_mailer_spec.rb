@@ -128,9 +128,10 @@ RSpec.describe SignInMailer, type: :mailer do
 
     # WHY: GHI-601 N1, a destination that names no group falling through to the person's groups.
     it "names the person's groups when the link returns to a page that names no group" do
-      user = create(:member, :active, group: create(:group, name: "Riverside Choir")).user
+      user  = create(:member, :active, group: create(:group, name: "Riverside Choir")).user
+      other = create(:group, name: "Jazz Band")
 
-      mail = described_class.link(user, return_to: "/groups/1/events/2")
+      mail = described_class.link(user, return_to: "/groups/#{other.id}/events/2")
 
       expect(mail.subject).to eq("Your sign-in link for Riverside Choir")
     end
