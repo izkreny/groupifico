@@ -19,7 +19,7 @@ RSpec.describe RegistrationMailer, type: :mailer do
       mail = described_class.response_requested(create(:registration, event:))
 
       expect(mail.text_part.decoded).to include("Riverside Choir is asking whether you are coming to Spring concert")
-      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you are coming to Spring concert")
+      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you are coming to <strong>Spring concert</strong>")
     end
 
     it "asks whether they went, once the event has ended" do
@@ -30,7 +30,7 @@ RSpec.describe RegistrationMailer, type: :mailer do
 
       expect(mail.subject).to eq("Riverside Choir: did you go to Spring concert?")
       expect(mail.text_part.decoded).to include("Riverside Choir is asking whether you went to Spring concert")
-      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you went to Spring concert")
+      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you went to <strong>Spring concert</strong>")
     end
 
     it "states when the event starts, in both parts" do
@@ -40,6 +40,16 @@ RSpec.describe RegistrationMailer, type: :mailer do
 
       expect(mail.text_part.decoded).to include("Fri 13 Nov · 18:00–20:00")
       expect(mail.html_part.decoded).to include("Fri 13 Nov · 18:00–20:00")
+    end
+
+    # WHY: GHI-600 AC7.
+    it "joins the event's name and its date with on, both bold in the HTML part" do
+      event = create(:event, name: "Spring concert", starts_at: Time.zone.local(2026, 11, 13, 18), ends_at: Time.zone.local(2026, 11, 13, 20))
+
+      mail = described_class.response_requested(create(:registration, event:))
+
+      expect(mail.text_part.decoded).to include("Spring concert on Fri 13 Nov · 18:00–20:00.")
+      expect(mail.html_part.decoded).to include("<strong>Spring concert</strong> on <strong>Fri 13 Nov · 18:00–20:00</strong>.")
     end
 
     it "links to the event's page in both parts" do
