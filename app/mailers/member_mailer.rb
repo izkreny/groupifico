@@ -11,6 +11,6 @@ class MemberMailer < ApplicationMailer
     @group = member.group
     @email = member.email
 
-    mail subject: "You are invited to join #{@group.name}", to: @email
+    mail subject: "Invitation to join #{@group.name}", to: @email
   end
 end

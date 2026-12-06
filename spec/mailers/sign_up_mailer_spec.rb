@@ -8,6 +8,13 @@ RSpec.describe SignUpMailer, type: :mailer do
       expect(mail.to).to eq([ "starter@example.com" ])
     end
 
+    # WHY: GHI-601 AC5.
+    it "names the group it would start in the subject" do
+      mail = described_class.link("starter@example.com", "Chamber Choir")
+
+      expect(mail.subject).to eq("Finish starting Chamber Choir")
+    end
+
     # The row is written here rather than in the controller, so `POST /sign_up` returns having
     # written nothing at all. It could not be otherwise: the row stores only a digest, so a token
     # minted upstream could never be recovered to put in the URL.
@@ -46,7 +53,7 @@ RSpec.describe SignUpMailer, type: :mailer do
       expect(mail.html_part.decoded).to include("body { font-size: 16px; }")
     end
 
-    # WHY: GHI-600 AC2 and GHI-600 AC3, the button's styles inline on the link so a client that drops the style block still draws it, and no image standing in for it.
+    # WHY: GHI-600 AC2 and GHI-600 AC3, the button's styles inline on the link so a client that drops the style block still draws it, and no image standing in for it; GHI-601 AC5 for its words.
     it "draws the confirmation link as a button, without an image" do
       mail = described_class.link("starter@example.com", "Chamber Choir")
 
@@ -57,7 +64,7 @@ RSpec.describe SignUpMailer, type: :mailer do
       expect(mail.html_part.decoded).not_to include("<img")
     end
 
-    # WHY: GHI-600 AC4.
+    # WHY: GHI-600 AC4 and GHI-601 AC8.
     it "shows the link in the text part as its words, a colon and the URL on the next line" do
       mail = described_class.link("starter@example.com", "Chamber Choir")
 
