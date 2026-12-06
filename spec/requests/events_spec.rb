@@ -1896,6 +1896,20 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include ">Starts</label>", ">Ends</label>", ">Notes</label>", "Typed and shown in Europe/Zagreb"
         expect(response.body).to include %(aria-label="Unconfirmed"), %(aria-label="Gig"), "New address…", "Create event</button>"
       end
+
+      # WHY: GHI-613 AC2. That Create opens it only while the request option is picked is `spec/system/event_form_spec.rb`'s.
+      it "draws the request's confirm sheet, counting every active member and submitting the event form" do
+        actor = create(:member, :active, :events_administrator)
+        create(:member, :active, group: actor.group)
+        create(:member, :paused, group: actor.group)
+        sign_in_as(actor.user)
+
+        get new_group_event_path(actor.group)
+
+        html = Nokogiri::HTML(response.body)
+        expect(page_text(html.at_css("dialog").to_html)).to include "Ask 2 members for a response?", "Create and send 2 requests"
+        expect(html.at_css("form##{html.at_css("dialog .btn-primary")["form"]}")["action"]).to eq group_events_path(actor.group)
+      end
     end
 
     context "when signed in as a member who cannot create events" do
@@ -1994,6 +2008,18 @@ RSpec.describe "Events", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("input[name='event[list_filling]'][checked]")["value"]).to eq "reserve"
       end
 
+      # WHY: GHI-613 AC2. The copied event's list carries over to nobody, so the sheet counts every active member.
+      it "draws the request's confirm sheet, counting every active member whoever is on the copied event's list" do
+        actor = create(:member, :active, :events_administrator)
+        event = create(:event, group: actor.group)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
+        sign_in_as(actor.user)
+
+        get duplicate_group_event_path(event.group, event)
+
+        expect(page_text(Nokogiri::HTML(response.body).at_css("dialog").to_html)).to include "Ask 3 members for a response?", "Create and send 3 requests"
+      end
+
       it "states what the copy changed in an info alert" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, group: actor.group)
@@ -2050,6 +2076,18 @@ RSpec.describe "Events", type: :request do
         get edit_group_event_path(event.group, event)
 
         expect(response).to have_http_status :ok
+      end
+
+      # WHY: a saved event's form requests nothing, so its save must not stand behind the new event form's request sheet.
+      it "draws no request confirm sheet" do
+        actor = create(:member, :active, :events_administrator)
+        event = create(:event, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_event_path(event.group, event)
+
+        expect(page_text(response.body)).to include "Delete this event?"
+        expect(response.body).not_to include "for a response?"
       end
 
       it "leads the form's button row with Delete, opening the plain confirm sheet" do

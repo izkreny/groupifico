@@ -1,89 +1,120 @@
 <%# locals: (group:, event:, submit:, cancel:, fits_at:, original: nil, namespace: nil, leading: nil, may_fill: nil) %>
 <%# `namespace` is the styleguide's, which draws this form once per theme; every screen leaves it out and keeps its ids. %>
 <%# WHY: `may_fill` is the answer `EventsController#update` read before assigning anything, because a refused save draws an event already carrying the posted manager, which would ask the registering row of the successor. Asked here where nothing was posted. %>
-<%= form_with(model: [group, event], namespace:, class: "contents") do |form| %>
-  <%# WHY: posted beside the event rather than in it, because it names the duplicate screen's source,
-      which only a refused save in `EventsController#create` reads, to draw that screen again. %>
-  <% if original %>
-    <%= hidden_field_tag :original_id, original.id %>
-  <% end %>
-
-  <%= form.with_error_summary do %>
-    <div class="fieldset">
-      <%= form.field :name %>
-      <%= form.segmented_field :status, choices: event_statuses %>
-      <%= form.segmented_field :category, choices: event_categories %>
-      <%= form.field :starts_at, as: :datetime_field %>
-      <%= form.field :ends_at, as: :datetime_field, hint: "Typed and shown in #{Time.zone.tzinfo.name}" %>
-    </div>
-
-    <%# Frames 4e, 4f and 4k: fills the list once the event is saved, by holding a place for everyone active and not yet on it, or by requesting their responses too. One choice, because requesting already holds the place. Drawn for a reader the registering row admits, the check `EventsController` makes. %>
-    <%# WHY: a saved event already has a list, so its form edits that list member by member instead, and the roster's own buttons cover filling it at once. %>
-    <% may_fill = allowed_to?(:create?, Registration.new(event: event)) if may_fill.nil? %>
-    <% if may_fill && event.persisted? %>
-      <%= render "events/list_fields", event:, namespace: %>
-    <% elsif may_fill %>
-      <fieldset class="fieldset">
-        <legend class="label">Fill the list</legend>
-
-        <% [ [ "", "Not now" ], [ "reserve", "Reserve a spot for every active member" ], [ "request", "Request response from all active members" ] ].each do |value, text| %>
-          <div class="flex items-center gap-2">
-            <%= form.radio_button :list_filling, value, class: "radio radio-sm" %>
-            <%= form.label :list_filling, text, value: %>
-          </div>
-        <% end %>
-      </fieldset>
+<% may_fill = allowed_to?(:create?, Registration.new(event: event)) if may_fill.nil? %>
+<%# WHY: picking the request option makes the save email every active member, so on an unsaved event the save opens a sheet naming how many first, through the confirm sheet's controller: the form's own submit is the trigger, the request radio the condition it opens on, and the sheet's primary submits this form. Drawn only where the choice is, since a trigger with no condition would stop every save. With JavaScript off the save goes through on the first press. %>
+<% confirms_request = may_fill && event.new_record? %>
+<% id = [ namespace, dom_id(event, :request_all) ].compact.join("_") %>
+<%= render layout: "shared/confirm_scope", locals: { enabled: confirms_request } do %>
+  <%= form_with(model: [group, event], namespace:, id: ("#{id}_form" if confirms_request), class: "contents") do |form| %>
+    <%# WHY: posted beside the event rather than in it, because it names the duplicate screen's source,
+        which only a refused save in `EventsController#create` reads, to draw that screen again. %>
+    <% if original %>
+      <%= hidden_field_tag :original_id, original.id %>
     <% end %>
 
-    <div class="fieldset">
-      <%= form.field :manager_id, as: :select, choices: manager_choices(event) %>
-    </div>
+    <%= form.with_error_summary do %>
+      <div class="fieldset">
+        <%= form.field :name %>
+        <%= form.segmented_field :status, choices: event_statuses %>
+        <%= form.segmented_field :category, choices: event_categories %>
+        <%= form.field :starts_at, as: :datetime_field %>
+        <%= form.field :ends_at, as: :datetime_field, hint: "Typed and shown in #{Time.zone.tzinfo.name}" %>
+      </div>
 
-    <%# Frames 4e, 4f and 4k: this group's addresses, each used as it is, and a new one written
-        here. A picked row offers the one screen that corrects it, where `AddressPolicy` puts its
-        own question - which for the group's home address is the owner's alone.
+      <%# Frames 4e, 4f and 4k: fills the list once the event is saved, by holding a place for everyone active and not yet on it, or by requesting their responses too. One choice, because requesting already holds the place. Drawn for a reader the registering row admits, the check `EventsController` makes. %>
+      <%# WHY: a saved event already has a list, so its form edits that list member by member instead, and the roster's own buttons cover filling it at once. %>
+      <% if may_fill && event.persisted? %>
+        <%= render "events/list_fields", event:, namespace: %>
+      <% elsif confirms_request %>
+        <fieldset class="fieldset" data-action="change->dialog#sync">
+          <legend class="label">Fill the list</legend>
 
-        The new-address fields are always in the page, so they post whichever row is picked;
-        `EventsController#event_params` drops them whenever an `address_id` arrives. They are drawn
-        for a fresh address unless the event's own is unsaved, which is a refused save keeping what
-        was typed: the event's saved address drawn here would be cloned by every plain Save. %>
-    <fieldset class="fieldset">
-      <legend class="label">Where</legend>
-
-      <% group.addresses.each do |address| %>
-        <div class="flex items-center gap-2">
-          <%= form.radio_button :address_id, address.id, class: "radio radio-sm peer" %>
-          <%# WHY: `wrap-anywhere`, because a fieldset sizes to its content's narrowest width, so a long one-word place name would otherwise widen the whole form past a phone. %>
-          <%= form.label :address_id, where_choice_label(address), value: address.id, class: "grow min-w-0 wrap-anywhere" %>
-
-          <% if allowed_to?(:update?, address) %>
-            <%= link_to "Correct it", edit_address_path(address), target: "_blank", class: "link hidden peer-checked:inline flex-none" %>
+          <% [ [ "", "Not now" ], [ "reserve", "Reserve a spot for every active member" ], [ "request", "Request response from all active members" ] ].each do |value, text| %>
+            <div class="flex items-center gap-2">
+              <%= form.radio_button :list_filling, value, class: "radio radio-sm", data: ({ dialog_target: "condition" } if value == "request") %>
+              <%= form.label :list_filling, text, value: %>
+            </div>
           <% end %>
-        </div>
+        </fieldset>
       <% end %>
 
-      <% new_address = event.address&.new_record? ? event.address : Address.new %>
-      <div class="group grid gap-2">
-        <div class="flex items-center gap-2">
-          <%= form.radio_button :address_id, "", checked: new_address.changed?, class: "radio radio-sm" %>
-          <%= form.label :address_id, "New address…", value: "" %>
-        </div>
+      <div class="fieldset">
+        <%= form.field :manager_id, as: :select, choices: manager_choices(event) %>
+      </div>
 
-        <div class="hidden group-has-checked:block">
-          <%= form.fields_for :address, new_address do |address_form| %>
-            <%= render "addresses/form_fields", form: address_form %>
+      <%# Frames 4e, 4f and 4k: this group's addresses, each used as it is, and a new one written
+          here. A picked row offers the one screen that corrects it, where `AddressPolicy` puts its
+          own question - which for the group's home address is the owner's alone.
+
+          The new-address fields are always in the page, so they post whichever row is picked;
+          `EventsController#event_params` drops them whenever an `address_id` arrives. They are drawn
+          for a fresh address unless the event's own is unsaved, which is a refused save keeping what
+          was typed: the event's saved address drawn here would be cloned by every plain Save. %>
+      <fieldset class="fieldset">
+        <legend class="label">Where</legend>
+
+        <% group.addresses.each do |address| %>
+          <div class="flex items-center gap-2">
+            <%= form.radio_button :address_id, address.id, class: "radio radio-sm peer" %>
+            <%# WHY: `wrap-anywhere`, because a fieldset sizes to its content's narrowest width, so a long one-word place name would otherwise widen the whole form past a phone. %>
+            <%= form.label :address_id, where_choice_label(address), value: address.id, class: "grow min-w-0 wrap-anywhere" %>
+
+            <% if allowed_to?(:update?, address) %>
+              <%= link_to "Correct it", edit_address_path(address), target: "_blank", class: "link hidden peer-checked:inline flex-none" %>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% new_address = event.address&.new_record? ? event.address : Address.new %>
+        <div class="group grid gap-2">
+          <div class="flex items-center gap-2">
+            <%= form.radio_button :address_id, "", checked: new_address.changed?, class: "radio radio-sm" %>
+            <%= form.label :address_id, "New address…", value: "" %>
+          </div>
+
+          <div class="hidden group-has-checked:block">
+            <%= form.fields_for :address, new_address do |address_form| %>
+              <%= render "addresses/form_fields", form: address_form %>
+            <% end %>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="fieldset">
+        <%= form.field :description, as: :text_area %>
+      </div>
+    <% end %>
+
+    <%= render layout: "shared/form_actions", locals: { fits_at:, leading:, classes: "mt-4" } do %>
+      <%= link_to cancel, class: "btn btn-ghost" do %><%= icon :cancel, class: "size-icon-control" %>Cancel<% end %>
+      <%= form.button class: "btn btn-primary", data: ({ dialog_target: "trigger" } if confirms_request) do %><%= icon :save, class: "size-icon-control" %><%= submit %><% end %>
+    <% end %>
+  <% end %>
+
+  <% if confirms_request %>
+    <% count = event.left_to_reserve_count %>
+    <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
+            aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
+            data-dialog-target="sheet">
+      <div class="modal-box text-start">
+        <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
+        <p id="<%= id %>_body" class="py-4">Creating the event emails every active member, asking for their response.</p>
+
+        <div class="modal-action">
+          <form method="dialog">
+            <button class="btn btn-sm"><%= icon :cancel, class: "size-icon-control" %>Close</button>
+          </form>
+
+          <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
+            <%= icon :response_requested, class: "size-icon-control" %>Create and send <%= pluralize(count, "request") %>
           <% end %>
         </div>
       </div>
-    </fieldset>
 
-    <div class="fieldset">
-      <%= form.field :description, as: :text_area %>
-    </div>
-  <% end %>
-
-  <%= render layout: "shared/form_actions", locals: { fits_at:, leading:, classes: "mt-4" } do %>
-    <%= link_to cancel, class: "btn btn-ghost" do %><%= icon :cancel, class: "size-icon-control" %>Cancel<% end %>
-    <%= form.button class: "btn btn-primary" do %><%= icon :save, class: "size-icon-control" %><%= submit %><% end %>
+      <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+      </form>
+    </dialog>
   <% end %>
 <% end %>
