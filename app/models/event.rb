@@ -223,6 +223,9 @@ class Event < ApplicationRecord
     open_to_answers? && active_members_reserved_registrations.exists?
   end
 
+  # WHY: the roster's confirm sheet names this number before "Request response for every reserved spot" sends anything, so it counts the very set `request_all_responses` moves and the sheet cannot promise a different number than the confirm sends. Read only where `anyone_left_to_request?` already holds, which is what applies `open_to_answers?`.
+  def left_to_request_count = active_members_reserved_registrations.count
+
   # WHY: the roster's "Request response from all active members" does what the form's request option does to a new event, so it is offered only on a list as empty as a new event's: no registration at all, a paused member's spot included, on an event still open to answers, with an active member to ask.
   def empty_list_to_request? = open_to_answers? && registrations.empty? && anyone_left_to_reserve?
 
