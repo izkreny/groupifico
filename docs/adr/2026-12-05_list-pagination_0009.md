@@ -54,7 +54,11 @@ The filter sheet's count is a second Turbo Frame on the same URL, so the list's 
 
 ### Which lists page
 
-Every events tab pages, To do included: the cursor removes the skip that made To do a question, and To do rarely holds more than 10 events, so one code path costs nothing there. The members list pages its Inactive tab only, by the same cursor, once its name sort moves into SQL: an expression that mirrors `UserProfile#full_name`, the profile's names or the address's local part, lower-cased, then `id`. SQLite's built-in `lower()` folds ASCII only, so it leaves "Šime" before "šara" where Ruby's `downcase` puts "šara" first; the expression folds case as `downcase` does through a function the app registers on its SQLite connection, and every members tab moves to that one SQL order so no two tabs sort differently.
+Every events tab pages, To do included: the cursor removes the skip that made To do a question, and To do rarely holds more than 10 events, so one code path costs nothing there. The members list pages its Inactive tab only, by the same cursor, once every members tab sorts in SQL by a stored ICU sort key, #614.
+
+Today's Ruby sort compares bytes, so every name starting with Č, Ć, Đ, Š or Ž lands after Z, and neither SQLite's built-in `lower()`, which folds ASCII only, nor Ruby's `downcase` changes that. Each member instead carries a key computed in Ruby with `ffi-icu`'s Croatian collator, `ICU::Collation::Collator.new("hr").collation_key(full_name)`, stored as a BLOB and indexed with `id`, and recomputed when the name or the address it falls back to changes. Run against ICU 78, it sorts Cvitan, Čačić, Ćurić, Dukić, Džaja, Đurić, Lukić, Ljubić, Novak, Njegovan, Sabo, Šarić, Zorić, Žužul, with dž, lj and nj as single letters. SQLite compares BLOBs byte by byte, so `ORDER BY` and the cursor `(sort_key, id) > (?, ?)` need nothing registered on the connection; a measured walk planned as an index search and returned the full order exactly.
+
+ICU sort keys may change between ICU versions, so a re-key task runs when `ICU::Lib.version` differs from the version the keys were made with; a stale key mis-orders rows but never corrupts the index. Production runs Debian trixie's `libicu76`, which the image installs, while development and CI run ICU 78, so a database copied between them is re-keyed. The key sits on the member because it is a group's ordering: the collation locale is `"hr"` today, and ICU carries the rules for every CLDR locale, so a French or German group changes only that argument and re-keys.
 
 ### What a correct "Load more" does
 
@@ -78,6 +82,10 @@ Every events tab pages, To do included: the cursor removes the skip that made To
 
 **A "Load all" button, or a count in the label.** Weighed under *Ten at a time, appended*.
 
+**A collation registered on the connection, or SQLite's ICU extension, for the name order.** Either must be set up on every connection, so `rails dbconsole` and the bare `sqlite3` shell answer "no such collation sequence" on the sorted column, and an ICU upgrade leaves an index on it silently wrong until a `REINDEX`. The extension also has no openSUSE package, and the reference SQLite apps register neither.
+
+**`twitter_cldr` for the sort key.** Pure Ruby with no system library, but its maintainer has lost access to the repository, its last release carries CLDR 46.1, and the maintained fork is unreleased and renames the sort-key method; its README admits it fails part of Unicode's collation tests.
+
 ## Consequences
 
 **The filter sheet's count must stop reading the loaded rows.** `app/views/events/index.html.erb:9` passes `@events.load.size`, which `app/views/shared/_filter_form.html.erb:34` prints as "Show N events"; under paging that is the page's size. It reads the tab's total instead, which `@counts` already holds, and the members view's `@members.size` does the same on Inactive.
@@ -87,5 +95,7 @@ Every events tab pages, To do included: the cursor removes the skip that made To
 **A row that arrives above the cursor shows on the next reload, never as a repeat.** An event created earlier in a tab's order, or one that ends and joins the top of Past, is outside the next page; it appears when the list is next loaded from the top.
 
 **The cursor carries `starts_at` at full precision.** SQLite stores the time as text, so a cursor value rounded to the second would compare unequal to its own row; the implementation passes the time back at the precision stored, and a spec proves the boundary row appears exactly once.
+
+**The production image gains `libicu76` and the bundle gains `ffi-icu`.** Both are #614's, with the members' sort-key column and the re-key task, and whichever of #614 and #536 lands second runs that task, since #536 changes the name the key is computed from.
 
 **#343's D4 is unblocked.** Once a page loads 10 rows, trimming the preloads in `EventsController#set_event` and `MembersController#set_member` to what each action reads is its own issue.
