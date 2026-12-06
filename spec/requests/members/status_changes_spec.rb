@@ -41,6 +41,18 @@ RSpec.describe "Members::StatusChanges", type: :request do
         expect([ field["min"], field["max"] ]).to eq [ "2026-01-02", "2026-11-28" ]
         expect(html.at_css("#member_status_change_starts_on_hint").text).to eq "Between 2 Jan 2026 and today. From 14 Sep 2026 on it becomes #{member.full_name}'s current status; earlier, it takes its place between the changes around it."
       end
+
+      # WHY: GHI-594 RF3; leaving the form goes back to the Status history tab it was opened from, not to the first tab the member page draws.
+      it "points Back and Cancel at the member's Status history tab" do
+        actor  = create(:member, :active, :members_administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as actor.user
+
+        get new_group_member_status_change_path(actor.group, member)
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("a[aria-label='Back']")["href"], html.at_xpath("//a[normalize-space()='Cancel']")["href"] ]).to eq [ group_member_path(actor.group, member, tab: "status_history") ] * 2
+      end
     end
 
     # WHY: GHI-477 AC12.
@@ -78,7 +90,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         post group_member_status_changes_path(actor.group, member), params: { member_status_change: { status: "inactive", starts_on: "2026-03-01" } }
 
-        expect(response).to redirect_to group_member_path(actor.group, member)
+        expect(response).to redirect_to group_member_path(actor.group, member, tab: "status_history")
         expect(history(member)).to eq [ [ Date.new(2026, 1, 2), "active" ], [ Date.new(2026, 3, 1), "inactive" ], [ Date.new(2026, 6, 1), "paused" ], [ Date.new(2026, 9, 14), "active" ] ]
       end
 
@@ -132,6 +144,18 @@ RSpec.describe "Members::StatusChanges", type: :request do
         html = Nokogiri::HTML(response.body)
         expect(html.at_css("#member_status_change_starts_on_hint").text).to eq "Between 3 Jan 2026 and 13 Sep 2026, so it stays between the changes around it."
         expect(html.at_css("dialog p[id$='_body']").text).to eq "The paused period goes, and the active periods either side of it join into one, active since 2 Jan 2026. This can't be undone."
+      end
+
+      # WHY: GHI-594 RF3.
+      it "points Back and Cancel at the member's Status history tab" do
+        actor  = create(:member, :active, :members_administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as actor.user
+
+        get edit_group_member_status_change_path(actor.group, member, member.status_changes.sole)
+
+        html = Nokogiri::HTML(response.body)
+        expect([ html.at_css("a[aria-label='Back']")["href"], html.at_xpath("//a[normalize-space()='Cancel']")["href"] ]).to eq [ group_member_path(actor.group, member, tab: "status_history") ] * 2
       end
 
       it "names on the latest change's Remove the status the member goes back to and the places they lose" do
@@ -215,7 +239,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         patch group_member_status_change_path(actor.group, member, change), params: { member_status_change: { status: "inactive", starts_on: "2026-06-02" } }
 
-        expect(response).to redirect_to group_member_path(actor.group, member)
+        expect(response).to redirect_to group_member_path(actor.group, member, tab: "status_history")
         expect(change.reload).to have_attributes(status: "inactive", starts_on: Date.new(2026, 6, 2), updater_id: actor.id)
       end
 
@@ -284,7 +308,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         delete group_member_status_change_path(actor.group, member, change_on(member, Date.new(2026, 6, 1)))
 
-        expect(response).to redirect_to group_member_path(actor.group, member)
+        expect(response).to redirect_to group_member_path(actor.group, member, tab: "status_history")
         expect(history(member)).to eq [ [ Date.new(2026, 1, 2), "active" ] ]
       end
 
@@ -296,7 +320,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         delete group_member_status_change_path(actor.group, member, member.status_changes.sole)
 
-        expect([ response, flash[:alert], member.status_changes.count ]).to match [ redirect_to(group_member_path(actor.group, member)), "This is the member's only change, so it cannot be removed.", 1 ]
+        expect([ response, flash[:alert], member.status_changes.count ]).to match [ redirect_to(group_member_path(actor.group, member, tab: "status_history")), "This is the member's only change, so it cannot be removed.", 1 ]
       end
     end
 
