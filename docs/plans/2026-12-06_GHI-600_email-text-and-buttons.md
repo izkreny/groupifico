@@ -34,3 +34,4 @@ None.
 - ::Q1:: Which words should the response-requested email's button carry until #601 renames it "Answer"? Decided: "Answer on the event's page", the words its text part puts before the colon.
 - ::Q2:: Should the response-requested text part put its URL on the line under the words, as AC4 asks, against the Overview's "stay as they are"? Decided: yes.
 - ::Q3:: Rescoped after the review round, on the owner's word: every button is centred, and the response-requested email joins the event's name and its date with "on" in both parts, both bold in the HTML part; the issue carries both as AC6 and AC7.
+- ::Q4:: On the owner's word after the screenshots, the invitation's button reads "Sign in to join" in both parts, in place of "Sign in to answer"; #601 adds the group name.
