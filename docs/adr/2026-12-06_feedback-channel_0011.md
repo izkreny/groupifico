@@ -57,7 +57,7 @@ The issue is private because feedback is personal data and this tracker is publi
 - **[Fider](https://github.com/getfider/fider)**, a Go feedback board under AGPL-3.0, has the closest API, `POST /api/v1/posts` with up to 3 images. But it is a public voting board, not a private inbox, and it needs PostgreSQL and an email provider to start.
 - **[osTicket](https://github.com/osTicket/osTicket)** and **[FreeScout](https://github.com/freescout-help-desk/freescout)**, PHP helpdesks on MySQL, take a ticket with attachments over an API, FreeScout's only through its API & Webhooks module. **[Libredesk](https://github.com/abhinavxd/libredesk)**, a Go helpdesk, needs PostgreSQL and Redis. Each adds a second language runtime to operate.
 
-None runs on SQLite, so each would add a database server, and most a cache, beside an app that needs neither.
+None runs on SQLite, so each would add a database server beside an app that needs none, and Chatwoot, Zammad and Libredesk a Redis cache too.
 
 ## Consequences
 
