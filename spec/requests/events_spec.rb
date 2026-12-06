@@ -669,8 +669,8 @@ RSpec.describe "Events", type: :request do
         expect(tags).to eq [ [ "yes", "2", [ "text-success" ] ], [ "maybe", "0", [ "text-warning" ] ], [ "no", "0", [ "text-error" ] ], [ "no reply", "1", [ "text-info" ] ], [ "reserved", "1", [] ] ]
       end
 
-      # WHY: GHI-527 AC1. The card's words for an event whose every place is held with no response requested yet.
-      it "says on an owner's To do that no response is requested yet" do
+      # WHY: GHI-603 AC5. The card's line for an event whose every place is held with no response requested yet: the reserved tag holds the list.
+      it "draws on an owner's To do every tag, the reserved one holding the list, while no response is requested yet" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
         create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
@@ -679,19 +679,18 @@ RSpec.describe "Events", type: :request do
 
         get group_events_path(actor.group, scope: "to_do")
 
-        expect(Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(event)}").text.squish).to include "No responses requested yet · 2 on the list"
+        expect(whos_coming_tags(Nokogiri::HTML(response.body), event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "2" ] ]
       end
 
-      # WHY: GHI-527 AC1. An event nobody is on draws no line at all, as on the card.
-      it "draws no line on an owner's To do for an event nobody is on" do
+      # WHY: GHI-603 AC5. An event nobody is on still draws the line, every tag at zero, as on the card.
+      it "draws on an owner's To do every tag at zero for an event nobody is on" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
 
-        row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(event)}")
-        expect([ row.present?, row.text.include?("Who’s coming"), row.text.include?("on the list") ]).to eq [ true, false, false ]
+        expect(whos_coming_tags(Nokogiri::HTML(response.body), event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "0" ] ]
       end
 
       # WHY: GHI-527 Q3. Nothing in a row's middle column is led by an icon, so the line starts with its words, where the card's starts with the people icon.
@@ -1605,6 +1604,29 @@ RSpec.describe "Events", type: :request do
           row = Nokogiri::HTML(response.body).at_css("details.collapse summary").element_children
           expect([ row[0].text.squish, row[1].at_css("[aria-label='yes']") ]).to match [ "Who’s coming?", be_present ]
         end
+      end
+
+      # WHY: GHI-603 AC6. With every place held and nobody asked, the summary still draws every tag, the reserved one holding the list.
+      it "draws every tag in the Who’s coming summary while every place is held" do
+        member = create(:member, :active)
+        event = create(:event, :from_the_future, group: member.group, status: :confirmed)
+        create(:registration, event:, member:, status: :reserved)
+        sign_in_as(member.user)
+
+        get group_event_path(event.group, event)
+
+        expect(summary_tags(response.body)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "1" ] ]
+      end
+
+      # WHY: GHI-603 AC6. An event nobody is on still draws every tag in the summary, each at zero.
+      it "draws every tag at zero in the Who’s coming summary while nobody is on the list" do
+        member = create(:member, :active)
+        event = create(:event, :from_the_future, group: member.group, status: :confirmed)
+        sign_in_as(member.user)
+
+        get group_event_path(event.group, event)
+
+        expect(summary_tags(response.body)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "0" ] ]
       end
 
       # WHY: #473 AC5. The row is the roster's own toggle, so a link inside it would be a control nested in a control.
@@ -2897,5 +2919,15 @@ RSpec.describe "Events", type: :request do
   # The Who's coming line under an event's row, told from the question that can share its wrapper by its words.
   def whos_coming_line(html, event)
     html.css("##{ActionView::RecordIdentifier.dom_id(event)} .list-col-wrap > p").find { it.text.squish.start_with?("Who’s coming?") }
+  end
+
+  # The event screen's Who's coming summary tags as each one's label and number, in the order it draws them.
+  def summary_tags(body)
+    Nokogiri::HTML(body).css("details.collapse > summary span").select { it.at_xpath("svg[@role='img']") }.map { [ it.at_css("svg")["aria-label"], it.text.strip ] }
+  end
+
+  # That line's tags as each one's label and number, in the order it draws them, or nil where the row draws no line.
+  def whos_coming_tags(html, event)
+    whos_coming_line(html, event)&.xpath(".//span[svg[@role='img']]")&.map { [ it.at_css("svg")["aria-label"], it.text.strip ] }
   end
 end

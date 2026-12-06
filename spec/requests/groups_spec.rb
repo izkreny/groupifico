@@ -588,19 +588,28 @@ RSpec.describe "Groups", type: :request do
         expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
       end
 
-      # Both halves of the no-response-requested state in one example, because they are one behaviour: the tags are absent and a sentence stands where they were. The negative alone was satisfied by a card that drew nothing there at all, which is what this state used to look like.
-      it "says no response is requested while every registration is still reserved" do
-        freeze_time do
-          owner = create(:member, :owner)
-          event = confirmed_rehearsal_spanning(owner, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-          create(:registration, event:, member: owner, status: :reserved)
-          sign_in_as(owner.user)
+      # WHY: GHI-603 AC4. The reserved tag holds the whole list while nobody has been asked, beside a zero in every other tag.
+      it "draws every tag, the reserved one holding the list, while every registration is still reserved" do
+        owner = create(:member, :owner)
+        event = confirmed_rehearsal_spanning(owner, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        create(:registration, event:, member: owner, status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: owner.group), status: :reserved)
+        sign_in_as(owner.user)
 
-          get group_path(owner.group)
+        get group_path(owner.group)
 
-          expect(response.body).to include "Next rehearsal · in 2 days", "No responses requested yet · 1 on the list"
-          expect(response.body).not_to include "no reply"
-        end
+        expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "2" ] ]
+      end
+
+      # WHY: GHI-603 AC4. An event nobody is on still draws the line, every tag at zero.
+      it "draws every tag at zero for an event nobody is on" do
+        owner = create(:member, :owner)
+        event = confirmed_rehearsal_spanning(owner, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        sign_in_as(owner.user)
+
+        get group_path(owner.group)
+
+        expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "0" ] ]
       end
 
       # WHY: #459 AC1, AC2 and AC7. The `other` event comes first and the gig before the rehearsal, so a home that read any category, or one card for the soonest event, would draw the wrong events.
@@ -1658,6 +1667,12 @@ RSpec.describe "Groups", type: :request do
   # One hero card's text, squished, so an assertion about its kicker reads that card and not its neighbour.
   def card_text(event)
     Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(event, :next_up)}")&.text&.squish
+  end
+
+  # One hero card's Who's coming line as each tag's label and number, in the order it draws them, or nil where the card draws no such line.
+  def card_tally(event)
+    line = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} p").find { it.text.squish.start_with?("Who’s coming?") }
+    line&.xpath(".//span[svg[@role='img']]")&.map { [ it.at_css("svg")["aria-label"], it.text.strip ] }
   end
 
   # A confirmed rehearsal of this member's group, spanning the instants the caller names, since the card examples above vary that pair: whether an event has started is the whole of what `Group#featured_event` answers differently before and after an event begins. A rehearsal, and named for it, because the home draws a rehearsal card and a gig card, so which one an example reads depends on the category.
