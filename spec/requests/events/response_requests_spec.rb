@@ -79,6 +79,18 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:notice]).to eq "2 responses requested."
       end
+
+      # The styleguide draws the live roster, so pressing the button there lands back there rather than on the event.
+      it "returns to the page it was pressed on" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create(:registration, event:, member: actor, status: :reserved)
+        sign_in_as(actor.user)
+
+        post group_event_response_request_path(event.group, event), headers: { "HTTP_REFERER" => styleguide_url }
+
+        expect(response).to redirect_to styleguide_url
+      end
     end
 
     context "when signed in as an events administrator" do
