@@ -11,6 +11,12 @@ module Member::Statuses
     # The members who belong to their group: `inactive` has left and `invited` has not been let in yet, so neither is one of the group's people nor reaches anything of it. One spelling, because the user's groups, the group's member count and the event list form all ask it, and a status added later has one place to be counted in or out.
     scope :current, -> { where(status: %i[ active paused ]) }
 
+    # WHY: from the start of the first active period rather than the row's `created_at`, so a member who came back after a pause keeps their first start and the days an invitation waited count for nothing; the id settles members who started on the same day.
+    scope :longest_first, -> {
+      first_active = Member::StatusChange.active.where(Member::StatusChange.arel_table[:member_id].eq(arel_table[:id])).select(Member::StatusChange.arel_table[:starts_on].minimum)
+      order(Arel::Nodes::Grouping.new(first_active.arel).asc, :id)
+    }
+
     # WHY: `autosave: false`, because a change a manager is adding sits in this association's target while the member's own save runs its transition, and autosaving it there would insert it beside the audit trail's row for the same day.
     has_many :status_changes, autosave: false
 

@@ -552,4 +552,30 @@ RSpec.describe Member, type: :model do
       expect(member.full_name).to eq "fresh.signup"
     end
   end
+
+  # WHY: GHI-601 AC3 lists a person's groups longest membership first, a membership's length starting with its first active period.
+  describe ".longest_first" do
+    it "orders members by the day their first active period started, earliest first" do
+      recent = create(:member, :active, status_starts_on: Date.new(2026, 10, 1))
+      oldest = create(:member, :active, status_starts_on: Date.new(2025, 3, 1))
+
+      expect(described_class.where(id: [ recent, oldest ]).longest_first).to eq [ oldest, recent ]
+    end
+
+    it "keeps a member who came back after a pause at their first start" do
+      steady   = create(:member, :active, status_starts_on: Date.new(2026, 6, 1))
+      returned = create(:member, :active, status_starts_on: Date.new(2025, 3, 1))
+      returned.change_status(:paused, starts_on: Date.new(2025, 9, 1), updater: returned)
+      returned.change_status(:active, starts_on: Date.new(2026, 10, 1), updater: returned)
+
+      expect(described_class.where(id: [ steady, returned ]).longest_first).to eq [ returned, steady ]
+    end
+
+    it "orders members who started on the same day by the order they were added" do
+      first  = create(:member, :active, status_starts_on: Date.new(2026, 6, 1))
+      second = create(:member, :active, status_starts_on: Date.new(2026, 6, 1))
+
+      expect(described_class.where(id: [ second, first ]).longest_first).to eq [ first, second ]
+    end
+  end
 end
