@@ -101,7 +101,7 @@ ssh:
 # Use accessory services (secrets come from .kamal/secrets).
 accessories:
   litestream:
-    image: litestream/litestream:0.5.18
+    image: litestream/litestream:0.5.19
     roles:
       - web
     cmd: replicate -config /etc/litestream.yml -restore-if-db-not-exists
