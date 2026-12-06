@@ -121,10 +121,13 @@ RSpec.describe "Events", type: :request do
       it "offers Managed by me alone to a member who manages one of the group's events and created none" do
         member = create(:member, :active)
         sign_in_as(member.user)
-        neither = miscellaneous_picks(member.group)
+        get group_events_path(member.group)
+        neither = miscellaneous_picks(response.body)
         confirmed_event(create(:member, :active, group: member.group), days: 3).update!(manager: member)
 
-        expect([ neither, miscellaneous_picks(member.group) ]).to eq [ nil, [ "Managed by me" ] ]
+        get group_events_path(member.group)
+
+        expect([ neither, miscellaneous_picks(response.body) ]).to eq [ nil, [ "Managed by me" ] ]
       end
 
       # WHY: #495 AC1. Someone who created one of the group's events is offered "Created by me", alone or after "Managed by me" as the event screen orders them.
@@ -132,10 +135,13 @@ RSpec.describe "Events", type: :request do
         member = create(:member, :active)
         sign_in_as(member.user)
         confirmed_event(member, days: 3)
-        created_only = miscellaneous_picks(member.group)
+        get group_events_path(member.group)
+        created_only = miscellaneous_picks(response.body)
         confirmed_event(create(:member, :active, group: member.group), days: 4).update!(manager: member)
 
-        expect([ created_only, miscellaneous_picks(member.group) ]).to eq [ [ "Created by me" ], [ "Managed by me", "Created by me" ] ]
+        get group_events_path(member.group)
+
+        expect([ created_only, miscellaneous_picks(response.body) ]).to eq [ [ "Created by me" ], [ "Managed by me", "Created by me" ] ]
       end
 
       # WHY: #460 AC5 and AC6. Each filter's chip is one link, its label included, to the list with everything else still on, and "Clear all" drops every filter but keeps the tab, since the tab is not a filter.
@@ -3023,10 +3029,9 @@ RSpec.describe "Events", type: :request do
       ends_at: days.days.from_now + 2.hours)
   end
 
-  # The names of the filter sheet's Miscellaneous picks on the events list, or nil where the sheet draws no such group.
-  def miscellaneous_picks(group)
-    get group_events_path(group)
-    Nokogiri::HTML(response.body).css("dialog fieldset").find { it.at_css("legend").text == "Miscellaneous" }&.css("input")&.map { it["aria-label"] }
+  # The names of the filter sheet's Miscellaneous picks on an events list page, or nil where the sheet draws no such group.
+  def miscellaneous_picks(body)
+    Nokogiri::HTML(body).css("dialog fieldset").find { it.at_css("legend").text == "Miscellaneous" }&.css("input")&.map { it["aria-label"] }
   end
 
   # The Who's coming line under an event's row, told from the question that can share its wrapper by its words.
