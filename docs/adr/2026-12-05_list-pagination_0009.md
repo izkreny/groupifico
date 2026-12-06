@@ -54,7 +54,7 @@ The filter sheet's count is a second Turbo Frame on the same URL, so the list's 
 
 ### Which lists page
 
-Every events tab pages, To do included: the cursor removes the skip that made To do a question, and To do rarely holds more than 10 events, so one code path costs nothing there. The members list pages its Inactive tab only, by the same cursor, once its name sort moves into SQL: an expression that mirrors `UserProfile#full_name`, the profile's names or the address's local part, lower-cased, then `id`.
+Every events tab pages, To do included: the cursor removes the skip that made To do a question, and To do rarely holds more than 10 events, so one code path costs nothing there. The members list pages its Inactive tab only, by the same cursor, once its name sort moves into SQL: an expression that mirrors `UserProfile#full_name`, the profile's names or the address's local part, lower-cased, then `id`. SQLite's built-in `lower()` folds ASCII only, so it leaves "Šime" before "šara" where Ruby's `downcase` puts "šara" first; the expression folds case as `downcase` does through a function the app registers on its SQLite connection, and every members tab moves to that one SQL order so no two tabs sort differently.
 
 ### What a correct "Load more" does
 
