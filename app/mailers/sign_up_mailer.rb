@@ -12,6 +12,6 @@ class SignUpMailer < ApplicationMailer
     @group_name = group_name
     @token      = SignUp.mint(email: email, group_name: group_name)
 
-    mail subject: "Finish starting your group", to: email
+    mail subject: "Finish starting #{group_name}", to: email
   end
 end
