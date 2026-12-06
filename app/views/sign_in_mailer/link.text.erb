@@ -1,4 +1,4 @@
-Sign in to Chorifico:
+Sign in to <%= @group_names %>:
 <%= sign_in_url(token: @token, return_to: @return_to) %>
 
 The link works once and expires in <%= distance_of_time_in_words(0, SignInToken::EXPIRES_IN) %>.

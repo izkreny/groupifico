@@ -61,12 +61,12 @@ RSpec.describe MailpaceDelivery do
     # test is the one Action Mailer produces.
     it "sends both bodies of a multipart mail" do
       stub_request(:post, "https://app.mailpace.com/api/v1/send").to_return(status: 200, body: { id: 1, status: "queued" }.to_json)
-      mail = SignInMailer.link(create(:user)).message
+      mail = SignInMailer.link(create(:member, :active, group: create(:group, name: "Riverside Choir")).user).message
 
       described_class.new(api_token: "test-token").deliver!(mail)
 
       expect(a_request(:post, "https://app.mailpace.com/api/v1/send").with(
-        body: hash_including("htmlbody" => a_string_including("Sign in to Chorifico</a>"), "textbody" => a_string_starting_with("Sign in to Chorifico:"))
+        body: hash_including("htmlbody" => a_string_including("Sign in to Riverside Choir</a>"), "textbody" => a_string_starting_with("Sign in to Riverside Choir:"))
       )).to have_been_made
     end
 
