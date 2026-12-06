@@ -8,13 +8,13 @@ require "rails_helper"
 # when the counts are pressed, that the card and a row's lit pill paint against the surface behind
 # them in both themes, that a requested row's paper plane is tinted where a reserved row's is not,
 # that an owner's row of controls fits a phone, and where the roster's pill, its paper plane, Request
-# the rest and the pencil land.
+# response for every reserved spot and the pencil land.
 #
-# Neither paper plane nor Request the rest takes a `paint` assertion, and both were measured rather
-# than assumed: the planes are ghost buttons, and Request the rest is a
-# plain `btn` whose base-200 face sits on the card's own base-200, so each scores exactly 1. A
-# face-less control is seen by its glyph and its label, so that is what they assert instead: the
-# planes against the 3:1 WCAG requires of an icon, Request the rest against the 4.5:1 it requires of text.
+# Neither paper plane nor Request response for every reserved spot takes a `paint` assertion, and both were measured rather
+# than assumed: the planes are ghost buttons, and Request response for every reserved spot is an
+# outlined `btn` with no face of its own, so each scores exactly 1. A
+# face-less control is seen by its glyph, its label and its outline, so that is what they assert instead: the
+# planes against the 3:1 WCAG requires of an icon, Request response for every reserved spot's label against the 4.5:1 it requires of text and its outline against the 3:1 a control's boundary needs.
 # A soft primary face on the requested plane scored 1.01 in organic, which is a tint nobody can see, so
 # the tint is the glyph's colour and is compared directly.
 #
@@ -34,7 +34,7 @@ RSpec.describe "The event detail", type: :system do
     expect(colour_of("Response requested from Carla Duke")).not_to eq colour_of("Request a response from Ben Cole")
   end
 
-  it "shows the planes and Request the rest by their glyphs and label in light" do
+  it "shows the planes and Request response for every reserved spot by their glyphs and label in light" do
     owner, event, = rostered_event
     sign_in_as owner.user
     prefer_colour_scheme :light
@@ -45,7 +45,7 @@ RSpec.describe "The event detail", type: :system do
     expect(rendered_colour_scheme).to eq "light"
     expect(text_contrast("[aria-label='Response requested from Carla Duke']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(text_contrast("[aria-label^='Request a response from Ben Cole']")).to be >= ContrastHelper::WCAG_NON_TEXT
-    expect(text_contrast(request_the_rest(event))).to be >= ContrastHelper::WCAG_AA
+    expect(text_contrast(request_every_reserved_spot(event))).to be >= ContrastHelper::WCAG_AA
   end
 
   it "shows the same three in dark" do
@@ -59,7 +59,7 @@ RSpec.describe "The event detail", type: :system do
     expect(rendered_colour_scheme).to eq "dark"
     expect(text_contrast("[aria-label='Response requested from Carla Duke']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(text_contrast("[aria-label^='Request a response from Ben Cole']")).to be >= ContrastHelper::WCAG_NON_TEXT
-    expect(text_contrast(request_the_rest(event))).to be >= ContrastHelper::WCAG_AA
+    expect(text_contrast(request_every_reserved_spot(event))).to be >= ContrastHelper::WCAG_AA
   end
 
   it "paints the card and tints the same plane in dark" do
@@ -109,7 +109,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    measures = [ "Yes", "Maybe", "No", "Request the rest" ].map { |label| find(".btn", exact_text: label).evaluate_script(<<~JS) }
+    measures = [ "Yes", "Maybe", "No", "Request response for every reserved spot" ].map { |label| find(".btn", exact_text: label).evaluate_script(<<~JS) }
       ((icon, label) => [ icon.width, Math.round(label.left - icon.right) ])(this.querySelector("svg").getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))
     JS
     expect(measures).to all eq [ 20, 8 ]
@@ -727,30 +727,113 @@ RSpec.describe "The event detail", type: :system do
     end
   end
 
-  it "requests the rest and lands back on the event" do
+  it "requests a response for every reserved spot and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
 
     visit group_event_path(event.group, event)
     open_roster
-    click_button "Request the rest"
+    click_button "Request response for every reserved spot"
 
     # WHY: Ben's held place moves, and the member off the list stays off it.
     expect(page).to have_current_path group_event_path(event.group, event)
     expect(page).to have_text "1 response requested."
   end
 
-  it "reserves a place for everyone off the list and lands back on the event" do
+  it "reserves a spot for every active member off the list and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
 
     visit group_event_path(event.group, event)
     open_roster
     expect(text_contrast("form[action$='/reservation'] .btn")).to be >= ContrastHelper::WCAG_AA
-    click_button "Reserve a place for everyone"
+    click_button "Reserve a spot for every active member"
 
     expect(page).to have_current_path group_event_path(event.group, event)
-    expect(page).to have_text "1 place reserved."
+    expect(page).to have_text "1 spot reserved."
+  end
+
+  # WHY: GHI-584 AC3. The widest roster row, 576px, holds both buttons at an equal share, half of it each less the 8px gap, Reserve first.
+  it "shares one line equally between the list filling buttons on a desktop, Reserve first, in light" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
+    expect(list_filling_buttons(event).map { border_contrast(it) }).to all be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  it "shares one line equally between the list filling buttons on a desktop, Reserve first, in dark" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
+    expect(list_filling_buttons(event).map { border_contrast(it) }).to all be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-584 AC3. A phone's 326px roster row is too narrow for two equal shares, so the buttons stack at its full width, Reserve on top.
+  it "stacks the list filling buttons full width on a phone, Reserve on top, in light" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response for every reserved spot", 326 ] ], "lines" => 2 })
+  end
+
+  it "stacks the list filling buttons full width on a phone, Reserve on top, in dark" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response for every reserved spot", 326 ] ], "lines" => 2 })
+  end
+
+  # WHY: GHI-584 AC3. A label on one line keeps the button at the 32px of every small button, the floor its growing height never drops below.
+  it "keeps the list filling buttons 32px tall while their labels fit one line" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(list_filling_buttons(event).map { |selector| find(selector).evaluate_script("Math.round(this.getBoundingClientRect().height)") }).to eq [ 32, 32 ]
+  end
+
+  # WHY: GHI-584 AC3. A 320px phone leaves a 256px roster row, narrower than either label, so each label wraps onto two lines and its button grows to hold them: the label sits 7px inside it above and below, its padding, border and leading, where a button held to one line's height presses both lines flush against its edges.
+  it "grows each list filling button to hold its label on two lines on a 320px phone" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    resize_to [ 320, 800 ]
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    insets = list_filling_buttons(event).map { |selector| find(selector).evaluate_script(<<~JS) }
+      ((button, label) => [ Math.round(label.top - button.top), Math.round(button.bottom - label.bottom) ])(this.getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))
+    JS
+    expect(insets).to eq [ [ 7, 7 ], [ 7, 7 ] ]
   end
 
   it "sets Who’s coming as a 16px heading" do
@@ -1031,7 +1114,15 @@ RSpec.describe "The event detail", type: :system do
     all("tbody tr td:first-child").map(&:text)
   end
 
-  def request_the_rest(event)
+  def list_filling_buttons(event)
+    [ "form[action='#{group_event_reservation_path(event.group, event)}'] .btn", request_every_reserved_spot(event) ]
+  end
+
+  def list_filling_layout(event)
+    layout_of("arguments[0].map(selector => document.querySelector(selector))", list_filling_buttons(event))
+  end
+
+  def request_every_reserved_spot(event)
     "form[action='#{group_event_response_request_path(event.group, event)}'] .btn"
   end
 
@@ -1062,7 +1153,7 @@ RSpec.describe "The event detail", type: :system do
 
   # An owner who has answered, Ben, whose place is reserved, Carla, whose response is requested, and an active
   # member off the list: a row with a lit pill, a plain member's badge on Ben's row, the tinted
-  # paper plane on Carla's, Request the rest for Ben, and Reserve a place for everyone for the member off the list. Named, because every row
+  # paper plane on Carla's, Request response for every reserved spot for Ben, and Reserve a spot for every active member for the member off the list. Named, because every row
   # draws a name and the pills and planes are pressed by it.
   def rostered_event
     group = create(:group)
