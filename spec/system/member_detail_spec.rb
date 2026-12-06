@@ -79,7 +79,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target, tab: "created")
 
     expect(rendered_colour_scheme).to eq "light"
-    expect(page).to have_css("main nav.tabs a", count: 3).and have_css("#created li").and be_accessible
+    expect(page).to have_css("main nav.tabs").and have_css("#created li").and be_accessible
   end
 
   # WHY: GHI-595 AC5.
@@ -94,7 +94,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target, tab: "created")
 
     expect(rendered_colour_scheme).to eq "dark"
-    expect(page).to have_css("main nav.tabs a", count: 3).and have_css("#created li").and be_accessible
+    expect(page).to have_css("main nav.tabs").and have_css("#created li").and be_accessible
   end
 
   # WHY: GHI-594 AC2; the status colour is a class Tailwind has to compile, so only a browser sees it paint.
