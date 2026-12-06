@@ -1,6 +1,9 @@
 <p>
   You are invited to join <%= @group.name %> on Chorifico.
-  <%= link_to "Sign in to answer", new_session_url(email: @email, return_to: group_invitation_url(@group, only_path: true)) %>.
+</p>
+
+<p>
+  <%= mail_button_to "Sign in to answer", new_session_url(email: @email, return_to: group_invitation_url(@group, only_path: true)) %>
 </p>
 
 <p>
