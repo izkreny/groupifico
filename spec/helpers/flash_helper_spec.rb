@@ -18,5 +18,13 @@ RSpec.describe FlashHelper, type: :helper do
 
       expect(helper.flash_message(message)).to eq %(&lt;b&gt;Sent&lt;/b&gt; to <a class="link" href="/groups/1/members/2">&lt;script&gt;x&lt;/script&gt;</a>.)
     end
+
+    it "draws an array notice as one paragraph per item" do
+      expect(helper.flash_message([ "Check your inbox.", "Ask the owner." ])).to eq "<p>Check your inbox.</p><p>Ask the owner.</p>"
+    end
+
+    it "escapes each paragraph of an array notice" do
+      expect(helper.flash_message([ "<b>Sent</b>" ])).to eq "<p>&lt;b&gt;Sent&lt;/b&gt;</p>"
+    end
   end
 end

@@ -195,8 +195,7 @@ RSpec.describe "Sessions", type: :request do
       it "tells a person with no account how to get one" do
         post session_path, params: { email: build(:user).email }
 
-        expect(flash[:notice]).to include("invitation")
-        expect(flash[:notice]).to include("owner or an administrator")
+        expect(flash[:notice]).to eq [ "Check your inbox: if your address has an account, a sign-in link is on its way.", "If nothing arrives, ask your group's owner or an administrator for an invitation." ]
       end
 
       it "starts no session, because the link has not been followed yet" do

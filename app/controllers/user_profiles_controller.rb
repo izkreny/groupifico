@@ -15,7 +15,7 @@ class UserProfilesController < ApplicationController
 
     if @user_profile.save(context: :setup)
       redirect_to return_to || root_path,
-        notice: "User profile was successfully updated.",
+        notice: "Profile saved.",
         status: :see_other
     else
       render :edit, status: :unprocessable_content

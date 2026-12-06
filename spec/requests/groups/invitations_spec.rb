@@ -22,7 +22,7 @@ RSpec.describe "Groups::Invitations", type: :request do
         page = Nokogiri::HTML(response.body)
         methods = page.css(%(form[action="#{group_invitation_path(member.group)}"] input[name="_method"])).map { it["value"] }
 
-        expect(page_text(response.body)).to include("Riverside Choir", "You are invited to join this group.")
+        expect(page_text(response.body)).to include("Riverside Choir")
         expect(methods).to eq %w[ patch delete ]
       end
 

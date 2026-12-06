@@ -216,7 +216,7 @@ RSpec.describe "The Me menu", type: :system do
 
       fill_in "First name", with: "Ada"
       fill_in "Last name", with: "Lovelace"
-      fill_in "Mobile", with: "+385911111111"
+      fill_in "Mobile number", with: "+385911111111"
       click_button "Save"
 
       expect(page).to have_current_path new_group_path
@@ -237,11 +237,11 @@ RSpec.describe "The Me menu", type: :system do
       sign_in_as create(:user)
 
       visit edit_user_profile_path
-      fill_in "Mobile", with: "1" * 51
+      fill_in "Mobile number", with: "1" * 51
       fill_in "Email", with: "taken@example.com"
       click_button "Save"
 
-      expect(page).to have_css "#user_profile_mobile_phone_error", text: "Mobile phone is too long"
+      expect(page).to have_css "#user_profile_mobile_phone_error", text: "Mobile number is too long"
       expect(page).to have_css "#user_profile_user_attributes_email_error", text: "Email has already been taken"
       expect(page).to paint "#error_explanation"
     end
@@ -252,7 +252,7 @@ RSpec.describe "The Me menu", type: :system do
       prefer_colour_scheme :light
 
       visit edit_user_profile_path
-      fill_in "Mobile", with: "1" * 51
+      fill_in "Mobile number", with: "1" * 51
       fill_in "Email", with: "taken@example.com"
       click_button "Save"
 

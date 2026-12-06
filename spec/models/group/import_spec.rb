@@ -148,7 +148,7 @@ RSpec.describe Group::Import do
 
     expect { import.save }.not_to change(User, :count)
     expect([ Group.count, Member.count ]).to eq [ 0, 0 ]
-    expect(import.errors).to eq [ "value at `/members/1` is refused: Mobile phone has already been taken" ]
+    expect(import.errors).to eq [ "value at `/members/1` is refused: Mobile number has already been taken" ]
   end
 
   # WHY: GHI-572 AC1. The fixture's group and event both name `hall`.
