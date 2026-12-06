@@ -27,9 +27,10 @@ The gates cannot see how a real mail client draws the button: Outlook for Window
 
 ## Open questions
 
-- ::Q1:: The response-requested button reads "Answer on the event's page", the words its text part puts before the colon, rather than the URL that is its link's words today; #601 renames it "Answer".
-- ::Q2:: AC4 wants the URL on the line under the words, which the response-requested text part does not do today, so that one text part changes against the Overview's "stay as they are".
+None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Which words should the response-requested email's button carry until #601 renames it "Answer"? Decided: "Answer on the event's page", the words its text part puts before the colon.
+- ::Q2:: Should the response-requested text part put its URL on the line under the words, as AC4 asks, against the Overview's "stay as they are"? Decided: yes.
+- ::Q3:: Rescoped after the review round, on the owner's word: every button is centred, and the response-requested email joins the event's name and its date with "on" in both parts, both bold in the HTML part; the issue carries both as AC6 and AC7.
