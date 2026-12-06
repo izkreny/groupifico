@@ -33,4 +33,4 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Should the card's tally keep changing shape with its list? Settled by the owner on 2026-12-06, after the review round: no, and #603 now carries AC4 to AC7 for it. "Who's coming?" and every tag always draw, the reserved tag holding the whole list while nobody has been asked and every tag 0 on an empty list, on the card, the To do row and the event screen's summary alike, with the To do row still led by its words as #527 settled. This adds a second step: `app/views/events/_counts.html.erb` draws the one shape, `app/views/events/_row.html.erb` drops its `event.registrations.any?` gate, both comments follow, and the specs asserting "No responses requested yet" or a To do row with no line assert the tags instead, each watched failing on the first step's views, with `spec/system/events_list_spec.rb` joining the system gates.
