@@ -1,6 +1,4 @@
-<p>
-  <%= mail_button_to "Sign in to Chorifico", sign_in_url(token: @token, return_to: @return_to) %>
-</p>
+<%= mail_button_to "Sign in to Chorifico", sign_in_url(token: @token, return_to: @return_to) %>
 
 <p>
   The link works once and expires in <%= distance_of_time_in_words(0, SignInToken::EXPIRES_IN) %>.

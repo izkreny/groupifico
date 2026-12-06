@@ -10,5 +10,13 @@ RSpec.describe MailerHelper, type: :helper do
 
       expect(link[:style].split(";").to_h { it.split(":", 2).map(&:strip) }).to include("background-color" => theme.fetch("primary"), "color" => theme.fetch("primary-content"))
     end
+
+    # WHY: GHI-600 AC6.
+    it "centres the button in a paragraph of its own" do
+      paragraph = Nokogiri::HTML.fragment(helper.mail_button_to("Answer", "http://example.com/answer")).at("p")
+
+      expect(paragraph[:style]).to eq("text-align: center")
+      expect(paragraph.at("a[href='http://example.com/answer']").text).to eq("Answer")
+    end
   end
 end
