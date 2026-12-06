@@ -30,6 +30,7 @@ class MembersController < ApplicationController
     authorize! @member
 
     @managed_events = @member.managed_events.order(:starts_at)
+    @created_events = @member.created_events.order(:starts_at)
     @status_changes = @member.status_changes.order(starts_on: :desc).includes(updater: :profile) if allowed_to?(:index?, Member::StatusChange.new(member: @member))
   end
 
