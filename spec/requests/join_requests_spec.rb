@@ -102,6 +102,16 @@ RSpec.describe "JoinRequests", type: :request do
         expect(header_text(response.body)).to eq "Groupifico Who's coming to the next event."
       end
 
+      # WHY: #599 AC1 for a client asking for another format, which gets the same 404 page rather than a server error from a template it has none of.
+      it "answers a dead link requested as JSON with the dead link's page" do
+        JoinLink.mint(create(:group))
+
+        get new_join_request_path(format: :json, token: "never-minted")
+
+        expect(response).to have_http_status :not_found
+        expect(headings(response.body)).to eq [ "This join link doesn't work" ]
+      end
+
       # WHY: #599 AC3, compared whole with a token never minted, so nothing in the response tells which kind of dead link it was.
       it "answers a turned-off link exactly as a token never minted" do
         group = create(:group)
