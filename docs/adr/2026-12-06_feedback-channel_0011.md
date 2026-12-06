@@ -67,7 +67,7 @@ None runs on SQLite, so each would add a database server, and most a cache, besi
 
 **A feedback whose last attempt fails waits silently.** After the 11th attempt the error reaches Solid Queue, which records the failed job, and nothing alerts anyone. A screenshot whose file is missing fails at once, since `blob.download`'s error is not in the retry list. The row keeps `issue_number` empty and is never pruned. It is filed again from `bin/kamal console` by calling `file_issue` on it. How production failures reach the owner is #345's question.
 
-**Feedback is personal data held by GitHub.** The description, the screenshots, the member's user id and their device details leave the app for a third party, under GitHub's terms. The app's own copy is gone 66 days after the issue opened.
+**Feedback is personal data held by GitHub.** The description, the screenshots, the member's user id and their device details leave the app for a third party, under GitHub's terms. The app's own copy is gone 66 days after the feedback was saved, once it has become an issue.
 
 **Screenshots are not backed up, and that is accepted.** #396 left Active Storage out of the backup on purpose, as `docs/BACKUP.md` says. A filed screenshot lives on in its issue, and the app's copy is pruned anyway. Only feedback not yet filed holds its screenshots on the server alone, within the retry window or after a failure. Losing the server then loses those screenshots, but not the description and context, which are in the backed-up database. #417 moves attachments to R2, which changes where they live but not this reasoning.
 
