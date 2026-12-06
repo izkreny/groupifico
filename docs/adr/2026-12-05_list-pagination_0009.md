@@ -50,7 +50,7 @@ The button is centred under the last row in a secondary style, full width on a p
 
 Each click replaces the current history entry with the URL it fetched (`data-turbo-action="replace"`), which Turbo writes as the frame's `src`: the tab's URL plus the cursor of the last row shown before the click. A frame request for that URL renders the 10 rows after the cursor; a full request renders every row up to the cursor and then the 10 after it, which is exactly what the reader sees once the click has landed. Reload, Back and a shared link therefore show the rows the reader had, and both pages stay exempt from Turbo's cache, so neither problem #460 fixed comes back.
 
-The filter sheet's count is a second Turbo Frame on the same URL, so the list's branch keys on its own frame's id rather than on `turbo_frame_request?` alone. Tab, chip and Clear all links come from `params_with` in each filter, which builds them without a cursor, so switching tab or filter starts again at the top. A cursor that matches nothing renders the top of the list.
+The filter sheet's count is a second Turbo Frame on the same URL, so the list's branch keys on its own frame's id rather than on `turbo_frame_request?` alone. Tab and chip links come from `params_with` in each filter, the chips' Clear all from `ListFilter#cleared`, and the sheet's Clear all is a button that unticks its picks in a form with no cursor field, so none carries a cursor and switching tab or filter starts again at the top. A cursor that matches nothing renders the top of the list.
 
 ### Which lists page
 
