@@ -717,6 +717,27 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe "#left_to_reserve_count" do
+    # WHY: GHI-613 AC2.
+    it "counts every active member for an event the new event screen builds, leaving out a paused and an inactive member" do
+      source = create(:event)
+      create(:member, :active, group: source.group)
+      create(:member, :paused, group: source.group)
+      create(:member, :inactive, group: source.group)
+
+      expect(source.group.events.new.left_to_reserve_count).to eq 2
+    end
+
+    # WHY: GHI-613 AC2.
+    it "counts every active member for a copy, whoever is on the copied event's list" do
+      source = create(:event)
+      create(:registration, event: source, member: create(:member, :active, group: source.group), status: :reserved)
+      create(:member, :paused, group: source.group)
+
+      expect(source.duplicate.left_to_reserve_count).to eq 2
+    end
+  end
+
   describe "#request_all_responses" do
     it "leaves a member with no registration off the list" do
       event = create(:event)
