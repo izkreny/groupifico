@@ -1130,6 +1130,18 @@ RSpec.describe "Events", type: :request do
 
         expect(response).to have_http_status :ok
       end
+
+      # WHY: GHI-604 AC3, a member holding no role may not fill the list.
+      it "offers no list filling button on a list nobody is on" do
+        event = create(:event)
+        member = create(:member, :active, group: event.group)
+        sign_in_as(member.user)
+
+        get group_event_path(event.group, event)
+
+        expect(page_text(response.body)).to include event.name
+        expect(response.body).not_to include "Request response from all active members", "Reserve a spot for every active member"
+      end
     end
 
     context "when signed in as a paused member" do
@@ -1401,6 +1413,56 @@ RSpec.describe "Events", type: :request do
 
         expect(response.body).to include %(aria-label="Edit")
         expect(response.body).not_to include "Request response for every reserved spot"
+      end
+
+      # WHY: GHI-604 AC1.
+      it "offers Request response from all active members after Reserve a spot for every active member on an open event nobody is on" do
+        owner = create(:member, :active, :owner)
+        event = create(:event, group: owner.group, creator: owner)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        expect(page_text(response.body)).to match(/Reserve a spot for every active member.*Request response from all active members/)
+        expect(response.body).to include group_event_list_filling_path(event.group, event)
+      end
+
+      # WHY: GHI-604 AC3.
+      it "offers no Request response from all active members once anyone is on the list" do
+        owner = create(:member, :active, :owner)
+        event = create(:event, group: owner.group, creator: owner)
+        create(:registration, event:, member: create(:member, :active, group: owner.group), status: :yes)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        expect(response.body).to include "Reserve a spot for every active member"
+        expect(response.body).not_to include "Request response from all active members"
+      end
+
+      # WHY: GHI-604 N3, a paused member's spot keeps the list from being empty.
+      it "offers no Request response from all active members on a list holding only a paused member's spot" do
+        owner = create(:member, :active, :owner)
+        event = create(:event, group: owner.group, creator: owner)
+        create(:registration, event:, member: create(:member, :paused, group: owner.group), status: :reserved)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        expect(response.body).to include "Reserve a spot for every active member"
+        expect(response.body).not_to include "Request response from all active members"
+      end
+
+      # WHY: GHI-604 AC3.
+      it "offers no Request response from all active members on an event no longer open to answers" do
+        owner = create(:member, :active, :owner)
+        event = create(:event, group: owner.group, creator: owner, status: :concluded)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        expect(response.body).to include "Reserve a spot for every active member"
+        expect(response.body).not_to include "Request response from all active members"
       end
 
       it "states the tally in one line under the rows, above the buttons, with the paused and inactive members on the list" do

@@ -1,17 +1,24 @@
 <%# locals: (event:, may_fill:) %>
 <% anyone_to_reserve = may_fill && event.anyone_left_to_reserve? %>
 <% anyone_to_request = may_fill && event.anyone_left_to_request? %>
+<% empty_list_to_request = may_fill && event.empty_list_to_request? %>
 
-<% if anyone_to_reserve || anyone_to_request %>
+<% if anyone_to_reserve || anyone_to_request || empty_list_to_request %>
   <%# WHY: `shared/_form_actions`' container query rather than that partial, because it stacks in reverse to put a form's submit on top, while these two are a sequence that stacks in the order they are used. 36rem is where two equal shares hold the wider label, Request, measured in Chromium and rounded up; `button_to` makes the forms the row's children, so each button fills its form. %>
   <%# WHY: `h-auto` with the button's own height as its floor, because on a 320px phone the row is narrower than either label, which wraps onto two lines and needs the button to grow round it. %>
   <% button = "btn btn-sm btn-outline w-full h-auto min-h-(--size) py-1" %>
   <div class="@container">
     <div class="flex flex-col gap-2 @[36rem]:flex-row @[36rem]:*:flex-1">
-      <%# Each only while it can do something: every active member already listed, or already requested, leaves it nothing. %>
+      <%# Each only while it can do something: every active member already listed, or already requested, leaves it nothing, and anybody on the list leaves the empty list's request nothing. %>
       <% if anyone_to_reserve %>
         <%= button_to group_event_reservation_path(event.group, event), class: button do %>
           <%= icon :reserved, class: "size-icon-control" %>Reserve a spot for every active member
+        <% end %>
+      <% end %>
+
+      <% if empty_list_to_request %>
+        <%= button_to group_event_list_filling_path(event.group, event), class: button do %>
+          <%= icon :response_requested, class: "size-icon-control" %>Request response from all active members
         <% end %>
       <% end %>
 
