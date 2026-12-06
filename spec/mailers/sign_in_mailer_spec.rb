@@ -157,6 +157,15 @@ RSpec.describe SignInMailer, type: :mailer do
       expect(mail.subject).to eq("Your sign-in link for Riverside Choir")
     end
 
+    # WHY: GHI-601 N1, for the reason the unroutable destination gives; `url_from` lets this one through.
+    it "still sends the link when the join page's query cannot be parsed" do
+      user = create(:member, :active, group: create(:group, name: "Riverside Choir")).user
+
+      mail = described_class.link(user, return_to: "/join/new?token=%")
+
+      expect(mail.subject).to eq("Your sign-in link for Riverside Choir")
+    end
+
     # WHY: GHI-601 N1, for the reason the unroutable destination gives.
     it "still sends the link when the destination is no URI at all" do
       user = create(:member, :active, group: create(:group, name: "Riverside Choir")).user

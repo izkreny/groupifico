@@ -37,7 +37,7 @@ class SignInMailer < ApplicationMailer
       in [ "groups/invitations", "show" ] then user.groups.find_by(id: route[:group_id])
       else nil
       end
-    rescue URI::InvalidURIError, ActionController::RoutingError
+    rescue URI::InvalidURIError, ActionController::RoutingError, Rack::BadRequest
       nil
     end
 
