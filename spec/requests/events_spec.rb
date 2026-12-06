@@ -153,6 +153,31 @@ RSpec.describe "Events", type: :request do
         expect(page.at_xpath("//a[normalize-space()='Clear all']")&.[](:href)).to eq group_events_path(member.group, scope: "past")
       end
 
+      # WHY: #495 AC3 and AC4. The URL is the only place a filter lives, so carrying the created filter narrows the rows and the tab's count to the member's own events and draws its chip.
+      it "narrows the list, its count and its chips to the events the member created when the URL carries the created filter" do
+        member = create(:member, :active)
+        confirmed_event(member, days: 3, name: "Advent concert")
+        confirmed_event(create(:member, :active, group: member.group), days: 4, name: "Christmas concert")
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, created: "1")
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.css("a[aria-label^='Remove ']").map { [ it["aria-label"], it[:href] ] }, page.at_css("nav[aria-label='Event lists'] a").text, page.text.include?("Advent concert"), page.text.include?("Christmas concert") ]).to eq [ [ [ "Remove Created by me", group_events_path(member.group) ] ], "Upcoming (1)", true, false ]
+      end
+
+      # WHY: #495 AC2. A member who created none of the group's events is not offered the created filter, so a URL carrying it lists the events as though it were absent.
+      it "ignores the created filter in the URL for a member who created none of the group's events" do
+        member = create(:member, :active)
+        confirmed_event(create(:member, :active, group: member.group), days: 4, name: "Christmas concert")
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, created: "1")
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.at_css("a[aria-label^='Remove ']"), page.text.include?("Christmas concert") ]).to eq [ nil, true ]
+      end
+
       # WHY: #460 AC5. With no filter on there is nothing to remove, so no chip row is drawn.
       it "draws no chip row while no filter is on" do
         member = create(:member, :active)
