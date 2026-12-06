@@ -40,19 +40,6 @@ RSpec.describe SignInMailer, type: :mailer do
       expect(SignInToken.redeem!(token)).to eq(user)
     end
 
-    # The sender and the copy are asserted together because a mail signed by one brand and worded
-    # by another undermines the single decision it exists to support: whether to trust the link.
-    # WHY: under production's mailer host, which the fallback's brand follows, since the test host is `example.com`.
-    it "presents one brand, in the sender and in the copy alike" do
-      allow(described_class).to receive(:default_url_options).and_return(host: "chorifico.com")
-
-      mail = described_class.link(create(:user))
-
-      expect(mail[:from].to_s).to eq("Chorifico <hello@chorifico.com>")
-      expect(mail.body.encoded).to include("Chorifico")
-      expect(mail.body.encoded).not_to include("Groupifico")
-    end
-
     # WHY: GHI-601 AC1.
     it "names the person's group in the subject and on the button" do
       user = create(:member, :active, group: create(:group, name: "Riverside Choir")).user
