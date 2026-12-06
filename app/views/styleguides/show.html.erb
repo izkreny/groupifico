@@ -263,6 +263,10 @@
     <% end %>
   <% end %>
 
+  <%= render layout: "styleguides/section", locals: { title: "Member's events, as Manages and Created list them" } do |theme| %>
+    <%= render "members/events", group: @group, events: [ @ongoing, @next_up ], id: "#{theme}_events", name: "Manages" %>
+  <% end %>
+
   <%# WHY: the paused sample's own history, whose latest change is the one its form edits. %>
   <% if allowed_to?(:index?, Member::StatusChange.new(member: @paused)) %>
     <% changes = @paused.status_changes.order(starts_on: :desc).includes(updater: :profile) %>

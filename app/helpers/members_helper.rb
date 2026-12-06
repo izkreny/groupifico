@@ -33,11 +33,11 @@ module MembersHelper
     Member.statuses.keys.excluding("invited").map { [ it.capitalize, it ] }
   end
 
-  MEMBER_TABS = { "manages" => [ "Manages", "event" ], "status_history" => [ "Status history", "change" ] }.freeze
+  MEMBER_TABS = { "manages" => [ "Manages", "event" ], "created" => [ "Created", "event" ], "status_history" => [ "Status history", "change" ] }.freeze
 
   # WHY: a tab with nothing in it, or one the member may not see, is not drawn, and a missing, unknown or undrawn `open` opens the first tab drawn rather than answering 404, so every member lands on the same tab.
-  def member_tabs(group, member, managed_events:, status_changes:, open:)
-    counts = { "manages" => managed_events.size, "status_history" => status_changes.to_a.size }.select { |_, count| count.positive? }
+  def member_tabs(group, member, managed_events:, created_events:, status_changes:, open:)
+    counts = { "manages" => managed_events.size, "created" => created_events.size, "status_history" => status_changes.to_a.size }.select { |_, count| count.positive? }
     open = counts.keys.first unless counts.key?(open)
 
     counts.map do |key, count|

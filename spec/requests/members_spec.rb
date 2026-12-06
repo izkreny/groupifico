@@ -847,6 +847,60 @@ RSpec.describe "Members", type: :request do
         expect(html.at_css("#status_history")).to be_nil
       end
 
+      # WHY: GHI-595 AC1; a member holding no role sees the Created tab, named with its count and the noun it counts.
+      it "draws a Created tab, named with its count, to a member holding no role" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        create_list(:event, 2, group: reader.group, creator: target)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        tabs = Nokogiri::HTML(response.body).css("main nav.tabs a").map { [ it.text, it["aria-label"], it["href"] ] }
+        expect(tabs).to eq [ [ "Created (2)", "Created (2 events)", group_member_path(target.group, target, tab: "created") ] ]
+      end
+
+      # WHY: GHI-595 AC2; managing an event someone else created draws Manages alone.
+      it "draws no Created tab for a member who created no event" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        create(:event, group: reader.group, manager: target)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).css("main nav.tabs a").map(&:text)).to eq [ "Manages (1)" ]
+      end
+
+      # WHY: GHI-595 AC3; the member also manages an event, so the picked tab, not the first drawn, is what opens Created.
+      it "lists the events the member created on the Created tab, soonest first, each opening its event" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        create(:event, group: reader.group, manager: target, name: "Managed only", starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        autumn = create(:event, group: reader.group, creator: target, name: "Autumn concert", starts_at: 3.weeks.from_now, ends_at: 3.weeks.from_now + 2.hours)
+        tuesday = create(:event, group: reader.group, creator: target, name: "Tuesday rehearsal", starts_at: 1.week.from_now, ends_at: 1.week.from_now + 2.hours)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target, tab: "created")
+
+        links = Nokogiri::HTML(response.body).css("#created li a").map { [ it.text, it["href"] ] }
+        expect(links).to eq [ [ "Tuesday rehearsal", group_event_path(reader.group, tuesday) ], [ "Autumn concert", group_event_path(reader.group, autumn) ] ]
+      end
+
+      # WHY: GHI-595 AC4; with nothing managed, Created is the first tab drawn, so it opens with its panel alone.
+      it "opens Created when it is the first tab drawn" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        create(:event, group: reader.group, creator: target)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("main nav.tabs a[aria-current=page]").map(&:text)).to eq [ "Created (1)" ]
+        expect([ html.at_css("#created").present?, html.at_css("#manages") ]).to eq [ true, nil ]
+      end
+
       it "offers no edit link and no removal" do
         reader = create(:member, :active)
         target = create(:member, group: reader.group)
@@ -1007,6 +1061,19 @@ RSpec.describe "Members", type: :request do
 
         tabs = Nokogiri::HTML(response.body).css("main nav.tabs a").map { [ it.text, it["aria-label"], it["href"] ] }
         expect(tabs).to eq [ [ "Manages (2)", "Manages (2 events)", group_member_path(actor.group, target, tab: "manages") ], [ "Status history (3)", "Status history (3 changes)", group_member_path(actor.group, target, tab: "status_history") ] ]
+      end
+
+      # WHY: GHI-595 AC1; Created sits between Manages and Status history.
+      it "draws Created between Manages and Status history" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        create(:event, group: actor.group, creator: target, manager: target)
+        create(:event, group: actor.group, creator: target)
+        sign_in_as(actor.user)
+
+        get group_member_path(actor.group, target)
+
+        expect(Nokogiri::HTML(response.body).css("main nav.tabs a").map(&:text)).to eq [ "Manages (1)", "Created (2)", "Status history (1)" ]
       end
 
       # WHY: GHI-594 AC8, AC9; the first tab drawn opens, and only its panel is drawn.
