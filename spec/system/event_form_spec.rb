@@ -313,7 +313,7 @@ RSpec.describe "The event form", type: :system do
 
   # WHY: GHI-613 AC4.
   it "closes the request's confirm sheet on Close, leaving the form as it was filled" do
-    event = open_request_sheet_on_a_copy
+    event = open_request_sheet_on_a_copy(named: "Rehearsal")
     record_turbo_submissions
 
     within("dialog[open]") { click_button "Close" }
@@ -326,7 +326,7 @@ RSpec.describe "The event form", type: :system do
 
   # WHY: GHI-613 AC4.
   it "closes the request's confirm sheet on Escape, leaving the form as it was filled" do
-    event = open_request_sheet_on_a_copy
+    event = open_request_sheet_on_a_copy(named: "Rehearsal")
     record_turbo_submissions
 
     find("dialog[open]").send_keys(:escape)
@@ -339,7 +339,7 @@ RSpec.describe "The event form", type: :system do
 
   # WHY: GHI-613 AC4. A viewport corner through Ferrum's mouse, for the reasons `spec/system/confirm_sheet_spec.rb` gives on its own backdrop example.
   it "closes the request's confirm sheet on the backdrop, leaving the form as it was filled" do
-    event = open_request_sheet_on_a_copy
+    event = open_request_sheet_on_a_copy(named: "Rehearsal")
     record_turbo_submissions
 
     page.driver.browser.mouse.click(x: 4, y: 4)
@@ -652,13 +652,13 @@ RSpec.describe "The event form", type: :system do
       JAVASCRIPT
     end
 
-    # The copy screen with "Rehearsal" typed as its name, the request picked and its sheet open.
-    def open_request_sheet_on_a_copy
+    # The copy screen with `named` typed as its name, the request picked and its sheet open.
+    def open_request_sheet_on_a_copy(named:)
       actor = create(:member, :active, :events_administrator)
       event = create(:event, group: actor.group)
       sign_in_as actor.user
       visit duplicate_group_event_path(event.group, event)
-      fill_in "event_name", with: "Rehearsal"
+      fill_in "event_name", with: named
       choose "Request response from all active members"
       click_button "Create copy"
       expect(page).to have_css "dialog[open]"
