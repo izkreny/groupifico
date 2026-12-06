@@ -402,7 +402,7 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css(".list-col-wrap > p", text: "Who’s coming?").and be_accessible
   end
 
-  # WHY: #460 AC12. The sheet is only in the accessibility tree while it is open, which only a browser can make it, and its picks paint differently in each theme.
+  # WHY: #460 AC12 and #495 AC5. The sheet is only in the accessibility tree while it is open, which only a browser can make it, and its picks paint differently in each theme. Its owner created the event listed, so the sheet carries "Created by me" too.
   it "passes axe with the filter sheet open, in organic" do
     member = create(:member, :owner)
     next_event_for(member)
@@ -413,7 +413,7 @@ RSpec.describe "The events list", type: :system do
     visit group_events_path(member.group)
     click_button "Filter events"
 
-    expect(page).to have_css("dialog#event_filter_dialog[open]").and be_accessible
+    expect(page).to have_css("dialog#event_filter_dialog[open] input[aria-label='Created by me']").and be_accessible
   end
 
   it "passes axe with the filter sheet open, in organic-dark" do
@@ -426,7 +426,7 @@ RSpec.describe "The events list", type: :system do
     visit group_events_path(member.group)
     click_button "Filter events"
 
-    expect(page).to have_css("dialog#event_filter_dialog[open]").and be_accessible
+    expect(page).to have_css("dialog#event_filter_dialog[open] input[aria-label='Created by me']").and be_accessible
   end
 
   # WHY: #460 AC4. Answering a row in place redraws the count, so the count Back shows has to be that one, not the count the page first loaded with.

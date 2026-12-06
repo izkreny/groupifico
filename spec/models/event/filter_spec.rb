@@ -71,6 +71,31 @@ RSpec.describe Event::Filter do
 
         expect([ described_class.new(member, managed: "no").managed?, described_class.new(member, managed: "banana").managed? ]).to eq [ false, false ]
       end
+
+      # WHY: #495 AC2. "Created by me" is offered only to someone who created one of the group's events, so anyone else's is dropped and the list reads as though it were absent.
+      it "drops the created filter for a member who created none of the group's events" do
+        create(:event, :from_the_future, group: member.group, creator: create(:member, :active, group: member.group), status: :confirmed, name: "Advent concert")
+
+        filter = described_class.new(member, created: "1")
+
+        expect([ filter.created_offered?, filter.created?, names(filter) ]).to eq [ false, false, [ "Advent concert" ] ]
+      end
+
+      # WHY: #495 AC1. Someone who created one of the group's events is offered the pick, and their pick is kept.
+      it "keeps the created filter for a member who created one of the group's events" do
+        upcoming
+
+        filter = described_class.new(member, created: "1")
+
+        expect([ filter.created_offered?, filter.created? ]).to eq [ true, true ]
+      end
+
+      # WHY: #495 AC2. The sheet sends "1" and nothing else, so any other value is one the list does not offer.
+      it "drops a created value the sheet does not send" do
+        upcoming
+
+        expect([ described_class.new(member, created: "no").created?, described_class.new(member, created: "banana").created? ]).to eq [ false, false ]
+      end
     end
   end
 
@@ -88,6 +113,25 @@ RSpec.describe Event::Filter do
       upcoming(name: "Christmas concert")
 
       expect(names(described_class.new(member, managed: "1"))).to eq [ "Advent concert" ]
+    end
+
+    # WHY: #495 AC3. Choosing it narrows the list to the events the member created.
+    it "narrows the list to the events the member created" do
+      upcoming(name: "Advent concert")
+      upcoming(name: "Christmas concert", creator: create(:member, :active, group: member.group))
+
+      expect(names(described_class.new(member, created: "1"))).to eq [ "Advent concert" ]
+    end
+
+    # WHY: #495 AC3. It narrows whichever tab is open, and together with every other filter rather than in place of one.
+    it "narrows another tab to the events the member created, with every other filter on" do
+      other = create(:member, :active, group: member.group)
+      [ [ "Autumn fair", member ], [ "Summer gig", other ] ].each do |name, creator|
+        event = create(:event, :from_the_past, group: member.group, creator:, manager: member, name:, category: :gig, status: :confirmed)
+        create(:registration, member:, event:, status: :yes)
+      end
+
+      expect(names(described_class.new(member, scope: "past", categories: %w[ gig ], answers: %w[ yes ], managed: "1", created: "1"))).to eq [ "Autumn fair" ]
     end
 
     it "narrows the list to the events the member answered as picked" do
@@ -215,6 +259,16 @@ RSpec.describe Event::Filter do
 
       expect(described_class.new(member, may_edit_managed: true).counts(member.group.events)["to_do"]).to eq 2
     end
+
+    # WHY: #495 AC4. The created filter counts toward every tab, as every other filter does.
+    it "counts each list under the created filter" do
+      other = create(:member, :active, group: member.group)
+      upcoming(name: "Advent concert")
+      upcoming(name: "Christmas concert", creator: other)
+      create(:event, :from_the_past, group: member.group, creator: other, name: "Autumn fair")
+
+      expect(described_class.new(member, created: "1").counts(member.group.events)).to eq({ nil => 1, "past" => 0, "to_do" => 0, "canceled" => 0 })
+    end
   end
 
   describe "#whos_coming?" do
@@ -246,6 +300,13 @@ RSpec.describe Event::Filter do
 
       expect(described_class.new(member, managed: "1").narrowed?).to be true
     end
+
+    # WHY: #495 AC4. The created filter lights the funnel like every other filter.
+    it "is true with only the created filter on" do
+      upcoming
+
+      expect(described_class.new(member, created: "1").narrowed?).to be true
+    end
   end
 
   describe "#cleared" do
@@ -273,6 +334,17 @@ RSpec.describe Event::Filter do
       expect(described_class.new(member, categories: %w[ gig ], managed: "1").chips).to eq [
         [ "Gig", { managed: "1" } ],
         [ "Managed by me", { category: %w[ gig ] } ]
+      ]
+    end
+
+    # WHY: #495 AC4. The created chip's ✕ drops the created filter alone, and it follows the managed chip as the sheet orders them.
+    it "gives the created chip the parameters that drop it alone" do
+      upcoming(manager: member)
+
+      expect(described_class.new(member, categories: %w[ gig ], managed: "1", created: "1").chips).to eq [
+        [ "Gig", { managed: "1", created: "1" } ],
+        [ "Managed by me", { category: %w[ gig ], created: "1" } ],
+        [ "Created by me", { category: %w[ gig ], managed: "1" } ]
       ]
     end
   end

@@ -11,8 +11,13 @@
   <% end %>
 <% end %>
 
-<% if filter.managed_offered? %>
+<% if filter.miscellaneous_offered? %>
   <%= render layout: "shared/filter_fieldset", locals: { legend: "Miscellaneous" } do %>
-    <%= render "shared/filter_pick", name: "managed", value: "1", checked: filter.managed?, caption: Event::Filter::MISCELLANEOUS["managed"], id: id.(:managed) %>
+    <% if filter.managed_offered? %>
+      <%= render "shared/filter_pick", name: "managed", value: "1", checked: filter.managed?, caption: Event::Filter::MISCELLANEOUS["managed"], id: id.(:managed) %>
+    <% end %>
+    <% if filter.created_offered? %>
+      <%= render "shared/filter_pick", name: "created", value: "1", checked: filter.created?, caption: Event::Filter::MISCELLANEOUS["created"], id: id.(:created) %>
+    <% end %>
   <% end %>
 <% end %>
