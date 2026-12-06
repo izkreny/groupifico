@@ -62,6 +62,13 @@ RSpec.describe RegistrationMailer, type: :mailer do
       expect(mail.html_part.decoded).to include(%(href="#{url}"))
     end
 
+    # WHY: GHI-601 AC7, since the emailed sign-in link carries the event's page and signing in redirects there.
+    it "says signing in brings the member back to the event's page, in both parts" do
+      mail = described_class.response_requested(create(:registration))
+
+      expect([ mail.html_part.decoded, mail.text_part.decoded ]).to all(include("If you are not signed in, the link opens the sign-in form first and brings you back to this event's page once you are signed in."))
+    end
+
     it "reaches a member who has never signed in" do
       registration = create(:registration, member: create(:member, user: create(:user, email: "new@example.com", first_signed_in_at: nil)))
 
@@ -82,25 +89,25 @@ RSpec.describe RegistrationMailer, type: :mailer do
       expect(mail.html_part.decoded).to include("body { font-size: 16px; }")
     end
 
-    # WHY: GHI-600 AC2 and GHI-600 AC3, the button's styles inline on the link so a client that drops the style block still draws it, and no image standing in for it.
+    # WHY: GHI-600 AC2 and GHI-600 AC3, the button's styles inline on the link so a client that drops the style block still draws it, and no image standing in for it; GHI-601 AC7 for its words.
     it "draws the event page's link as a button, without an image" do
       registration = create(:registration)
 
       mail = described_class.response_requested(registration)
 
       link = Nokogiri::HTML(mail.html_part.decoded).at_css("a[href='http://example.com/groups/#{registration.event.group_id}/events/#{registration.event_id}']")
-      expect(link.text).to eq("Answer on the event's page")
+      expect(link.text).to eq("Answer")
       expect(link[:style].split(";").to_h { it.split(":", 2).map(&:strip) }).to include("background-color", "color", "padding", "border-radius")
       expect(mail.html_part.decoded).not_to include("<img")
     end
 
-    # WHY: GHI-600 AC4.
+    # WHY: GHI-600 AC4 and GHI-601 AC8.
     it "shows the link in the text part as its words, a colon and the URL on the next line" do
       registration = create(:registration)
 
       mail = described_class.response_requested(registration)
 
-      expect(mail.text_part.decoded).to match(%r{^Answer on the event's page:\r?\nhttp://example\.com/groups/#{registration.event.group_id}/events/#{registration.event_id}\r?$})
+      expect(mail.text_part.decoded).to match(%r{^Answer:\r?\nhttp://example\.com/groups/#{registration.event.group_id}/events/#{registration.event_id}\r?$})
     end
   end
 end
