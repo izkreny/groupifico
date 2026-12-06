@@ -80,6 +80,8 @@ Held by upstream requirements rather than by anything in this repository, so `Ge
 
 - **`diff-lcs`** stays below 2.0. `rspec-expectations` and `rspec-mocks` both require `diff-lcs (>= 1.2.0, < 2.0)`. It moves when rspec does.
 - **`marcel`** stays below 2.0. Rails' `activestorage` requires `marcel (~> 1.0)`. It moves when Rails does.
+- **`net-ssh`** stays below 8.0. `kamal` requires `net-ssh (~> 7.3)`. It moves when kamal does.
+- **`prism`** stays below 2.0. `ruby-lsp` requires `prism (>= 1.2, < 2.0)`. It moves when ruby-lsp does.
 
 ## A Dependabot pull request is a notification, and is never merged
 

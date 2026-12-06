@@ -22,7 +22,7 @@ This is the restore to use for checking a backup, and for recovering records del
 ```sh
 bin/kamal secrets print | grep '^LITESTREAM_' > tmp/litestream.env
 mkdir -p tmp/restore
-docker run --rm --env-file tmp/litestream.env -v $PWD/config/litestream.yml:/etc/litestream.yml:ro -v $PWD/tmp/restore:/restore litestream/litestream:0.5.18 restore -config /etc/litestream.yml -o /restore/production.sqlite3 /rails/storage/production.sqlite3
+docker run --rm --env-file tmp/litestream.env -v $PWD/config/litestream.yml:/etc/litestream.yml:ro -v $PWD/tmp/restore:/restore litestream/litestream:0.5.19 restore -config /etc/litestream.yml -o /restore/production.sqlite3 /rails/storage/production.sqlite3
 rm tmp/litestream.env
 sqlite3 -readonly tmp/restore/production.sqlite3 'PRAGMA integrity_check'
 ```
@@ -39,7 +39,7 @@ The accessory runs Litestream with `-restore-if-db-not-exists`, so on a server w
 2. Create the storage volume and hand it to the application's user, `1000:1000`, which the accessory also runs as. A volume Docker creates for the accessory alone is owned by root, and the restore cannot write into it:
 
    ```sh
-   bin/kamal server exec "docker run --rm --user 0:0 --entrypoint chown -v groupifico_storage:/rails/storage litestream/litestream:0.5.18 1000:1000 /rails/storage"
+   bin/kamal server exec "docker run --rm --user 0:0 --entrypoint chown -v groupifico_storage:/rails/storage litestream/litestream:0.5.19 1000:1000 /rails/storage"
    ```
 
 3. Boot the accessory alone, so the database is back before the application creates an empty one:

@@ -45,6 +45,12 @@ Remove the worktree before deleting the branch, `git worktree remove .claude/wor
 
 One vocabulary, three places: the branch name, the commit headers on the branch, and the pull request title.
 
+## Milestones
+
+Every issue except an epic carries a milestone, so `gh issue list --milestone` and the tracker's ordering find every issue the work lands on. `BACKLOG` is the milestone when no release fits yet.
+
+An epic never carries one. It is a context container, grouping issues by what they are part of, while a milestone is a release, grouping them by when they ship, and an epic's children routinely ship in different releases. This overrides the tracker skill's advice to milestone the epic too.
+
 ## CI check-run names
 
 `main` requires exactly these: `lint`, `scan_js`, `scan_ruby`, `test`. Requiring anything beyond them is a decision rather than a default.

@@ -9,7 +9,7 @@ module StyleguidesHelper
     concluded: "An event's status: the Status choice on the event form, the event's row on the events list, and the status line on the event screen.",
     canceled: "An event's status: the Status choice on the event form, the event's row on the events list, and the status line on the event screen.",
     reserved: "A registration with no response requested yet: the badge beside a name on the event's roster, for a member who cannot request one, Reserve a spot for every active member under the roster, and the reserved count in the tally on the next-up card, a To do row and the event screen.",
-    response_requested: "A registration with a response requested and unanswered: the request button and badge on a roster row, Request response for every reserved spot under the roster, and the no-reply count.",
+    response_requested: "A registration with a response requested and unanswered: the request button and badge on a roster row, Request response from all active members and Request response for every reserved spot under the roster, and the no-reply count.",
     yes: "An answer: the reply button and badge on a roster row, its count in Who's coming, on the next-up card and on a To do row, and the member's own answer on the events list.",
     maybe: "An answer: the reply button and badge on a roster row, its count in Who's coming, on the next-up card and on a To do row, and the member's own answer on the events list.",
     no: "An answer: the reply button and badge on a roster row, its count in Who's coming, on the next-up card and on a To do row, and the member's own answer on the events list.",

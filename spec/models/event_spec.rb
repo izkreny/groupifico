@@ -800,6 +800,48 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe "#empty_list_to_request?" do
+    # WHY: GHI-604 AC1.
+    it "answers true on an open event nobody is on, with an active member to ask" do
+      event = create(:event)
+
+      expect(event).to be_empty_list_to_request
+    end
+
+    # WHY: GHI-604 AC3.
+    it "answers false once anyone is on the list, though an active member is still off it" do
+      event = create(:event)
+      create(:registration, event:, member: event.creator, status: :yes)
+      create(:member, :active, group: event.group)
+
+      expect(event).not_to be_empty_list_to_request
+    end
+
+    # WHY: GHI-604 N3, a paused member's spot is somebody on the list, though an active member is still left to reserve.
+    it "answers false on a list holding only a paused member's spot" do
+      event = create(:event)
+      create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
+
+      expect([ event.anyone_left_to_reserve?, event.empty_list_to_request? ]).to eq [ true, false ]
+    end
+
+    # WHY: GHI-604 AC3.
+    it "answers false on a concluded or canceled event" do
+      concluded = create(:event, status: :concluded)
+      canceled = create(:event, status: :canceled)
+
+      expect([ concluded.empty_list_to_request?, canceled.empty_list_to_request? ]).to eq [ false, false ]
+    end
+
+    # WHY: GHI-604 AC3.
+    it "answers false in a group with no active member" do
+      group = create(:group)
+      event = create(:event, group:, creator: create(:member, :paused, group:))
+
+      expect(event).not_to be_empty_list_to_request
+    end
+  end
+
   describe "#duplicate" do
     let(:event)            { create(:event, status: :confirmed) }
     let(:duplicated_event) { event.duplicate }

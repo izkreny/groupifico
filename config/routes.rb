@@ -64,6 +64,8 @@ Rails.application.routes.draw do
       resource :response_request, only: :create, module: :events
       # WHY: reserving for everyone off the list at once is a resource of the event's for the same reason: `create` holds a place for each and requests nothing.
       resource :reservation, only: :create, module: :events
+      # WHY: filling an empty list from the roster is the form's "Request response from all active members" pressed after the save, so it is a resource of the event's named for the form's `list_filling`: `create` holds a place for every active member and requests each response.
+      resource :list_filling, only: :create, module: :events
       # WHY: the order the list is drawn in is a setting the reader changes rather than a record, so it is one singular resource with `update` alone.
       resource :roster_order, only: :update, module: :events
     end

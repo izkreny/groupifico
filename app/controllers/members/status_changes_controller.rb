@@ -16,7 +16,7 @@ class Members::StatusChangesController < ApplicationController
     authorize! @status_change
 
     if @status_change.add
-      redirect_to group_member_path(@group, @member), notice: "Status change was successfully added.", status: :see_other
+      redirect_to group_member_path(@group, @member, tab: "status_history"), notice: "Status change was successfully added.", status: :see_other
     else
       render :new, status: :unprocessable_content
     end
@@ -30,7 +30,7 @@ class Members::StatusChangesController < ApplicationController
     authorize! @status_change
 
     if @status_change.revise(**status_change_params)
-      redirect_to group_member_path(@group, @member), notice: "Status change was successfully updated.", status: :see_other
+      redirect_to group_member_path(@group, @member, tab: "status_history"), notice: "Status change was successfully updated.", status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
@@ -40,9 +40,9 @@ class Members::StatusChangesController < ApplicationController
     authorize! @status_change
 
     if @status_change.remove
-      redirect_to group_member_path(@group, @member), notice: "Status change was successfully removed.", status: :see_other
+      redirect_to group_member_path(@group, @member, tab: "status_history"), notice: "Status change was successfully removed.", status: :see_other
     else
-      redirect_to group_member_path(@group, @member), alert: @status_change.errors.full_messages.to_sentence, status: :see_other
+      redirect_to group_member_path(@group, @member, tab: "status_history"), alert: @status_change.errors.full_messages.to_sentence, status: :see_other
     end
   end
 

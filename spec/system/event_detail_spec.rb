@@ -836,6 +836,78 @@ RSpec.describe "The event detail", type: :system do
     expect(insets).to eq [ [ 7, 7 ], [ 7, 7 ] ]
   end
 
+  # WHY: GHI-604 AC2. Which member is offered the button is `spec/requests/events_spec.rb`'s; that the press lands back on the event screen with its count is what a browser adds.
+  it "requests a response from every active member of an empty list and lands back on the event" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+
+    visit group_event_path(event.group, event)
+    open_roster
+    expect(page).to be_accessible
+    expect(text_contrast(request_from_all_active_members(event))).to be >= ContrastHelper::WCAG_AA
+    click_button "Request response from all active members"
+
+    expect(page).to have_current_path group_event_path(event.group, event)
+    expect(page).to have_text "2 responses requested."
+  end
+
+  # WHY: GHI-604 AC1. An empty list's pair shares the widest roster row as #584's pair does, Reserve first, each label on one line at the 32px of every small button.
+  it "shares one line equally between an empty list's buttons on a desktop, Reserve first, in light" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(list_filling_layout(event, empty_list_filling_buttons(event))).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response from all active members", 284 ] ], "lines" => 1 })
+    expect(empty_list_filling_buttons(event).map { |selector| find(selector).evaluate_script("Math.round(this.getBoundingClientRect().height)") }).to eq [ 32, 32 ]
+    expect(empty_list_filling_buttons(event).map { border_contrast(it) }).to all be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  it "shares one line equally between an empty list's buttons on a desktop, Reserve first, in dark" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(list_filling_layout(event, empty_list_filling_buttons(event))).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response from all active members", 284 ] ], "lines" => 1 })
+    expect(empty_list_filling_buttons(event).map { border_contrast(it) }).to all be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-604 AC1. A phone stacks an empty list's pair at the roster row's full width, Reserve on top.
+  it "stacks an empty list's buttons full width on a phone, Reserve on top, in light" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(list_filling_layout(event, empty_list_filling_buttons(event))).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response from all active members", 326 ] ], "lines" => 2 })
+  end
+
+  it "stacks an empty list's buttons full width on a phone, Reserve on top, in dark" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(list_filling_layout(event, empty_list_filling_buttons(event))).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response from all active members", 326 ] ], "lines" => 2 })
+  end
+
   it "sets Who’s coming as a 16px heading" do
     owner, event, = rostered_event
     sign_in_as owner.user
@@ -1118,8 +1190,16 @@ RSpec.describe "The event detail", type: :system do
     [ "form[action='#{group_event_reservation_path(event.group, event)}'] .btn", request_every_reserved_spot(event) ]
   end
 
-  def list_filling_layout(event)
-    layout_of("arguments[0].map(selector => document.querySelector(selector))", list_filling_buttons(event))
+  def list_filling_layout(event, buttons = list_filling_buttons(event))
+    layout_of("arguments[0].map(selector => document.querySelector(selector))", buttons)
+  end
+
+  def empty_list_filling_buttons(event)
+    [ "form[action='#{group_event_reservation_path(event.group, event)}'] .btn", request_from_all_active_members(event) ]
+  end
+
+  def request_from_all_active_members(event)
+    "form[action='#{group_event_list_filling_path(event.group, event)}'] .btn"
   end
 
   def request_every_reserved_spot(event)
@@ -1167,5 +1247,15 @@ RSpec.describe "The event detail", type: :system do
     create(:registration, event:, member: carla, status: :response_requested)
 
     [ owner, event, ben ]
+  end
+
+  # An open event nobody is on yet, in a group of two active members.
+  def empty_listed_event
+    group = create(:group)
+    owner = create(:member, :active, :owner, group:)
+    create(:member, :active, group:)
+    event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+
+    [ owner, event ]
   end
 end

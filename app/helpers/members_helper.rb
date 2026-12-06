@@ -3,6 +3,13 @@ module MembersHelper
 
   RoleChoice = Data.define(:name, :label, :hint, :implied)
 
+  # WHY: whole class names rather than a `badge-#{…}` built from the status, because Tailwind compiles only the names it finds written out.
+  STATUS_BADGE_CLASSES = { "invited" => "badge-soft badge-info", "active" => "badge-soft badge-success", "paused" => "badge-soft badge-warning", "inactive" => "badge-ghost" }.freeze
+
+  def member_status_badge(status)
+    tag.span status, class: [ "badge badge-sm", STATUS_BADGE_CLASSES.fetch(status) ]
+  end
+
   # The tag a role reads as on the roster and the member screen, per the frames' legend: `owner`,
   # `admin`, `events admin`, `members admin`. Derived rather than listed, so a further module role
   # in `Role::NAMES` gets its tag with no change here.
@@ -24,6 +31,19 @@ module MembersHelper
   # WHY: `invited` is no choice a status change offers, because a member enters it only by being invited and leaves it only by their own Join or Decline.
   def member_status_choices
     Member.statuses.keys.excluding("invited").map { [ it.capitalize, it ] }
+  end
+
+  MEMBER_TABS = { "manages" => [ "Manages", "event" ], "status_history" => [ "Status history", "change" ] }.freeze
+
+  # WHY: a tab with nothing in it, or one the member may not see, is not drawn, and a missing, unknown or undrawn `open` opens the first tab drawn rather than answering 404, so every member lands on the same tab.
+  def member_tabs(group, member, managed_events:, status_changes:, open:)
+    counts = { "manages" => managed_events.size, "status_history" => status_changes.to_a.size }.select { |_, count| count.positive? }
+    open = counts.keys.first unless counts.key?(open)
+
+    counts.map do |key, count|
+      name, noun = MEMBER_TABS.fetch(key)
+      { key:, name:, count:, noun:, path: group_member_path(group, member, tab: key), current: key == open }
+    end
   end
 
   def member_joined_on(member)
