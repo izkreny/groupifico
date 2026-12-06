@@ -165,7 +165,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         get edit_group_member_status_change_path(actor.group, member, change_on(member, Date.new(2026, 9, 14)))
 
-        expect(Nokogiri::HTML(response.body).at_css("dialog p[id$='_body']").text).to eq "#{member.full_name} goes back to paused, as from 1 Jun 2026. Their places on events that have not ended are taken off, and so are their unanswered ones on events since 1 Jun 2026 that are still open to answers. This can't be undone."
+        expect(Nokogiri::HTML(response.body).at_css("dialog p[id$='_body']").text).to eq "#{member.full_name} goes back to paused, as from 1 Jun 2026. Their spots on events that have not ended are taken off, and so are their unanswered ones on events since 1 Jun 2026 that are still open to answers. This can't be undone."
       end
 
       # WHY: GHI-477 AC7.

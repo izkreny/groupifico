@@ -32,7 +32,7 @@ module RegistrationsHelper
     if registration.response_requested?
       "Response requested"
     elsif registration.reserved?
-      "Place reserved, no response requested yet"
+      "Spot reserved, no response requested yet"
     else
       registration.status.capitalize
     end

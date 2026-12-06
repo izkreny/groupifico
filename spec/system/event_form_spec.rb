@@ -243,10 +243,10 @@ RSpec.describe "The event form", type: :system do
     sign_in_as actor.user
 
     visit duplicate_group_event_path(event.group, event)
-    choose "Reserve a place for every active member"
+    choose "Reserve a spot for every active member"
     choose "Request response from all active members"
 
-    expect(page).to have_unchecked_field "Reserve a place for every active member"
+    expect(page).to have_unchecked_field "Reserve a spot for every active member"
     click_button "Create copy"
 
     expect(page).to have_text "Event was successfully created."
@@ -261,7 +261,7 @@ RSpec.describe "The event form", type: :system do
 
     visit duplicate_group_event_path(event.group, event)
     choose "Not now"
-    choose "Reserve a place for every active member"
+    choose "Reserve a spot for every active member"
     click_button "Create copy"
 
     expect(page).to have_text "Event was successfully created."

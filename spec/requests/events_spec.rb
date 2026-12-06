@@ -510,7 +510,7 @@ RSpec.describe "Events", type: :request do
         get group_events_path(member.group)
 
         row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(reserved_row)}")
-        expect([ row.css("svg[aria-label='Place reserved, no response requested yet']").size, row.css("form").size ]).to eq [ 1, 0 ]
+        expect([ row.css("svg[aria-label='Spot reserved, no response requested yet']").size, row.css("form").size ]).to eq [ 1, 0 ]
       end
     end
 
@@ -1154,7 +1154,7 @@ RSpec.describe "Events", type: :request do
 
         expect(page_text(response.body)).to include "Ben Cole"
         expect(response.body).not_to include "Yes for Ben Cole"
-        expect(response.body).not_to include "Request a response from Ben Cole", "Request the rest"
+        expect(response.body).not_to include "Request a response from Ben Cole", "Request response for every reserved spot"
       end
 
       it "offers neither Duplicate nor Edit" do
@@ -1268,7 +1268,7 @@ RSpec.describe "Events", type: :request do
 
         get group_event_path(event.group, event)
 
-        expect(response.body).to include "Place reserved, no response requested yet"
+        expect(response.body).to include "Spot reserved, no response requested yet"
         expect(response.body).not_to include "Yes for Ben Cole"
         # With no pill lit to say where an answered row stands, the status icon says it instead.
         expect(response.body).to include %(title="Yes")
@@ -1283,7 +1283,7 @@ RSpec.describe "Events", type: :request do
 
         fragment = Nokogiri::HTML(response.body)
         ben, carla = [ "Ben Cole", "Carla Duke" ].map { fragment.at_xpath("//tr[td[text()='#{it}']]") }
-        expect(ben.css("span[title]").map { it["title"] }).to eq [ "Place reserved, no response requested yet" ]
+        expect(ben.css("span[title]").map { it["title"] }).to eq [ "Spot reserved, no response requested yet" ]
         expect(ben.at_css("button[aria-label^='Request a response from Ben Cole']")["class"]).to include "text-icon-muted"
         expect(carla.css("span[title]")).to be_empty
         expect(carla.at_css("button[aria-label='Response requested from Carla Duke']")["class"]).to include "text-info"
@@ -1347,7 +1347,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include "Request a response from Dan Ellis"
       end
 
-      it "offers no paper plane and no Request the rest on a concluded event" do
+      it "offers no paper plane and no Request response for every reserved spot on a concluded event" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         event.update!(status: :concluded)
@@ -1356,20 +1356,20 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         expect(page_text(response.body)).to include "Ben Cole"
-        expect(response.body).not_to include "Request a response from Ben Cole", "Request the rest"
+        expect(response.body).not_to include "Request a response from Ben Cole", "Request response for every reserved spot"
       end
 
-      it "offers Request the rest while an active member's place is only held" do
+      it "offers Request response for every reserved spot while an active member's place is only held" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         sign_in_as(owner.user)
 
         get group_event_path(event.group, event)
 
-        expect(response.body).to include "Request the rest", group_event_response_request_path(event.group, event)
+        expect(response.body).to include "Request response for every reserved spot", group_event_response_request_path(event.group, event)
       end
 
-      it "offers Reserve a place for everyone while an active member is off the list" do
+      it "offers Reserve a spot for every active member while an active member is off the list" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         create(:member, :active, group: owner.group)
@@ -1377,10 +1377,10 @@ RSpec.describe "Events", type: :request do
 
         get group_event_path(event.group, event)
 
-        expect(response.body).to include "Reserve a place for everyone", group_event_reservation_path(event.group, event)
+        expect(response.body).to include "Reserve a spot for every active member", group_event_reservation_path(event.group, event)
       end
 
-      it "offers no Reserve a place for everyone once every active member is listed" do
+      it "offers no Reserve a spot for every active member once every active member is listed" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         owner.group.members.active.where.not(id: event.registrations.select(:member_id)).find_each { create(:registration, event:, member: it) }
@@ -1388,10 +1388,10 @@ RSpec.describe "Events", type: :request do
 
         get group_event_path(event.group, event)
 
-        expect(response.body).not_to include "Reserve a place for everyone"
+        expect(response.body).not_to include "Reserve a spot for every active member"
       end
 
-      it "offers no Request the rest once every active member's response is requested" do
+      it "offers no Request response for every reserved spot once every active member's response is requested" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         event.registrations.reserved.update_all(status: :response_requested)
@@ -1400,7 +1400,7 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         expect(response.body).to include %(aria-label="Edit")
-        expect(response.body).not_to include "Request the rest"
+        expect(response.body).not_to include "Request response for every reserved spot"
       end
 
       it "states the tally in one line under the rows, above the buttons, with the paused and inactive members on the list" do
@@ -1412,7 +1412,7 @@ RSpec.describe "Events", type: :request do
 
         get group_event_path(event.group, event)
 
-        expect(page_text(response.body)).to match(/Carla Duke.*4 of 5 active members are on the list\. 1 paused member is on the list too\..*Reserve a place for everyone/)
+        expect(page_text(response.body)).to match(/Carla Duke.*4 of 5 active members are on the list\. 1 paused member is on the list too\..*Reserve a spot for every active member/)
       end
     end
 
@@ -1460,9 +1460,9 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         expect(page_text(response.body)).to match(/Alice Bird.*Ben Cole.*Carla Duke/)
-        expect(response.body).to include "Place reserved, no response requested yet", "Response requested"
+        expect(response.body).to include "Spot reserved, no response requested yet", "Response requested"
         expect(response.body).not_to include "Yes for Ben Cole"
-        expect(response.body).not_to include "Yes for #{member.full_name}", "Request a response from Ben Cole", "Request the rest", "Reserve a place for everyone"
+        expect(response.body).not_to include "Yes for #{member.full_name}", "Request a response from Ben Cole", "Request response for every reserved spot", "Reserve a spot for every active member"
       end
 
       it "draws the list by status when the reader last chose it, with the Response header marked sorted" do
@@ -1662,7 +1662,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include "Yes for Ben Cole"
       end
 
-      it "offers the paper plane and Request the rest, because filling the event is the manager's job" do
+      it "offers the paper plane and Request response for every reserved spot, because filling the event is the manager's job" do
         manager = create(:member, :active)
         event = detailed_event(manager)
         event.update!(manager:)
@@ -1671,7 +1671,7 @@ RSpec.describe "Events", type: :request do
 
         get group_event_path(event.group, event)
 
-        expect(response.body).to include "Request a response from Ben Cole", "Request the rest"
+        expect(response.body).to include "Request a response from Ben Cole", "Request response for every reserved spot"
       end
     end
 
@@ -1780,7 +1780,7 @@ RSpec.describe "Events", type: :request do
         expect(response).to have_http_status :ok
       end
 
-      it "picks reserving a place for everyone" do
+      it "picks reserving a spot for every active member" do
         actor = create(:member, :active, :events_administrator)
         sign_in_as(actor.user)
 
@@ -1887,7 +1887,7 @@ RSpec.describe "Events", type: :request do
       end
 
       # The app's alert kinds and nothing custom: the copy's note is an info alert, announced politely since it describes the form rather than reporting a failure.
-      it "picks reserving a place for everyone, since the copy is a new event" do
+      it "picks reserving a spot for every active member, since the copy is a new event" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, group: actor.group)
         sign_in_as(actor.user)
