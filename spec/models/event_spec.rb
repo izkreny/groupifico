@@ -800,6 +800,19 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe "#left_to_request_count" do
+    # WHY: GHI-612 AC2.
+    it "counts the active members holding a reserved spot, leaving out a paused member's spot and a requested row" do
+      event = create(:event)
+      create(:registration, event:, member: event.creator, status: :reserved)
+      create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
+      create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
+      create(:registration, event:, member: create(:member, :active, group: event.group), status: :response_requested)
+
+      expect(event.left_to_request_count).to eq 2
+    end
+  end
+
   describe "#empty_list_to_request?" do
     # WHY: GHI-604 AC1.
     it "answers true on an open event nobody is on, with an active member to ask" do
