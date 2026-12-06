@@ -385,12 +385,12 @@ RSpec.describe "The event form", type: :system do
 
     visit duplicate_group_event_path(event.group, event)
     expect(page).to have_checked_field "Reserve a spot for every active member"
-    reserving = find_button("Create copy")["aria-haspopup"]
+    reserving = find_button("Create copy").then { [ it["aria-haspopup"], it["aria-controls"] ] }
     choose "Request response from all active members"
-    requesting = find_button("Create copy")["aria-haspopup"]
+    requesting = find_button("Create copy").then { [ it["aria-haspopup"], it["aria-controls"] ] }
     choose "Not now"
 
-    expect([ reserving, requesting, find_button("Create copy")["aria-haspopup"] ]).to eq [ nil, "dialog", nil ]
+    expect([ reserving, requesting, find_button("Create copy").then { [ it["aria-haspopup"], it["aria-controls"] ] } ]).to eq [ [ nil, nil ], [ "dialog", "request_all_event" ], [ nil, nil ] ]
   end
 
   # WHY: the sheet confirms the emails and replaces no validation, so a refused save draws the errors with the sheet closed (#613 N3).
