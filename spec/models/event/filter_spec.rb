@@ -126,10 +126,10 @@ RSpec.describe Event::Filter do
     # WHY: #495 AC3. It narrows whichever tab is open, and together with every other filter rather than in place of one.
     it "narrows another tab to the events the member created, with every other filter on" do
       other = create(:member, :active, group: member.group)
-      [ [ "Autumn fair", member ], [ "Summer gig", other ] ].each do |name, creator|
-        event = create(:event, :from_the_past, group: member.group, creator:, manager: member, name:, category: :gig, status: :confirmed)
-        create(:registration, member:, event:, status: :yes)
-      end
+      mine = create(:event, :from_the_past, group: member.group, creator: member, manager: member, name: "Autumn fair", category: :gig, status: :confirmed)
+      theirs = create(:event, :from_the_past, group: member.group, creator: other, manager: member, name: "Summer gig", category: :gig, status: :confirmed)
+      create(:registration, member:, event: mine, status: :yes)
+      create(:registration, member:, event: theirs, status: :yes)
 
       expect(names(described_class.new(member, scope: "past", categories: %w[ gig ], answers: %w[ yes ], managed: "1", created: "1"))).to eq [ "Autumn fair" ]
     end
