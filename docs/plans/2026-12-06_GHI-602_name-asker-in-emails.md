@@ -30,8 +30,8 @@ The gates cannot see how the email reads in a real mail client; the mailer spec 
 
 ## Open questions
 
-- ::Q1:: AC1 writes the sentence as "{event name}, {event date and time}", while #600's AC7 joins the two with "on", with both bold in the HTML part, and a spec holds it. The asker is what this issue changes, so the plan keeps "on" and changes only the sentence's opening name; say if the comma is meant to replace it.
+None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Should the email keep "on" between the event's name and its date, as #600's AC7 set it, rather than AC1's comma? Keep "on": AC1's wording on #602 was corrected to match, and no code changes.
