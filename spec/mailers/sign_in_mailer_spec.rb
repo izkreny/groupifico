@@ -49,5 +49,30 @@ RSpec.describe SignInMailer, type: :mailer do
       expect(mail.body.encoded).to include("Chorifico")
       expect(mail.body.encoded).not_to include("Groupifico")
     end
+
+    # WHY: GHI-600 AC1.
+    it "sets the HTML part's body text at 16px" do
+      mail = described_class.link(create(:user))
+
+      expect(mail.html_part.decoded).to include("body { font-size: 16px; }")
+    end
+
+    # WHY: GHI-600 AC2 and GHI-600 AC3, the button's styles inline on the link so a client that drops the style block still draws it, and no image standing in for it.
+    it "draws the sign-in link as a button, without an image" do
+      mail = described_class.link(create(:user))
+
+      link = Nokogiri::HTML(mail.html_part.decoded).at_css("a[href='#{sign_in_link_in(mail)}']")
+
+      expect(link.text).to eq("Sign in to Chorifico")
+      expect(link[:style].split(";").to_h { it.split(":", 2).map(&:strip) }).to include("background-color", "color", "padding", "border-radius")
+      expect(mail.html_part.decoded).not_to include("<img")
+    end
+
+    # WHY: GHI-600 AC4.
+    it "shows the link in the text part as its words, a colon and the URL on the next line" do
+      mail = described_class.link(create(:user))
+
+      expect(mail.text_part.decoded).to match(/^Sign in to Chorifico:\r?\n#{Regexp.escape(sign_in_link_in(mail).to_s)}\r?$/)
+    end
   end
 end

@@ -19,7 +19,7 @@ RSpec.describe RegistrationMailer, type: :mailer do
       mail = described_class.response_requested(create(:registration, event:))
 
       expect(mail.text_part.decoded).to include("Riverside Choir is asking whether you are coming to Spring concert")
-      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you are coming to Spring concert")
+      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you are coming to <strong>Spring concert</strong>")
     end
 
     it "asks whether they went, once the event has ended" do
@@ -30,7 +30,7 @@ RSpec.describe RegistrationMailer, type: :mailer do
 
       expect(mail.subject).to eq("Riverside Choir: did you go to Spring concert?")
       expect(mail.text_part.decoded).to include("Riverside Choir is asking whether you went to Spring concert")
-      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you went to Spring concert")
+      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you went to <strong>Spring concert</strong>")
     end
 
     it "states when the event starts, in both parts" do
@@ -40,6 +40,16 @@ RSpec.describe RegistrationMailer, type: :mailer do
 
       expect(mail.text_part.decoded).to include("Fri 13 Nov · 18:00–20:00")
       expect(mail.html_part.decoded).to include("Fri 13 Nov · 18:00–20:00")
+    end
+
+    # WHY: GHI-600 AC7.
+    it "joins the event's name and its date with on, both bold in the HTML part" do
+      event = create(:event, name: "Spring concert", starts_at: Time.zone.local(2026, 11, 13, 18), ends_at: Time.zone.local(2026, 11, 13, 20))
+
+      mail = described_class.response_requested(create(:registration, event:))
+
+      expect(mail.text_part.decoded).to include("Spring concert on Fri 13 Nov · 18:00–20:00.")
+      expect(mail.html_part.decoded).to include("<strong>Spring concert</strong> on <strong>Fri 13 Nov · 18:00–20:00</strong>.")
     end
 
     it "links to the event's page in both parts" do
@@ -63,6 +73,34 @@ RSpec.describe RegistrationMailer, type: :mailer do
       registration = create(:registration)
 
       expect { described_class.response_requested(registration).message }.not_to change(SignInToken, :count)
+    end
+
+    # WHY: GHI-600 AC1.
+    it "sets the HTML part's body text at 16px" do
+      mail = described_class.response_requested(create(:registration))
+
+      expect(mail.html_part.decoded).to include("body { font-size: 16px; }")
+    end
+
+    # WHY: GHI-600 AC2 and GHI-600 AC3, the button's styles inline on the link so a client that drops the style block still draws it, and no image standing in for it.
+    it "draws the event page's link as a button, without an image" do
+      registration = create(:registration)
+
+      mail = described_class.response_requested(registration)
+
+      link = Nokogiri::HTML(mail.html_part.decoded).at_css("a[href='http://example.com/groups/#{registration.event.group_id}/events/#{registration.event_id}']")
+      expect(link.text).to eq("Answer on the event's page")
+      expect(link[:style].split(";").to_h { it.split(":", 2).map(&:strip) }).to include("background-color", "color", "padding", "border-radius")
+      expect(mail.html_part.decoded).not_to include("<img")
+    end
+
+    # WHY: GHI-600 AC4.
+    it "shows the link in the text part as its words, a colon and the URL on the next line" do
+      registration = create(:registration)
+
+      mail = described_class.response_requested(registration)
+
+      expect(mail.text_part.decoded).to match(%r{^Answer on the event's page:\r?\nhttp://example\.com/groups/#{registration.event.group_id}/events/#{registration.event_id}\r?$})
     end
   end
 end

@@ -66,7 +66,7 @@ RSpec.describe MailpaceDelivery do
       described_class.new(api_token: "test-token").deliver!(mail)
 
       expect(a_request(:post, "https://app.mailpace.com/api/v1/send").with(
-        body: hash_including("htmlbody" => a_string_including("<a href="), "textbody" => a_string_starting_with("Sign in to Chorifico:"))
+        body: hash_including("htmlbody" => a_string_including("Sign in to Chorifico</a>"), "textbody" => a_string_starting_with("Sign in to Chorifico:"))
       )).to have_been_made
     end
 
