@@ -59,8 +59,8 @@ AC4 is a READ criterion a file read settles, and V7 only proves the words are pr
 
 ## Open questions
 
-- ::Q1:: Whether `net-ssh` and `prism` join *Gems held below their latest release* in `.agents/dependencies.md`. Assumed not: the issue asks only that the pull request names them, and both may move with their holders' next release.
+None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Whether `net-ssh` and `prism` join *Gems held below their latest release* in `.agents/dependencies.md`: yes, each beside the requirement that holds it, since #579 and this round both had to work the holds out again.
