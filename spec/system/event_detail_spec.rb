@@ -727,17 +727,72 @@ RSpec.describe "The event detail", type: :system do
     end
   end
 
-  it "requests a response for every reserved spot and lands back on the event" do
+  # WHY: GHI-612 AC1. What the sheet says is `spec/requests/events_spec.rb`'s; that the press opens it rather than posting is what a browser adds.
+  it "opens the confirm sheet from Request response for every reserved spot and sends nothing" do
     owner, event, = rostered_event
     sign_in_as owner.user
-
     visit group_event_path(event.group, event)
     open_roster
+    page.execute_script record_turbo_submissions
+
     click_button "Request response for every reserved spot"
 
-    # WHY: Ben's held place moves, and the member off the list stays off it.
-    expect(page).to have_current_path group_event_path(event.group, event)
+    expect(page).to have_css "dialog[open]", text: "Ask 1 member for a response?"
+    expect(page.evaluate_script("window.submitted")).to eq []
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-612 AC4.
+  it "closes the confirm sheet on Close without sending anything" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+    record_what_gets_sent
+
+    within("dialog[open]") { click_button "Close" }
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.sent")).to eq []
+  end
+
+  # WHY: GHI-612 AC4.
+  it "closes the confirm sheet on Escape without sending anything" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+    record_what_gets_sent
+
+    find("dialog[open]").send_keys(:escape)
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.sent")).to eq []
+  end
+
+  # WHY: GHI-612 AC4. A viewport corner through Ferrum's mouse, for the reasons `spec/system/confirm_sheet_spec.rb` gives on its own backdrop example.
+  it "closes the confirm sheet on the backdrop without sending anything" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+    expect(page).to have_css "dialog[open]"
+    record_what_gets_sent
+
+    page.driver.browser.mouse.click(x: 4, y: 4)
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.sent")).to eq []
+  end
+
+  # WHY: GHI-612 AC3. Ben's held place moves, and the member off the list stays off it.
+  it "requests a response for every reserved spot from the confirm sheet and lands back on the event" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    within("dialog[open]") { click_button "Send 1 request" }
+
     expect(page).to have_text "1 response requested."
+    expect(page).to have_current_path group_event_path(event.group, event)
+    expect(page).to have_no_css "dialog[open]"
   end
 
   it "reserves a spot for every active member off the list and lands back on the event" do
@@ -1152,6 +1207,21 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
     click_button "Response requested from Carla Duke"
+  end
+
+  # WHY: GHI-612 AC1. `record_what_gets_sent` listens in the capture phase, so it sees the trigger's own submit before the dialog controller cancels it; `turbo:submit-start` fires only for a submission Turbo actually sends.
+  def record_turbo_submissions
+    <<~JAVASCRIPT
+      window.submitted = []
+      document.addEventListener("turbo:submit-start", event => window.submitted.push(event.target.action))
+    JAVASCRIPT
+  end
+
+  # Ben is `rostered_event`'s one active member holding a reserved spot, so the sheet asks one member.
+  def open_request_all(event)
+    visit group_event_path(event.group, event)
+    open_roster
+    click_button "Request response for every reserved spot"
   end
 
   # WHY: #431 AC3. The submit event fires inside the click, so recording it is deterministic where reading the row back would race a request still in flight; a `method="dialog"` form is how the dialog closes, so only another form counts as sending.
