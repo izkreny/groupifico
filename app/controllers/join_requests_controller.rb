@@ -28,9 +28,9 @@ class JoinRequestsController < ApplicationController
   end
 
   private
-    # WHY: a link that is off, regenerated, unknown or malformed raises what a missing record raises, so it renders the same 404 page and tells its holder nothing about which it was; resolved before `create` writes anything.
+    # WHY: a link that is off, regenerated, unknown or malformed gets one 404 page, which tells its holder nothing about which it was; resolved before `create` writes anything.
     def set_group
       @group = JoinLink.find_by_token(params[:token])&.group
-      raise ActiveRecord::RecordNotFound unless @group
+      render "join_requests/dead_link", status: :not_found unless @group
     end
 end

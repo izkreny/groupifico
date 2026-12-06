@@ -84,6 +84,32 @@ RSpec.describe "JoinRequests::SignInLinks", type: :request do
         expect(User.where(email: "visitor@example.com")).not_to exist
       end
 
+      # WHY: #599 AC4, the email form sent after the link died answering with the page the link itself now opens.
+      it "answers the email form on a turned-off link with the dead link's page" do
+        group = create(:group)
+        token = JoinLink.mint(group)
+        group.join_link.destroy!
+        get new_join_request_path(token:)
+        dead_link_page = response.body
+
+        post join_request_sign_in_link_path, params: { token:, user: { email: "visitor@example.com" } }
+
+        expect(headings(response.body)).to eq [ "This join link doesn't work" ]
+        expect(response.body).to eq dead_link_page
+      end
+
+      # WHY: #599 AC4 for a client asking for another format, which gets the same 404 page rather than a server error from a template it has none of.
+      it "answers the email form sent as JSON on a turned-off link with the dead link's page" do
+        group = create(:group)
+        token = JoinLink.mint(group)
+        group.join_link.destroy!
+
+        post join_request_sign_in_link_path(format: :json), params: { token:, user: { email: "visitor@example.com" } }
+
+        expect(response).to have_http_status :not_found
+        expect(headings(response.body)).to eq [ "This join link doesn't work" ]
+      end
+
       # WHY: AC6. Each limit is driven to its own threshold on its own key with the other kept clear, and the last accepted submission is asserted as well as the first refused one, for the reasons `spec/requests/sign_ups_spec.rb` gives.
       # WHY: spelled three ways, because the key must normalise as `User` does or one inbox gets a bucket per spelling.
       it "accepts three submissions for one address and refuses the fourth, however the IP or the spelling moves" do

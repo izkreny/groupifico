@@ -33,9 +33,9 @@ class JoinRequests::SignInLinksController < ApplicationController
   end
 
   private
-    # WHY: resolved before anything is written or mailed, so a link turned off after its page was opened answers the same 404 the page itself would.
+    # WHY: resolved before anything is written or mailed, so a link turned off after its page was opened answers the same 404 page the join page itself would.
     def set_group
       @group = JoinLink.find_by_token(params[:token])&.group
-      raise ActiveRecord::RecordNotFound unless @group
+      render "join_requests/dead_link", status: :not_found unless @group
     end
 end

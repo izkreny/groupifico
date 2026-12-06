@@ -180,4 +180,27 @@ RSpec.describe "Feedbacks", type: :request do
       end
     end
   end
+
+  # WHY: #599 AC5, a missing record outside the join pages still answering with `public/404.html`, which the join pages' own page must not replace.
+  describe "GET /feedbacks/:id for a missing record, rendered the way production does" do
+    # WHY: the test environment answers a missing record with its debug page instead, so `public/404.html` is only reached with the detailed exceptions off, as `spec/requests/groups_spec.rb` does for the same reason; restored in an ensure so the suite passes in any order.
+    around do |example|
+      original = Rails.application.env_config.slice("action_dispatch.show_exceptions", "action_dispatch.show_detailed_exceptions")
+      Rails.application.env_config["action_dispatch.show_exceptions"] = :all
+      Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
+
+      example.run
+    ensure
+      Rails.application.env_config.merge!(original)
+    end
+
+    it "answers another user's feedback with the stock 404 page" do
+      sign_in_as(create(:user))
+
+      get feedback_path(create(:feedback))
+
+      expect(response).to have_http_status :not_found
+      expect(response.body).to eq Rails.public_path.join("404.html").read
+    end
+  end
 end
