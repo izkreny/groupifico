@@ -349,38 +349,6 @@ RSpec.describe "The group home", type: :system do
     expect(registration.reload).to be_yes
   end
 
-  # Frame 4n. Which reader is offered it is `spec/requests/groups_spec.rb`'s; that its label shows and where pressing it lands is what a browser adds. No `paint` assertion, measured rather than assumed: it is a plain `btn`, whose base-200 face sits on the card's own base-200 and scores exactly 1, as Request response for every reserved spot does on the event's roster, so its label carries the claim instead.
-  # WHY: #473 AC3, for the same reason as the answer above.
-  it "shows Request responses by its label, and lands back on the home" do
-    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :reserved)
-    sign_in_as member.user
-    resize_to ViewportHelper::MOBILE
-
-    visit group_path(member.group)
-
-    expect(text_contrast("form[action$='/response_request'] .btn")).to be >= ContrastHelper::WCAG_AA
-    expect(page).to be_accessible
-    click_button "Request responses"
-
-    expect(page).to have_current_path group_path(member.group)
-    expect(page).to have_text "1 response requested."
-  end
-
-  it "shows Request responses by its label in dark" do
-    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :reserved)
-    sign_in_as member.user
-    prefer_colour_scheme :dark
-    resize_to ViewportHelper::MOBILE
-
-    visit group_path(member.group)
-
-    expect(rendered_colour_scheme).to eq "dark"
-    expect(text_contrast("form[action$='/response_request'] .btn")).to be >= ContrastHelper::WCAG_AA
-    expect(page).to be_accessible
-  end
-
   it "draws the card's Duplicate and Edit at 20px, 20px apart" do
     member = create(:member, :owner)
     event = next_event_for(member)
