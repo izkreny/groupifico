@@ -11,10 +11,10 @@ require "rails_helper"
 # response for every reserved spot and the pencil land.
 #
 # Neither paper plane nor Request response for every reserved spot takes a `paint` assertion, and both were measured rather
-# than assumed: the planes are ghost buttons, and Request response for every reserved spot is a
-# plain `btn` whose base-200 face sits on the card's own base-200, so each scores exactly 1. A
-# face-less control is seen by its glyph and its label, so that is what they assert instead: the
-# planes against the 3:1 WCAG requires of an icon, Request response for every reserved spot against the 4.5:1 it requires of text.
+# than assumed: the planes are ghost buttons, and Request response for every reserved spot is an
+# outlined `btn` with no face of its own, so each scores exactly 1. A
+# face-less control is seen by its glyph, its label and its outline, so that is what they assert instead: the
+# planes against the 3:1 WCAG requires of an icon, Request response for every reserved spot's label against the 4.5:1 it requires of text and its outline against the 3:1 a control's boundary needs.
 # A soft primary face on the requested plane scored 1.01 in organic, which is a tint nobody can see, so
 # the tint is the glyph's colour and is compared directly.
 #
@@ -765,6 +765,7 @@ RSpec.describe "The event detail", type: :system do
 
     expect(rendered_colour_scheme).to eq "light"
     expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
+    expect(list_filling_buttons(event).map { border_contrast(it) }).to all be >= ContrastHelper::WCAG_NON_TEXT
   end
 
   it "shares one line equally between the list filling buttons on a desktop, Reserve first, in dark" do
@@ -778,6 +779,7 @@ RSpec.describe "The event detail", type: :system do
 
     expect(rendered_colour_scheme).to eq "dark"
     expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response for every reserved spot", 284 ] ], "lines" => 1 })
+    expect(list_filling_buttons(event).map { border_contrast(it) }).to all be >= ContrastHelper::WCAG_NON_TEXT
   end
 
   # WHY: GHI-584 AC3. A phone's 326px roster row is too narrow for two equal shares, so the buttons stack at its full width, Reserve on top.
@@ -807,7 +809,19 @@ RSpec.describe "The event detail", type: :system do
     expect(list_filling_layout(event)).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 326 ], [ "Request response for every reserved spot", 326 ] ], "lines" => 2 })
   end
 
-  # WHY: GHI-584 AC3. A 320px phone leaves a 256px roster row, narrower than either label, so each label wraps onto two lines and its button grows to hold them: the label sits 9px inside it above and below, its padding, border and leading, where a button held to one line's height presses both lines flush against its edges.
+  # WHY: GHI-584 AC3. A label on one line keeps the button at the 32px of every small button, the floor its growing height never drops below.
+  it "keeps the list filling buttons 32px tall while their labels fit one line" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(list_filling_buttons(event).map { |selector| find(selector).evaluate_script("Math.round(this.getBoundingClientRect().height)") }).to eq [ 32, 32 ]
+  end
+
+  # WHY: GHI-584 AC3. A 320px phone leaves a 256px roster row, narrower than either label, so each label wraps onto two lines and its button grows to hold them: the label sits 7px inside it above and below, its padding, border and leading, where a button held to one line's height presses both lines flush against its edges.
   it "grows each list filling button to hold its label on two lines on a 320px phone" do
     owner, event, = rostered_event
     sign_in_as owner.user
@@ -819,7 +833,7 @@ RSpec.describe "The event detail", type: :system do
     insets = list_filling_buttons(event).map { |selector| find(selector).evaluate_script(<<~JS) }
       ((button, label) => [ Math.round(label.top - button.top), Math.round(button.bottom - label.bottom) ])(this.getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))
     JS
-    expect(insets).to eq [ [ 9, 9 ], [ 9, 9 ] ]
+    expect(insets).to eq [ [ 7, 7 ], [ 7, 7 ] ]
   end
 
   it "sets Who’s coming as a 16px heading" do
