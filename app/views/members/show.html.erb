@@ -85,7 +85,7 @@
     </dl>
   </div>
 
-  <% tabs = member_tabs(@group, @member, managed_events: @managed_events, status_changes: @status_changes, open: params[:tab]) %>
+  <% tabs = member_tabs(@group, @member, managed_events: @managed_events, created_events: @created_events, status_changes: @status_changes, open: params[:tab]) %>
   <% if tabs.any? %>
     <%# WHY: only the open tab's panel is drawn, because each tab loads its own URL, as the lists' tabs do. %>
     <div class="flex flex-col gap-3">
@@ -93,19 +93,9 @@
 
       <% case tabs.find { it[:current] }[:key] %>
       <% when "manages" %>
-        <section id="manages" aria-label="Manages">
-          <ul class="list">
-            <% @managed_events.each do |event| %>
-              <li class="list-row">
-                <%# WHY: the name trims rather than wraps, because it links to the event's screen, which draws it whole; `min-w-0` lets the row's cell shrink so the trim can happen. %>
-                <div class="min-w-0">
-                  <%= trimmed event.name, :a, href: group_event_path(@group, event), class: "link link-hover block" %>
-                  <div class="text-xs"><%= event_schedule_start(event) %></div>
-                </div>
-              </li>
-            <% end %>
-          </ul>
-        </section>
+        <%= render "members/events", group: @group, events: @managed_events, id: "manages", name: "Manages" %>
+      <% when "created" %>
+        <%= render "members/events", group: @group, events: @created_events, id: "created", name: "Created" %>
       <% when "status_history" %>
         <%= render "members/status_history", group: @group, member: @member, changes: @status_changes %>
       <% end %>

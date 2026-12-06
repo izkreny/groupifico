@@ -67,6 +67,36 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_css("main nav.tabs").and have_css("#manages").and be_accessible
   end
 
+  # WHY: GHI-595 AC5; a members administrator sees all three tabs on a phone, the Created tab open.
+  it "has no accessibility violations in light on a phone, the Created tab open" do
+    reader = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
+    create(:event, group: reader.group, creator: target, manager: target)
+    sign_in_as reader.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target, tab: "created")
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page).to have_css("main nav.tabs").and have_css("#created li").and be_accessible
+  end
+
+  # WHY: GHI-595 AC5.
+  it "has no accessibility violations in dark on a phone, the Created tab open" do
+    reader = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: reader.group)
+    create(:event, group: reader.group, creator: target, manager: target)
+    sign_in_as reader.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target, tab: "created")
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page).to have_css("main nav.tabs").and have_css("#created li").and be_accessible
+  end
+
   # WHY: GHI-594 AC2; the status colour is a class Tailwind has to compile, so only a browser sees it paint.
   it "paints the status badge in its colour and a role badge neutral, in light" do
     reader = create(:member, :active)
