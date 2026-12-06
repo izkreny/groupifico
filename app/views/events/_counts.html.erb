@@ -4,10 +4,7 @@
   model's business alone. `response_requested` is the one whose label is not its own name: the legend calls
   that tally "no reply".
 
-  An event with no response requested, every place still reserved, draws no tags and says so in
-  words instead: four zeros beside the reserved count read as answers that failed to load rather
-  than as no response requested yet. An event with no registrations at all still draws nothing, since "0 on
-  the list" is not a fact worth a line.
+  Every tag draws whatever the list holds, zeros included, so the line keeps one shape: while every place is still reserved the reserved tag holds the whole list, and an event nobody is on reads zero in every tag.
 
   Each tag is its icon and number alone, without a badge, in the theme's status colour: yes in
   success, maybe in warning, no in error and no reply in info; reserved, a place with no response
@@ -16,38 +13,30 @@
   A fact line like the ones above it, led by the people icon, and plain text on the next-up card and the To do row, so a press on it is a press on the stretched link to its event each of them carries. `inline` draws the tags alone,
   for the event screen's Who's coming row, whose heading already says what they count. `leading_icon: false` drops the people icon, for the To do row, whose middle column leads nothing with an icon.
 %>
-<% counts = event.answer_counts %>
-<% if counts.except("reserved").values.any?(&:positive?) %>
-  <%# WHY: the answers and the places still waiting on one are each kept together, so where the tags break onto a second line they break between the two rather than inside either. The split asks `Registration::ANSWERS`, so which statuses count stays the model's business. %>
-  <% tags = capture do %>
-    <% counts.partition { |status, _count| Registration::ANSWERS.include?(status) }.each do |group| %>
-      <span class="inline-flex items-center gap-x-icon-text">
-        <% group.each do |status, count| %>
-          <span class="inline-flex items-center gap-1 mr-tally-rest <%= status_ink(status) %>">
-            <%= icon status, label: (status == "response_requested" ? "no reply" : status), class: "size-icon-inline" %>
-            <%= count %>
-          </span>
-        <% end %>
-      </span>
-    <% end %>
+<%# WHY: the answers and the places still waiting on one are each kept together, so where the tags break onto a second line they break between the two rather than inside either. The split asks `Registration::ANSWERS`, so which statuses count stays the model's business. %>
+<% tags = capture do %>
+  <% event.answer_counts.partition { |status, _count| Registration::ANSWERS.include?(status) }.each do |group| %>
+    <span class="inline-flex items-center gap-x-icon-text">
+      <% group.each do |status, count| %>
+        <span class="inline-flex items-center gap-1 mr-tally-rest <%= status_ink(status) %>">
+          <%= icon status, label: (status == "response_requested" ? "no reply" : status), class: "size-icon-inline" %>
+          <%= count %>
+        </span>
+      <% end %>
+    </span>
   <% end %>
+<% end %>
 
-  <% if inline %>
-    <%= tags %>
-  <% else %>
-    <% line = capture do %>
-      <%= icon :members, class: "size-icon-inline flex-none text-icon-muted" if leading_icon %>
-      <span class="mr-tally-rest">Who&rsquo;s coming?</span>
-
-      <%# WHY: the tags are one item of the line, so when they do not fit beside Who's coming? they move under it together, as the answer buttons in `events/_response` move under their question, rather than breaking after whichever tag ran out of room. %>
-      <span class="inline-flex flex-wrap items-center gap-x-icon-text gap-y-1"><%= tags %></span>
-    <% end %>
-
-    <p class="flex flex-wrap items-center gap-x-icon-text gap-y-1"><%= line %></p>
-  <% end %>
+<% if inline %>
+  <%= tags %>
 <% else %>
-  <% waiting = event.registrations.size %>
-  <% if waiting.positive? %>
-    <p class="text-card-fact">No responses requested yet · <%= waiting %> on the list</p>
+  <% line = capture do %>
+    <%= icon :members, class: "size-icon-inline flex-none text-icon-muted" if leading_icon %>
+    <span class="mr-tally-rest">Who&rsquo;s coming?</span>
+
+    <%# WHY: the tags are one item of the line, so when they do not fit beside Who's coming? they move under it together, as the answer buttons in `events/_response` move under their question, rather than breaking after whichever tag ran out of room. %>
+    <span class="inline-flex flex-wrap items-center gap-x-icon-text gap-y-1"><%= tags %></span>
   <% end %>
+
+  <p class="flex flex-wrap items-center gap-x-icon-text gap-y-1"><%= line %></p>
 <% end %>

@@ -1,8 +1,7 @@
-# Requesting a response from every active member holding a place, from the roster's "Request response for every reserved spot" and the Next up card's "Request responses", which are one action. Both are the registering row, so both check `RegistrationPolicy#create?` against a registration with no member on it, exactly as the roster does before drawing either button.
+# Requesting a response from every active member holding a place, from the roster's "Request response for every reserved spot". It is the registering row, so it checks `RegistrationPolicy#create?` against a registration with no member on it, exactly as the roster does before drawing the button.
 class Events::ResponseRequestsController < ApplicationController
   include EventScoped
 
-  # WHY: back to where it was pressed, because the roster and the group home both offer it; the event is the fallback for a request that names no page.
   def create
     authorize! Registration.new(event: @event), to: :create?
 

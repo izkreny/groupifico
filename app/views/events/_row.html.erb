@@ -3,7 +3,7 @@
   The compact row: the status as its icon alone, the name, and one meta line. No count tags, which
   the legend's matrix reserves for a card: a row competes with every other row beneath it.
 
-  `whos_coming` is the exception, which `Event::Filter#whos_coming?` hands in for To do and a member who may edit the group's events: the row then draws the next-up card's own Who's coming line, plain text as the card's is, since that is what they confirm or conclude an event by. It drops the card's people icon, because nothing in the row's middle column is led by an icon. `events/_counts` draws nothing for an event with no registrations, so the row asks the loaded association first and draws no empty wrapper.
+  `whos_coming` is the exception, which `Event::Filter#whos_coming?` hands in for To do and a member who may edit the group's events: the row then draws the next-up card's own Who's coming line, plain text as the card's is, since that is what they confirm or conclude an event by. It drops the card's people icon, because nothing in the row's middle column is led by an icon.
 
   The question is the exception, and it stands wherever `Registration#response_due?` puts it - a row is where they are looking when they decide. The past list puts it too, in the past tense: an event that has ended and that nobody concluded is still worth a roster, so there the question goes to anyone who has not said yes or no, and `EventsHelper#answer_prompt` carries the tense. `open_to_answers?` rules out the events somebody ended rather than the ones the clock did; it is checked here as well as in `events/_response` so a closed event's row draws no empty wrapper.
 
@@ -41,10 +41,9 @@
   <% end %>
 
   <%# WHY: the line and the question share one wrapper, the line first as on the card, because daisyUI puts every `list-col-wrap` on the row's second grid line, so a wrapper each would draw both in the same cell. %>
-  <% tally = whos_coming && event.registrations.any? %>
-  <% if tally || response_due %>
+  <% if whos_coming || response_due %>
     <div class="list-col-wrap col-start-2 flex flex-col gap-card-row">
-      <%= render "events/counts", event:, leading_icon: false if tally %>
+      <%= render "events/counts", event:, leading_icon: false if whos_coming %>
       <%= render "events/response", event: event, registration: registration if response_due %>
     </div>
   <% end %>

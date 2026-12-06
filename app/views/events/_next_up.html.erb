@@ -46,13 +46,6 @@
 
     <%= render "events/counts", event: %>
 
-    <%# Frame 4n: an event whose every registration is a place held and no response requested. `anyone_left_to_request?` is what the action reads, so the card never offers a press that moves nobody, on an empty list or on a paused member's place. %>
-    <% if event.registrations.all?(&:reserved?) && event.anyone_left_to_request? && allowed_to?(:create?, Registration.new(event: event)) %>
-      <%= button_to group_event_response_request_path(event.group, event), class: "btn btn-sm relative z-1 self-start" do %>
-        <%= icon :response_requested, class: "size-icon-control" %>Request responses
-      <% end %>
-    <% end %>
-
     <%# WHY: the margin is what `card-break` leaves after the card body's `card-row` gap, so the answer sits 14px under the facts it follows where every fact sits 8px from the next. %>
     <%= render "events/response", event: event, registration: registration, classes: "mt-[calc(var(--spacing-card-break)-var(--spacing-card-row))]" %>
 
