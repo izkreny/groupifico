@@ -37,7 +37,7 @@ The issue is private because feedback is personal data and this tracker is publi
 
 ### A retry never opens a second issue
 
-`file_issue` returns early once the row has an `issue_number`. Before opening an issue it looks for one already titled with the row's marker since the row was created, because an earlier attempt may have timed out after GitHub had opened it. The job retries network errors and GitHub's refusals 11 times with waits of about n⁴ seconds, roughly 7 hours in all, so an outage of a few hours still ends in an issue.
+`file_issue` returns early once the row has an `issue_number`. Before opening an issue it looks for one already titled with the row's marker since the row was created, because an earlier attempt may have timed out after GitHub had opened it. The job tries 11 times in all, retrying network errors and GitHub's refusals with waits of about n⁴ seconds, roughly 7 hours from the first attempt to the last, so an outage of a few hours still ends in an issue.
 
 ### The issue keeps the report; the app forgets it
 
