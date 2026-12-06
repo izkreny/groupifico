@@ -38,7 +38,7 @@ A cursor here is one `where` per sort direction and a `limit(10)`, which a gem w
 
 - **kaminari** pages by offset only; its one related option, `without_count`, drops the total.
 - **geared_pagination**, the 37signals choice, pages by offset by default. Its cursor mode, `ordered_by:`, refuses a relation that already carries an order, as every tab's does, and the gem's last release was 1.2.0 in November 2023. One app in the corpus uses that mode.
-- **pagy** has a keyset paginator that reads the order off the relation, but no app in the corpus uses it, and it answers only "the page after X": the reload below needs "every row up to X", which is ours to write either way.
+- **pagy** has a keyset paginator that reads the order off the relation, but no app in the corpus uses it, and it answers only "the page after X": the reload below needs "every row up to X, then the page after it", which is ours to write either way.
 
 ### Ten at a time, appended
 
@@ -48,7 +48,7 @@ The button is centred under the last row in a secondary style, full width on a p
 
 ### Reload and Back keep what was loaded
 
-Each click replaces the current history entry with the tab's URL plus the cursor of the last row now shown (`data-turbo-action="replace"`). A frame request for that URL renders the 10 rows after the cursor; a full request renders every row up to and including it, the same comparison flipped. Reload, Back and a shared link therefore show the rows the reader had, and both pages stay exempt from Turbo's cache, so neither problem #460 fixed comes back.
+Each click replaces the current history entry with the URL it fetched (`data-turbo-action="replace"`), which Turbo writes as the frame's `src`: the tab's URL plus the cursor of the last row shown before the click. A frame request for that URL renders the 10 rows after the cursor; a full request renders every row up to the cursor and then the 10 after it, which is exactly what the reader sees once the click has landed. Reload, Back and a shared link therefore show the rows the reader had, and both pages stay exempt from Turbo's cache, so neither problem #460 fixed comes back.
 
 The filter sheet's count is a second Turbo Frame on the same URL, so the list's branch keys on its own frame's id rather than on `turbo_frame_request?` alone. Tab, chip and Clear all links come from `params_with` in each filter, which builds them without a cursor, so switching tab or filter starts again at the top. A cursor that matches nothing renders the top of the list.
 
