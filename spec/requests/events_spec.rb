@@ -1381,6 +1381,19 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include "Request response for every reserved spot", group_event_response_request_path(event.group, event)
       end
 
+      # WHY: GHI-612 AC2. Ben and Dan hold reserved spots, Eve's is paused and Carla's response is already requested, so two members are asked.
+      it "puts Request response for every reserved spot behind a sheet counting the active members holding a reserved spot" do
+        owner = create(:member, :active, :owner)
+        event = detailed_event(owner)
+        create(:registration, event:, member: create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Ellis")), status: :reserved)
+        create(:registration, event:, member: create(:member, :paused, group: owner.group, user: create(:user, :with_full_profile, first_name: "Eve", last_name: "Frost")), status: :reserved)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        expect(page_text(response.body)).to include "Ask 2 members for a response?", "Send 2 requests"
+      end
+
       it "offers Reserve a spot for every active member while an active member is off the list" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
