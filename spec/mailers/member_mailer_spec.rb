@@ -41,7 +41,7 @@ RSpec.describe MemberMailer, type: :mailer do
 
       link = Nokogiri::HTML(mail.html_part.decoded).at_css("a[href='#{sign_in_form_link_in(mail)}']")
 
-      expect(link.text).to eq("Sign in to answer")
+      expect(link.text).to eq("Sign in to join")
       expect(link[:style].split(";").to_h { it.split(":", 2).map(&:strip) }).to include("background-color", "color", "padding", "border-radius")
       expect(mail.html_part.decoded).not_to include("<img")
     end
@@ -50,7 +50,7 @@ RSpec.describe MemberMailer, type: :mailer do
     it "shows the link in the text part as its words, a colon and the URL on the next line" do
       mail = described_class.invitation(create(:member, :invited, group: create(:group, name: "Riverside Choir")))
 
-      expect(mail.text_part.decoded).to match(/ Sign in to answer:\r?\n#{Regexp.escape(sign_in_form_link_in(mail).to_s)}\r?$/)
+      expect(mail.text_part.decoded).to match(/ Sign in to join:\r?\n#{Regexp.escape(sign_in_form_link_in(mail).to_s)}\r?$/)
     end
   end
 end
