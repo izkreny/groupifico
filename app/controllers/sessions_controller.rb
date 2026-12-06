@@ -20,8 +20,8 @@ class SessionsController < ApplicationController
   # and not starting a group because somebody who reaches this form believes they already have an
   # account; ADR 0004's `Identical answers, including the clock` has why. The expiry is stated in
   # the email rather than here, where it would be a second copy of one fact.
-  LINK_SENT = "Check your inbox: if your address has an account, a sign-in link is on its way. " \
-              "If nothing arrives, ask your group's owner or an administrator for an invitation."
+  LINK_SENT = [ "Check your inbox: if your address has an account, a sign-in link is on its way.",
+                "If nothing arrives, ask your group's owner or an administrator for an invitation." ].freeze
 
   allow_unauthenticated_access only: %i[ new create ]
   # WHY: a member sent to the profile form may still sign out rather than fill it in.
