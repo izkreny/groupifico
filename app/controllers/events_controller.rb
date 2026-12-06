@@ -62,7 +62,7 @@ class EventsController < ApplicationController
     authorize_reservation!
 
     if @event.save
-      @event.fill_list
+      @event.fill_list(by: Current.member)
 
       redirect_to group_event_path(@group, @event),
         notice: "Event was successfully created."

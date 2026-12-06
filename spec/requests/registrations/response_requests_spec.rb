@@ -175,5 +175,27 @@ RSpec.describe "Registrations::ResponseRequests", type: :request do
         expect(flash[:notice]).to eq "#{requested.member.full_name}'s response was requested again."
       end
     end
+
+    context "when signed in as an events administrator who does not manage the event" do
+      # WHY: GHI-602 AC1.
+      it "names the member who pressed the row, not the event's manager, in the email it sends" do
+        actor = create(:member, :active, :events_administrator)
+        event = create(:event, group: actor.group, manager: create(:member, :active, group: actor.group))
+        held = create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
+        sign_in_as(actor.user)
+
+        expect { post group_event_registration_response_request_path(event.group, event, held) }.to have_enqueued_mail(RegistrationMailer, :response_requested).with(held, actor).once
+      end
+
+      # WHY: GHI-602 AC2.
+      it "names the member who pressed Send again, not the event's manager, in the email it sends" do
+        actor = create(:member, :active, :events_administrator)
+        event = create(:event, group: actor.group, manager: create(:member, :active, group: actor.group))
+        requested = create(:registration, event:, member: create(:member, :active, group: event.group), status: :response_requested)
+        sign_in_as(actor.user)
+
+        expect { post group_event_registration_response_request_path(event.group, event, requested) }.to have_enqueued_mail(RegistrationMailer, :response_requested).with(requested, actor).once
+      end
+    end
   end
 end

@@ -12,9 +12,11 @@ class Registrations::ResponseRequestsController < ApplicationController
     member = @registration.member
 
     if member.active? && @event.open_to_answers?
-      if @registration.request_response_again
+      asker = Current.member
+
+      if @registration.request_response_again(by: asker)
         notice = "#{member.full_name}'s response was requested again."
-      elsif !@registration.request_response
+      elsif !@registration.request_response(by: asker)
         info = "#{member.full_name} has already answered, so no response was requested."
       end
       redirect_back_or_to group_event_path(@group, @registration.event), status: :see_other, notice:, info:
