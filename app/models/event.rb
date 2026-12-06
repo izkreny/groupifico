@@ -223,6 +223,9 @@ class Event < ApplicationRecord
     open_to_answers? && active_members_reserved_registrations.exists?
   end
 
+  # WHY: the roster's "Request response from all active members" does what the form's request option does to a new event, so it is offered only on a list as empty as a new event's: no registration at all, a paused member's spot included, on an event still open to answers, with an active member to ask.
+  def empty_list_to_request? = open_to_answers? && registrations.empty? && anyone_left_to_reserve?
+
   # TODO: add event's time_zone context
   def same_day?
     starts_at.to_date == ends_at.to_date
