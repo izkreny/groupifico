@@ -97,6 +97,43 @@ RSpec.describe "The join page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: #599 AC1 and AC2 in the browser, the dead link's own page passing axe under the masthead.
+  it "has no accessibility violations on a dead link's page in light" do
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit new_join_request_path(token: "never-minted")
+
+    expect(page).to have_css "h1", text: "This join link doesn't work"
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page).to be_accessible
+  end
+
+  it "has no accessibility violations on a dead link's page in dark" do
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit new_join_request_path(token: "never-minted")
+
+    expect(page).to have_css "h1", text: "This join link doesn't work"
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page).to be_accessible
+  end
+
+  # WHY: #599 AC4 in the browser, since Turbo is what draws the 404 a form submission answers with.
+  it "takes a signed-in visitor who presses Join after the link was turned off to the dead link's page" do
+    sign_in_as create(:user)
+    group = create(:group, name: "Riverside Choir")
+    token = JoinLink.mint(group)
+    resize_to ViewportHelper::MOBILE
+
+    visit new_join_request_path(token:)
+    group.join_link.destroy!
+    click_button "Join the Riverside Choir"
+
+    expect(page).to have_css "h1", text: "This join link doesn't work"
+  end
+
   # WHY: #447 AC4, each message a membership answers the page with, in both schemes.
   it "has no accessibility violations telling a member they are already in the group in light" do
     member = create(:member, :active, group: create(:group, name: "Riverside Choir"))

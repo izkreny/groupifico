@@ -79,6 +79,65 @@ RSpec.describe "JoinRequests", type: :request do
 
         expect(response).to have_http_status :not_found
       end
+
+      # WHY: #599 AC1, the join pages' own answer rather than the stock 404 page.
+      it "tells the holder of a turned-off link that it doesn't work and to ask for a new one" do
+        group = create(:group)
+        token = JoinLink.mint(group)
+        group.join_link.destroy!
+
+        get new_join_request_path(token:)
+
+        expect(response).to have_http_status :not_found
+        expect(headings(response.body)).to eq [ "This join link doesn't work" ]
+        expect(page_text(response.body)).to include "It may have been turned off or replaced. Ask whoever sent it for a new one."
+      end
+
+      # WHY: #599 AC2, the masthead the sign-in form carries, on the suite's unbranded host.
+      it "draws a dead link's page under the brand's name and tagline" do
+        JoinLink.mint(create(:group))
+
+        get new_join_request_path(token: "never-minted")
+
+        expect(header_text(response.body)).to eq "Groupifico Who's coming to the next event."
+      end
+
+      # WHY: #599 AC3, compared whole with a token never minted, so nothing in the response tells which kind of dead link it was.
+      it "answers a turned-off link exactly as a token never minted" do
+        group = create(:group)
+        token = JoinLink.mint(group)
+        group.join_link.destroy!
+        get new_join_request_path(token: "never-minted")
+        unknown = [ response.status, response.body ]
+
+        get new_join_request_path(token:)
+
+        expect([ response.status, response.body ]).to eq unknown
+      end
+
+      # WHY: #599 AC3, for a link the group has since regenerated.
+      it "answers a regenerated link exactly as a token never minted" do
+        group = create(:group)
+        token = JoinLink.mint(group)
+        JoinLink.mint(group)
+        get new_join_request_path(token: "never-minted")
+        unknown = [ response.status, response.body ]
+
+        get new_join_request_path(token:)
+
+        expect([ response.status, response.body ]).to eq unknown
+      end
+
+      # WHY: #599 AC3, for a token that is not a string at all.
+      it "answers a malformed token exactly as a token never minted" do
+        JoinLink.mint(create(:group))
+        get new_join_request_path(token: "never-minted")
+        unknown = [ response.status, response.body ]
+
+        get new_join_request_path, params: { token: { x: "1" } }
+
+        expect([ response.status, response.body ]).to eq unknown
+      end
     end
 
     context "when signed in" do
@@ -301,6 +360,21 @@ RSpec.describe "JoinRequests", type: :request do
 
         expect { post join_request_path(token: "never-minted") }.not_to change(Member, :count)
         expect(response).to have_http_status :not_found
+      end
+
+      # WHY: #599 AC4, the button pressed after the link died answering with the page the link itself now opens.
+      it "answers the Join button on a turned-off link with the dead link's page" do
+        sign_in_as create(:user)
+        group = create(:group)
+        token = JoinLink.mint(group)
+        group.join_link.destroy!
+        get new_join_request_path(token:)
+        dead_link_page = response.body
+
+        post join_request_path(token:)
+
+        expect(headings(response.body)).to eq [ "This join link doesn't work" ]
+        expect(response.body).to eq dead_link_page
       end
     end
   end
