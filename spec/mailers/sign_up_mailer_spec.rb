@@ -38,6 +38,31 @@ RSpec.describe SignUpMailer, type: :mailer do
 
       expect(SignUp.redeem!(token).group.name).to eq("Chamber Choir")
     end
+
+    # WHY: GHI-600 AC1.
+    it "sets the HTML part's body text at 16px" do
+      mail = described_class.link("starter@example.com", "Chamber Choir")
+
+      expect(mail.html_part.decoded).to include("body { font-size: 16px; }")
+    end
+
+    # WHY: GHI-600 AC2 and GHI-600 AC3, the button's styles inline on the link so a client that drops the style block still draws it, and no image standing in for it.
+    it "draws the confirmation link as a button, without an image" do
+      mail = described_class.link("starter@example.com", "Chamber Choir")
+
+      link = Nokogiri::HTML(mail.html_part.decoded).at_css("a[href='#{confirmation_url_from(mail)}']")
+
+      expect(link.text).to eq("Finish starting Chamber Choir")
+      expect(link[:style].split(";").to_h { it.split(":", 2).map(&:strip) }).to include("background-color", "color", "padding", "border-radius")
+      expect(mail.html_part.decoded).not_to include("<img")
+    end
+
+    # WHY: GHI-600 AC4.
+    it "shows the link in the text part as its words, a colon and the URL on the next line" do
+      mail = described_class.link("starter@example.com", "Chamber Choir")
+
+      expect(mail.text_part.decoded).to match(/^Finish starting Chamber Choir:\r?\n#{Regexp.escape(confirmation_url_from(mail).to_s)}\r?$/)
+    end
   end
 
   private
