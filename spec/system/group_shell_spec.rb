@@ -262,10 +262,11 @@ RSpec.describe "The group shell", type: :system do
   # The header's flex slack has been wrong twice: once reserving half the row, once stretching the
   # name's box past its text so the controls sat at the far end of it. Neither is visible to
   # `truncated?`, whose `scrollWidth > clientWidth` is false either way, so this measures the gap
-  # between the name and the chevron's glyph instead, 8px.
+  # between the name and the chevron's circle instead, 4px.
   #
   # Watched failing against the pre-fix markup - `grow` on the name and no spacer - which answered
-  # 79px at this width.
+  # 79px to the chevron's glyph at this width.
+  # WHY: GHI-585 AC2. The chevron's circle sits as close to the name as the back chevron's does to a pushed screen's title.
   it "keeps the name's controls beside it and the avatar at the row's end" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     create(:member, user: member.user, group: create(:group, name: "Harbour Band"))
@@ -274,11 +275,12 @@ RSpec.describe "The group shell", type: :system do
 
     visit group_path(member.group)
 
-    expect(gap_after_text("header h1", "#group-switcher summary svg")).to eq 8
+    expect(gap_after_text("header h1", "#group-switcher summary .btn")).to eq 4
     expect(gap_to_row_end("#me-menu summary", "header")).to eq 0
   end
 
   # WHY: #368; the header is fixed-height chrome, so a long name trims there and its controls stay on the screen; the `title` the trim carries is `spec/helpers/trim_helper_spec.rb`'s.
+  # WHY: GHI-585 AC4. A trimmed name keeps the chevron's circle 4px after it and the pencil's 8px after that.
   it "trims a long one-word group name in the header, its controls kept on a phone" do
     member = create(:member, :owner, group: create(:group, name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
     create(:member, user: member.user, group: create(:group, name: "Harbour Band"))
@@ -290,8 +292,22 @@ RSpec.describe "The group shell", type: :system do
     expect(truncated?("header h1")).to be true
     expect(horizontal_overflow).to eq 0
     expect(gap_to_row_end("#me-menu summary", "header")).to eq 0
+    expect([ gap_between("header h1", "#group-switcher summary .btn"), gap_between("#group-switcher summary .btn", "header [aria-label='Edit group']") ]).to eq [ 4, 8 ]
   end
 
+  # WHY: GHI-585 AC4. With one group the pencil's circle follows a trimmed name 4px after it, as it does a whole one.
+  it "keeps the pencil's circle 4px after a trimmed group name with one group" do
+    member = create(:member, :owner, group: create(:group, name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(member.group)
+
+    expect(truncated?("header h1")).to be true
+    expect(gap_between("header h1", "header [aria-label='Edit group']")).to eq 4
+  end
+
+  # WHY: GHI-585 AC4, as the one-word name above.
   it "trims a long multi-word group name in the header, its controls kept on a phone" do
     member = create(:member, :owner, group: create(:group, name: "The Extraordinarily Long Named Riverside Community Choir Of Greater Springfield"))
     create(:member, user: member.user, group: create(:group, name: "Harbour Band"))
@@ -303,6 +319,7 @@ RSpec.describe "The group shell", type: :system do
     expect(truncated?("header h1")).to be true
     expect(horizontal_overflow).to eq 0
     expect(gap_to_row_end("#me-menu summary", "header")).to eq 0
+    expect([ gap_between("header h1", "#group-switcher summary .btn"), gap_between("#group-switcher summary .btn", "header [aria-label='Edit group']") ]).to eq [ 4, 8 ]
   end
 
   # WHY: #368; the open switcher is where a name the header trims is read whole, so its row wraps the name and keeps the owner badge inside the menu.
@@ -334,25 +351,25 @@ RSpec.describe "The group shell", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  it "draws the header's chevron and pencil at 20px, 16px apart" do
+  # WHY: GHI-585 AC3. The chevron and the pencil are two icon buttons side by side, so their circles stand `controls` apart as any two do.
+  it "draws the header's chevron and pencil at 20px, their circles 8px apart" do
     member = create(:member, :owner, group: create(:group))
     create(:member, user: member.user, group: create(:group))
     sign_in_as member.user
 
     visit group_path(member.group)
 
-    expect(page.evaluate_script(<<~JS)).to eq [ 20, 20, 16 ]
-      ((chevron, pencil) => [ chevron.width, pencil.width, Math.round(pencil.left - chevron.right) ])(...["#group-switcher summary svg", "header [aria-label='Edit group'] svg"].map(selector => document.querySelector(selector).getBoundingClientRect()))
-    JS
+    expect([ width_of("#group-switcher summary svg"), width_of("header [aria-label='Edit group'] svg"), gap_between("#group-switcher summary .btn", "header [aria-label='Edit group']") ]).to eq [ 20, 20, 8 ]
   end
 
-  it "sets the header's pencil 8px from the name when there is no switcher" do
+  # WHY: GHI-585 AC1. Without a switcher the pencil's circle takes the chevron's place, 4px after the name.
+  it "sets the header's pencil's circle 4px from the name when there is no switcher" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     sign_in_as member.user
 
     visit group_path(member.group)
 
-    expect(gap_after_text("header h1", "header [aria-label='Edit group'] svg")).to eq 8
+    expect(gap_after_text("header h1", "header [aria-label='Edit group']")).to eq 4
   end
 
   it "paints a pushed screen, whose back chevron leads up to the section" do

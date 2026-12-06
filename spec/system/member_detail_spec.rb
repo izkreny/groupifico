@@ -263,7 +263,7 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
-    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -290,7 +290,7 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
-    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to be >= 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -380,7 +380,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%([ "a[aria-label='Edit']", "button[aria-label$=' email']", "button[aria-label$=' mobile']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 20, 16, 16 ]
+    expect(page.evaluate_script(%([ "a[aria-label='Edit']", "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 20, 16, 16 ]
   end
 
   # WHY: GHI-594 AC4; each copy button sits at its row's right edge, and each value is a link underlined at rest, on a phone.
@@ -393,7 +393,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
-    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to eq 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to eq 0
     expect(page.evaluate_script("[...document.querySelectorAll('main dd a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline ]
   end
 
@@ -407,7 +407,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
-    expect(gap_to_row_end("main button[aria-label$=' mobile']", "main .card-body")).to eq 0
+    expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to eq 0
     expect(page.evaluate_script("[...document.querySelectorAll('main dd a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline ]
   end
 
@@ -440,10 +440,10 @@ RSpec.describe "The member detail page", type: :system do
 
       visit group_member_path(target.group, target)
       clipboard "clipboard-read", "granted"
-      click_on "Copy #{target.full_name}'s mobile"
+      click_on "Copy #{target.full_name}'s mobile number"
 
-      expect(page).to have_css "button[aria-label$=' mobile'] [data-clipboard-target='done']:not([hidden])", visible: :all
-      expect(page).to have_css "[role='status'].sr-only", exact_text: "Mobile copied", visible: :all
+      expect(page).to have_css "button[aria-label$=' mobile number'] [data-clipboard-target='done']:not([hidden])", visible: :all
+      expect(page).to have_css "[role='status'].sr-only", exact_text: "Mobile number copied", visible: :all
       expect(page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")).to eq target.mobile_phone
     end
 

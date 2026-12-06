@@ -13,7 +13,7 @@
     <fieldset class="fieldset">
       <%= form.field :first_name %>
       <%= form.field :last_name %>
-      <%= form.field :mobile_phone, as: :telephone_field, label: "Mobile", hint: "Shown to members of your groups." %>
+      <%= form.field :mobile_phone, as: :telephone_field, hint: "Shown to members of your groups." %>
 
       <%# No `id`: `update_only` writes the profile's own user, so the form has nothing to name. %>
       <%= form.fields_for :user, include_id: false do |user_form| %>

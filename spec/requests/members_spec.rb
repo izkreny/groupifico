@@ -723,7 +723,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         buttons = Nokogiri::HTML(response.body).css("dd span + button")
-        expect(buttons.map { it["aria-label"] }).to eq [ "Copy #{target.full_name}'s email", "Copy #{target.full_name}'s mobile" ]
+        expect(buttons.map { it["aria-label"] }).to eq [ "Copy #{target.full_name}'s email", "Copy #{target.full_name}'s mobile number" ]
         expect(buttons.map { it.ancestors("dd").first["data-clipboard-content-value"] }).to eq [ target.email, target.mobile_phone ]
       end
 
@@ -772,7 +772,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         rows = Nokogiri::HTML(response.body).css("dl > div")
-        expect(rows.map { |row| row.element_children.map { [ it.name, (it.text.strip if it.name == "dt") ] } }).to eq [ [ [ "dt", "Email" ], [ "dd", nil ] ], [ [ "dt", "Mobile" ], [ "dd", nil ] ] ]
+        expect(rows.map { |row| row.element_children.map { [ it.name, (it.text.strip if it.name == "dt") ] } }).to eq [ [ [ "dt", "Email" ], [ "dd", nil ] ], [ [ "dt", "Mobile number" ], [ "dd", nil ] ] ]
         expect(rows.css("dt[hidden], dt[aria-hidden]")).to be_empty
       end
 
@@ -1210,6 +1210,16 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("input[type=email][name='member[email]']")).to be_one
       end
 
+      it "titles and heads the page Invite by email" do
+        member = create(:member, :active, :members_administrator)
+        sign_in_as(member.user)
+
+        get new_group_member_path(member.group)
+
+        expect(Nokogiri::HTML(response.body).at_css("title").text).to eq "Invite by email"
+        expect(headings(response.body)).to include "Invite by email"
+      end
+
       # The paper plane every invitation draws, read off its own drawing, rather than the check a save draws.
       it "sends the invite under the paper plane" do
         member = create(:member, :active, :members_administrator)
@@ -1218,7 +1228,7 @@ RSpec.describe "Members", type: :request do
         get new_group_member_path(member.group)
 
         submit = Nokogiri::HTML(response.body).at_css("form button.btn-primary[type=submit]")
-        expect([ submit.text.strip, submit.at_css("svg path")["d"] ]).to eq [ "Send invite", File.read(Rails.root.join("app/assets/svg/icons/heroicons/mini/paper-airplane.svg"))[/ d="([^"]+)"/, 1] ]
+        expect([ submit.text.strip, submit.at_css("svg path")["d"] ]).to eq [ "Send invitation", File.read(Rails.root.join("app/assets/svg/icons/heroicons/mini/paper-airplane.svg"))[/ d="([^"]+)"/, 1] ]
       end
 
       it "offers no role checkboxes" do

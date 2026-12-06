@@ -9,7 +9,7 @@ class SignUpConfirmationsController < ApplicationController
 
   # Says nothing about which failure it was - unknown digest, already spent, expired, malformed -
   # because telling them apart answers questions the holder of a link must not be able to ask.
-  INVALID_LINK = "That link is invalid or has expired. Ask for a new one."
+  INVALID_LINK = "That confirmation link is invalid or has expired. Ask for a new one."
 
   # The other outcome `SignUp.redeem!` is specified to produce, and it needs its own words: the
   # spend rolled back with the rest of the transaction, so this link is still live and saying it

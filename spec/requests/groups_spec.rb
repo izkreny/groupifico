@@ -853,13 +853,15 @@ RSpec.describe "Groups", type: :request do
         expect(response.body).not_to include new_group_event_path(member.group)
       end
 
-      it "tells the group's only member that nobody else is there yet" do
+      it "tells the group's only member that nobody else is there yet, linking Invite the others to the Members list" do
         member = create(:member, :owner)
         sign_in_as(member.user)
 
         get group_path(member.group)
 
-        expect(response.body).to include "just you in here so far"
+        invite = Nokogiri::HTML(response.body).css("a").find { it.text.squish == "Invite the others" }
+        expect(page_text(response.body)).to include "It’s just you in here so far. Invite the others."
+        expect(invite&.[]("href")).to eq group_members_path(member.group)
       end
 
       it "says nothing of the kind once a second person has joined" do

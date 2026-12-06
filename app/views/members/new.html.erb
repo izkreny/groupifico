@@ -1,7 +1,7 @@
-<% content_for :title, "Invite a member" %>
+<% content_for :title, "Invite by email" %>
 
-<%= render "shared/page_header", title: "Invite a member" %>
+<%= render "shared/page_header", title: "Invite by email" %>
 
 <div class="w-full">
-  <%= render "members/form", group: @group, member: @member, submit: "Send invite", fits_at: 18, cancel: group_members_path(@group) %>
+  <%= render "members/form", group: @group, member: @member, submit: "Send invitation", fits_at: 18, cancel: group_members_path(@group) %>
 </div>

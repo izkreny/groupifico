@@ -3,7 +3,7 @@ require "rails_helper"
 # Only what a browser adds. Which fields the form draws for which member, and what a submission
 # writes and mails, are `spec/requests/members_spec.rb`'s assertions.
 RSpec.describe "The new member page", type: :system do
-  # "Cancel | Send invite" fits the 288px row a 320px phone leaves: half of it each, less the 8px gap.
+  # "Cancel | Send invitation" fits the 288px row a 320px phone leaves: half of it each, less the 8px gap.
   it "shares one line equally between its two buttons on a 320px phone" do
     actor = create(:member, :active, :members_administrator, :with_all_attributes)
     sign_in_as actor.user
@@ -11,8 +11,8 @@ RSpec.describe "The new member page", type: :system do
 
     visit new_group_member_path(actor.group)
 
-    expect(page).to have_button "Send invite"
-    expect(form_actions_layout).to eq({ "buttons" => [ [ "Cancel", 140 ], [ "Send invite", 140 ] ], "lines" => 1 })
+    expect(page).to have_button "Send invitation"
+    expect(form_actions_layout).to eq({ "buttons" => [ [ "Cancel", 140 ], [ "Send invitation", 140 ] ], "lines" => 1 })
   end
 
   context "when the address already belongs to the group" do
@@ -22,7 +22,7 @@ RSpec.describe "The new member page", type: :system do
 
       visit new_group_member_path(actor.group)
       fill_in "Email", with: actor.user.email
-      click_button "Send invite"
+      click_button "Send invitation"
     end
 
     it "colours the rejected field's border to match its message" do
@@ -54,7 +54,7 @@ RSpec.describe "The new member page", type: :system do
 
     visit new_group_member_path(actor.group)
     fill_in "Email", with: "new.person@example.com"
-    click_button "Send invite"
+    click_button "Send invitation"
 
     expect(page).to have_text "Invitation sent to new.person@example.com."
     expect(page).to have_current_path group_members_path(actor.group, status: "invited")

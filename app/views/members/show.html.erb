@@ -67,15 +67,15 @@
 
       <% if @member.mobile_phone %>
         <div>
-          <dt class="sr-only">Mobile</dt>
-          <%= tag.dd data: clipboard_data(@member.mobile_phone, "mobile") do %>
+          <dt class="sr-only">Mobile number</dt>
+          <%= tag.dd data: clipboard_data(@member.mobile_phone, "mobile number") do %>
             <div class="flex items-center justify-between">
               <span class="flex min-w-0 items-center gap-icon-text">
                 <%= icon :call, class: "size-icon-inline flex-none translate-y-[0.0625rem] text-icon-muted" %>
                 <%= phone_to @member.mobile_phone, class: "link min-w-0" %>
               </span>
 
-              <%= clipboard_icon_button "Copy #{name}'s mobile" %>
+              <%= clipboard_icon_button "Copy #{name}'s mobile number" %>
             </div>
 
             <%= clipboard_status %>

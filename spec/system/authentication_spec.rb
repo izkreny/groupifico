@@ -55,7 +55,7 @@ RSpec.describe "Authentication", type: :system do
     token = JoinLink.mint(create(:group))
 
     visit new_join_request_path(token:)
-    fill_in "Your email", with: "visitor@example.com"
+    fill_in "Email", with: "visitor@example.com"
     perform_enqueued_jobs do
       click_button "Email me a sign-in link"
       expect(page).to have_text "Check your inbox"
