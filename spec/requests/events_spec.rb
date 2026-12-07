@@ -130,8 +130,8 @@ RSpec.describe "Events", type: :request do
         expect([ neither, miscellaneous_picks(response.body) ]).to eq [ nil, [ "Managed by me" ] ]
       end
 
-      # WHY: #495 AC1. Someone who created one of the group's events is offered "Created by me", alone or after "Managed by me" as the event screen orders them.
-      it "offers Created by me to a member who created one of the group's events, after Managed by me where that is offered too" do
+      # WHY: #495 AC1. Someone who created one of the group's events is offered "Created by me", alone or ahead of "Managed by me", as the owner settled on PR #636.
+      it "offers Created by me to a member who created one of the group's events, ahead of Managed by me where that is offered too" do
         member = create(:member, :active)
         sign_in_as(member.user)
         confirmed_event(member, days: 3)
@@ -141,7 +141,7 @@ RSpec.describe "Events", type: :request do
 
         get group_events_path(member.group)
 
-        expect([ created_only, miscellaneous_picks(response.body) ]).to eq [ [ "Created by me" ], [ "Managed by me", "Created by me" ] ]
+        expect([ created_only, miscellaneous_picks(response.body) ]).to eq [ [ "Created by me" ], [ "Created by me", "Managed by me" ] ]
       end
 
       # WHY: #460 AC5 and AC6. Each filter's chip is one link, its label included, to the list with everything else still on, and "Clear all" drops every filter but keeps the tab, since the tab is not a filter.

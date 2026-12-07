@@ -337,14 +337,14 @@ RSpec.describe Event::Filter do
       ]
     end
 
-    # WHY: #495 AC4. The created chip's ✕ drops the created filter alone, and it follows the managed chip as the sheet orders them.
+    # WHY: #495 AC4. The created chip's ✕ drops the created filter alone, and it leads the managed chip as the sheet orders them.
     it "gives the created chip the parameters that drop it alone" do
       upcoming(manager: member)
 
       expect(described_class.new(member, categories: %w[ gig ], managed: "1", created: "1").chips).to eq [
         [ "Gig", { managed: "1", created: "1" } ],
-        [ "Managed by me", { category: %w[ gig ], created: "1" } ],
-        [ "Created by me", { category: %w[ gig ], managed: "1" } ]
+        [ "Created by me", { category: %w[ gig ], managed: "1" } ],
+        [ "Managed by me", { category: %w[ gig ], created: "1" } ]
       ]
     end
   end

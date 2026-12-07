@@ -8,8 +8,8 @@ class Event::Filter
   # WHY: in the sheet's order rather than the enum's, so the chips read in the order the sheet offers them.
   CATEGORIES = { "gig" => "Gig", "rehearsal" => "Rehearsal", "other" => "Other" }.freeze
   ANSWERS = { "yes" => "Yes", "maybe" => "Maybe", "no" => "No", "not_answered" => "Not answered" }.freeze
-  # WHY: in the event screen's order, which names the manager before the creator.
-  MISCELLANEOUS = { "managed" => "Managed by me", "created" => "Created by me" }.freeze
+  # WHY: "Created by me" leads "Managed by me", as the owner settled on PR #636, in the sheet and its chips alike.
+  MISCELLANEOUS = { "created" => "Created by me", "managed" => "Managed by me" }.freeze
 
   # WHY: "Not answered" is a place on the event's list with no answer yet, so an event the reader is not listed on has no answer of theirs to match.
   STATUSES = Registration::ANSWERS.index_with { [ it ] }.merge("not_answered" => Registration.statuses.keys - Registration::ANSWERS).freeze
@@ -74,8 +74,8 @@ class Event::Filter
   def chips
     categories.map { [ CATEGORIES[it], params_with(categories: categories - [ it ]) ] } +
       answers.map { [ ANSWERS[it], params_with(answers: answers - [ it ]) ] } +
-      (managed? ? [ [ MISCELLANEOUS["managed"], params_with(managed: false) ] ] : []) +
-      (created? ? [ [ MISCELLANEOUS["created"], params_with(created: false) ] ] : [])
+      (created? ? [ [ MISCELLANEOUS["created"], params_with(created: false) ] ] : []) +
+      (managed? ? [ [ MISCELLANEOUS["managed"], params_with(managed: false) ] ] : [])
   end
 
   private
