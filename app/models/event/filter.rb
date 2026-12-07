@@ -8,19 +8,20 @@ class Event::Filter
   # WHY: in the sheet's order rather than the enum's, so the chips read in the order the sheet offers them.
   CATEGORIES = { "gig" => "Gig", "rehearsal" => "Rehearsal", "other" => "Other" }.freeze
   ANSWERS = { "yes" => "Yes", "maybe" => "Maybe", "no" => "No", "not_answered" => "Not answered" }.freeze
-  MISCELLANEOUS = { "managed" => "Managed by me" }.freeze
+  # WHY: "Created by me" leads "Managed by me", as the owner settled on PR #636, in the sheet and its chips alike.
+  MISCELLANEOUS = { "created" => "Created by me", "managed" => "Managed by me" }.freeze
 
   # WHY: "Not answered" is a place on the event's list with no answer yet, so an event the reader is not listed on has no answer of theirs to match.
   STATUSES = Registration::ANSWERS.index_with { [ it ] }.merge("not_answered" => Registration.statuses.keys - Registration::ANSWERS).freeze
 
   # WHY: the URL is the only place a filter lives, so a link shows exactly what it names and a plain visit opens on Upcoming with nothing on, with no remembered state to surprise anyone. Whether the member may answer their own registration, whether they may edit the group's events and whether they may edit the events they manage are the policy's answers, so the controller asks all three and hands them in, as it does for `Member::Filter`.
   def self.from(member, params, may_edit:, may_edit_managed:, may_answer:)
-    new(member, may_edit:, may_edit_managed:, may_answer:, scope: params[:scope], categories: params[:category], answers: params[:answer], managed: params[:managed])
+    new(member, may_edit:, may_edit_managed:, may_answer:, scope: params[:scope], categories: params[:category], answers: params[:answer], managed: params[:managed], created: params[:created])
   end
 
   attr_reader :member, :scope, :categories, :answers
 
-  def initialize(member, may_edit: false, may_edit_managed: false, may_answer: false, scope: nil, categories: nil, answers: nil, managed: nil)
+  def initialize(member, may_edit: false, may_edit_managed: false, may_answer: false, scope: nil, categories: nil, answers: nil, managed: nil, created: nil)
     @member = member
     @may_edit = may_edit
     @may_edit_managed = may_edit_managed
@@ -30,6 +31,7 @@ class Event::Filter
     @answers = ANSWERS.keys & Array(answers)
     # WHY: only the "1" the sheet sends, checked like every other value against what the sheet offers, since a boolean cast reads any unknown string as on.
     @managed = managed_offered? && managed.to_s == "1"
+    @created = created_offered? && created.to_s == "1"
   end
 
   def tab = scope
@@ -42,14 +44,23 @@ class Event::Filter
 
   def managed? = @managed
 
+  def created? = @created
+
   # WHY: only To do, and only for a member who may edit the group's events, carries each event's Who's coming line under its row, since they are the ones who confirm or conclude what it lists and the line is what they judge that by.
   def whos_coming? = scope == "to_do" && may_edit?
 
-  # WHY: the Miscellaneous group is offered only to a member it can narrow anything for, which is someone managing one of the group's events.
+  # WHY: each Miscellaneous pick is offered only to a member it can narrow anything for, "Managed by me" to someone managing one of the group's events and "Created by me" to someone who created one, and the group is drawn only while it holds a pick.
   def managed_offered?
     @managed_offered = member.managed_events.exists? unless defined?(@managed_offered)
     @managed_offered
   end
+
+  def created_offered?
+    @created_offered = member.created_events.exists? unless defined?(@created_offered)
+    @created_offered
+  end
+
+  def miscellaneous_offered? = managed_offered? || created_offered?
 
   def apply(events) = on_tab(narrow(events), scope)
 
@@ -63,6 +74,7 @@ class Event::Filter
   def chips
     categories.map { [ CATEGORIES[it], params_with(categories: categories - [ it ]) ] } +
       answers.map { [ ANSWERS[it], params_with(answers: answers - [ it ]) ] } +
+      (created? ? [ [ MISCELLANEOUS["created"], params_with(created: false) ] ] : []) +
       (managed? ? [ [ MISCELLANEOUS["managed"], params_with(managed: false) ] ] : [])
   end
 
@@ -92,11 +104,12 @@ class Event::Filter
     def narrow(events)
       events = events.where(category: categories) if categories.any?
       events = events.where(manager: member) if managed?
+      events = events.where(creator: member) if created?
       events = events.where(id: member.registrations.where(status: answers.flat_map { STATUSES[it] }).select(:event_id)) if answers.any?
       events
     end
 
-    def params_with(scope: self.scope, categories: self.categories, answers: self.answers, managed: managed?)
-      { scope:, category: categories, answer: answers, managed: ("1" if managed) }.compact_blank
+    def params_with(scope: self.scope, categories: self.categories, answers: self.answers, managed: managed?, created: created?)
+      { scope:, category: categories, answer: answers, managed: ("1" if managed), created: ("1" if created) }.compact_blank
     end
 end

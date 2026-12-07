@@ -117,18 +117,31 @@ RSpec.describe "Events", type: :request do
         expect([ upcoming, past&.[]("value") ]).to eq [ nil, "past" ]
       end
 
-      # WHY: #460 AC3. "Managed by me" narrows nothing for someone who manages none of the group's events, so they are not offered it.
-      it "offers the Miscellaneous group only to a member who manages one of the group's events" do
+      # WHY: #460 AC3 and #495 AC2. "Managed by me" narrows nothing for someone who manages none of the group's events and "Created by me" nothing for someone who created none, so a manager who created none is offered the first alone, and the group is not drawn while it holds neither.
+      it "offers Managed by me alone to a member who manages one of the group's events and created none" do
         member = create(:member, :active)
         sign_in_as(member.user)
         get group_events_path(member.group)
-        unoffered = Nokogiri::HTML(response.body).css("dialog legend").map(&:text)
-        confirmed_event(member, days: 3).update!(manager: member)
+        neither = miscellaneous_picks(response.body)
+        confirmed_event(create(:member, :active, group: member.group), days: 3).update!(manager: member)
 
         get group_events_path(member.group)
 
-        offered = Nokogiri::HTML(response.body).css("dialog fieldset").last
-        expect([ unoffered.include?("Miscellaneous"), offered.at_css("legend").text, offered.at_css("input")["aria-label"] ]).to eq [ false, "Miscellaneous", "Managed by me" ]
+        expect([ neither, miscellaneous_picks(response.body) ]).to eq [ nil, [ "Managed by me" ] ]
+      end
+
+      # WHY: #495 AC1. Someone who created one of the group's events is offered "Created by me", alone or ahead of "Managed by me", as the owner settled on PR #636.
+      it "offers Created by me to a member who created one of the group's events, ahead of Managed by me where that is offered too" do
+        member = create(:member, :active)
+        sign_in_as(member.user)
+        confirmed_event(member, days: 3)
+        get group_events_path(member.group)
+        created_only = miscellaneous_picks(response.body)
+        confirmed_event(create(:member, :active, group: member.group), days: 4).update!(manager: member)
+
+        get group_events_path(member.group)
+
+        expect([ created_only, miscellaneous_picks(response.body) ]).to eq [ [ "Created by me" ], [ "Created by me", "Managed by me" ] ]
       end
 
       # WHY: #460 AC5 and AC6. Each filter's chip is one link, its label included, to the list with everything else still on, and "Clear all" drops every filter but keeps the tab, since the tab is not a filter.
@@ -144,6 +157,31 @@ RSpec.describe "Events", type: :request do
           [ "Remove Yes", "Yes", group_events_path(member.group, scope: "past", category: %w[ gig ]) ]
         ]
         expect(page.at_xpath("//a[normalize-space()='Clear all']")&.[](:href)).to eq group_events_path(member.group, scope: "past")
+      end
+
+      # WHY: #495 AC3 and AC4. The URL is the only place a filter lives, so carrying the created filter narrows the rows and the tab's count to the member's own events and draws its chip.
+      it "narrows the list, its count and its chips to the events the member created when the URL carries the created filter" do
+        member = create(:member, :active)
+        confirmed_event(member, days: 3, name: "Advent concert")
+        confirmed_event(create(:member, :active, group: member.group), days: 4, name: "Christmas concert")
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, created: "1")
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.css("a[aria-label^='Remove ']").map { [ it["aria-label"], it[:href] ] }, page.at_css("nav[aria-label='Event lists'] a").text, page.text.include?("Advent concert"), page.text.include?("Christmas concert") ]).to eq [ [ [ "Remove Created by me", group_events_path(member.group) ] ], "Upcoming (1)", true, false ]
+      end
+
+      # WHY: #495 AC2. A member who created none of the group's events is not offered the created filter, so a URL carrying it lists the events as though it were absent.
+      it "ignores the created filter in the URL for a member who created none of the group's events" do
+        member = create(:member, :active)
+        confirmed_event(create(:member, :active, group: member.group), days: 4, name: "Christmas concert")
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, created: "1")
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.at_css("a[aria-label^='Remove ']"), page.text.include?("Christmas concert") ]).to eq [ nil, true ]
       end
 
       # WHY: #460 AC5. With no filter on there is nothing to remove, so no chip row is drawn.
@@ -3027,6 +3065,11 @@ RSpec.describe "Events", type: :request do
       address: create(:address, name: "Community Hall"),
       starts_at: days.days.from_now,
       ends_at: days.days.from_now + 2.hours)
+  end
+
+  # The names of the filter sheet's Miscellaneous picks on an events list page, or nil where the sheet draws no such group.
+  def miscellaneous_picks(body)
+    Nokogiri::HTML(body).css("dialog fieldset").find { it.at_css("legend").text == "Miscellaneous" }&.css("input")&.map { it["aria-label"] }
   end
 
   # The Who's coming line under an event's row, told from the question that can share its wrapper by its words.
