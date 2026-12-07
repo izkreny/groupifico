@@ -2,7 +2,8 @@
 <%#
   The confirm sheet's controller, around everything that takes part in it: the trigger, the delete
   form and the sheet. `shared/confirm_sheet` wraps itself in this; an edit screen, whose trigger
-  stands in its form's button row, wraps the form and a detached sheet in it instead. `enabled`
+  stands in its form's button row, wraps the form and a detached sheet in it instead, and the new
+  event form wraps itself and its request sheet, its own save being the trigger. `enabled`
   false leaves the controller off, for a detached sheet, which the screen's scope already holds,
   and for a reader the screen offers no delete; `classes` still draws the box around the content.
 %>

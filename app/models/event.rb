@@ -195,6 +195,9 @@ class Event < ApplicationRecord
   # Whether `reserve_all_active_members` would add anybody, read by the roster before it offers the button.
   def anyone_left_to_reserve? = unregistered_active_members.exists?
 
+  # WHY: the new event form's confirm sheet names this number before the request option asks anybody: on an unsaved event `fill_list` reserves exactly these members and asks them all while the event is open to answers. It is read when the form is drawn, so it cannot follow a closed status picked on the same form, the gap #101 records.
+  def left_to_reserve_count = unregistered_active_members.count
+
   # WHY: the form's choice of how to fill the list is a request to act after the save, not a fact about the event, so it is a virtual attribute `EventsController` passes on rather than a column.
   attribute :list_filling, :string
 

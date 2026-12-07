@@ -4,14 +4,24 @@ import { Controller } from "@hotwired/stimulus"
 // are `<form method="dialog">`, which the browser answers by closing the dialog and turbo-rails
 // leaves alone, and Escape is native to `showModal()`.
 export default class extends Controller {
-  static targets = ["sheet", "trigger"]
+  static targets = ["sheet", "trigger", "condition"]
 
   // The promise of a dialog is made here rather than in the markup, because with JavaScript off
   // there is no dialog to promise: the trigger posts the delete on the first click, and a screen
   // reader announcing a confirmation step that never arrives is worse than announcing none.
   connect() {
-    this.triggerTarget.setAttribute("aria-haspopup", "dialog")
-    this.triggerTarget.setAttribute("aria-controls", this.sheetTarget.id)
+    this.sync()
+  }
+
+  // WHY: a trigger with a condition, such as the new event form's save with its request option, opens the sheet only while the condition is checked, so the promise follows it, on every change and on a form drawn again after a refused save with the option still picked.
+  sync() {
+    if (this.#armed) {
+      this.triggerTarget.setAttribute("aria-haspopup", "dialog")
+      this.triggerTarget.setAttribute("aria-controls", this.sheetTarget.id)
+    } else {
+      this.triggerTarget.removeAttribute("aria-haspopup")
+      this.triggerTarget.removeAttribute("aria-controls")
+    }
   }
 
   // The trigger is an ordinary `method: :delete` form, so with JavaScript off it submits the delete
@@ -23,6 +33,7 @@ export default class extends Controller {
   open(event) {
     if (event.target !== this.triggerTarget.form) return
     if (this.sheetTarget.open) return this.sheetTarget.close()
+    if (!this.#armed) return
 
     event.preventDefault()
     this.sheetTarget.showModal()
@@ -44,5 +55,10 @@ export default class extends Controller {
   // panel returns opened by nobody and outside the top layer, where Escape no longer dismisses it.
   close() {
     this.sheetTarget.close()
+  }
+
+  // WHY: read at the moment it is needed rather than cached, so a pick taken back just before the save is the one that counts.
+  get #armed() {
+    return !this.hasConditionTarget || this.conditionTarget.checked
   }
 }

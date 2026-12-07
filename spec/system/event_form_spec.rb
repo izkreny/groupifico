@@ -236,8 +236,8 @@ RSpec.describe "The event form", type: :system do
     expect(event.reload.status).to eq "confirmed"
   end
 
-  # Who is reserved or requested is `spec/requests/events_spec.rb`'s. That one choice replaces the other is what only a browser's radio group does. The duplicate screen, because filling the list is a new event's choice and the copy arrives with its dates already filled.
-  it "takes one way of filling the list, and saves with it picked" do
+  # That one choice replaces the other is what only a browser's radio group does. The duplicate screen, because filling the list is a new event's choice and the copy arrives with its dates already filled.
+  it "takes one way of filling the list" do
     actor = create(:member, :active, :events_administrator)
     event = create(:event, group: actor.group)
     sign_in_as actor.user
@@ -247,10 +247,166 @@ RSpec.describe "The event form", type: :system do
     choose "Request response from all active members"
 
     expect(page).to have_unchecked_field "Reserve a spot for every active member"
+  end
+
+  # WHY: GHI-613 AC3. Who is reserved or requested is `spec/requests/events_spec.rb`'s; that the sheet's confirm lands the save with the request picked is what a browser adds.
+  it "creates the copy with the request picked once the request's sheet is confirmed" do
+    actor = create(:member, :active, :events_administrator)
+    event = create(:event, group: actor.group)
+    sign_in_as actor.user
+
+    visit duplicate_group_event_path(event.group, event)
+    choose "Request response from all active members"
+    click_button "Create copy"
+    within("dialog[open]") { click_button "Create and send 2 requests" }
+
+    expect(page).to have_text "Event was successfully created."
+    expect(Registration.where(event: actor.group.events.where.not(id: event.id)).pluck(:status)).to eq %w[ response_requested response_requested ]
+  end
+
+  # WHY: GHI-613 AC3.
+  it "creates the event from the new event screen once the request's sheet is confirmed" do
+    actor = create(:member, :active, :events_administrator)
+    sign_in_as actor.user
+
+    visit new_group_event_path(actor.group)
+    fill_in "event_name", with: "Rehearsal"
+    fill_in "event_starts_at", with: Time.zone.local(2027, 1, 14, 19)
+    fill_in "event_ends_at", with: Time.zone.local(2027, 1, 14, 21)
+    choose "Request response from all active members"
+    click_button "Create event"
+    within("dialog[open]") { click_button "Create and send 1 request" }
+
+    expect(page).to have_text "Event was successfully created."
+  end
+
+  # WHY: GHI-613 AC1. What the sheet says is `spec/requests/events_spec.rb`'s; that the press opens it rather than saving is what a browser adds.
+  it "opens the request's confirm sheet from Create event and saves nothing" do
+    actor = create(:member, :active, :events_administrator)
+    sign_in_as actor.user
+    visit new_group_event_path(actor.group)
+    choose "Request response from all active members"
+    record_turbo_submissions
+
+    click_button "Create event"
+
+    expect(page).to have_css "dialog[open]", text: "Ask 1 member for a response?"
+    expect(page.evaluate_script("window.submitted")).to eq []
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-613 AC1.
+  it "opens the request's confirm sheet from Create copy and saves nothing" do
+    actor = create(:member, :active, :events_administrator)
+    event = create(:event, group: actor.group)
+    sign_in_as actor.user
+    visit duplicate_group_event_path(event.group, event)
+    choose "Request response from all active members"
+    record_turbo_submissions
+
+    click_button "Create copy"
+
+    expect(page).to have_css "dialog[open]", text: "Ask 2 members for a response?"
+    expect(page.evaluate_script("window.submitted")).to eq []
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-613 AC4.
+  it "closes the request's confirm sheet on Close, leaving the form as it was filled" do
+    event = open_request_sheet_on_a_copy(named: "Rehearsal")
+    record_turbo_submissions
+
+    within("dialog[open]") { click_button "Close" }
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.submitted")).to eq []
+    expect([ find_field("event_name").value, find_field("Request response from all active members").checked? ]).to eq [ "Rehearsal", true ]
+    expect(Event.where.not(id: event.id)).to be_empty
+  end
+
+  # WHY: GHI-613 AC4.
+  it "closes the request's confirm sheet on Escape, leaving the form as it was filled" do
+    event = open_request_sheet_on_a_copy(named: "Rehearsal")
+    record_turbo_submissions
+
+    find("dialog[open]").send_keys(:escape)
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.submitted")).to eq []
+    expect([ find_field("event_name").value, find_field("Request response from all active members").checked? ]).to eq [ "Rehearsal", true ]
+    expect(Event.where.not(id: event.id)).to be_empty
+  end
+
+  # WHY: GHI-613 AC4. A viewport corner through Ferrum's mouse, for the reasons `spec/system/confirm_sheet_spec.rb` gives on its own backdrop example.
+  it "closes the request's confirm sheet on the backdrop, leaving the form as it was filled" do
+    event = open_request_sheet_on_a_copy(named: "Rehearsal")
+    record_turbo_submissions
+
+    page.driver.browser.mouse.click(x: 4, y: 4)
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.submitted")).to eq []
+    expect([ find_field("event_name").value, find_field("Request response from all active members").checked? ]).to eq [ "Rehearsal", true ]
+    expect(Event.where.not(id: event.id)).to be_empty
+  end
+
+  # WHY: GHI-613 AC5.
+  it "creates the copy at once when Not now is the pick" do
+    actor = create(:member, :active, :events_administrator)
+    event = create(:event, group: actor.group)
+    sign_in_as actor.user
+
+    visit duplicate_group_event_path(event.group, event)
+    choose "Not now"
     click_button "Create copy"
 
     expect(page).to have_text "Event was successfully created."
-    expect(Registration.where(event: actor.group.events.where.not(id: event.id)).pluck(:status).uniq).to eq %w[ response_requested ]
+  end
+
+  # WHY: GHI-613 AC5. The sheet reads the pick at the press, so a request taken back opens nothing.
+  it "creates the copy at once when the request is picked and then taken back" do
+    actor = create(:member, :active, :events_administrator)
+    event = create(:event, group: actor.group)
+    sign_in_as actor.user
+
+    visit duplicate_group_event_path(event.group, event)
+    choose "Request response from all active members"
+    choose "Not now"
+    click_button "Create copy"
+
+    expect(page).to have_text "Event was successfully created."
+  end
+
+  # WHY: a screen reader hears Create promise a dialog only while the press will open one.
+  it "announces the request's sheet on Create copy only while the request is picked" do
+    actor = create(:member, :active, :events_administrator)
+    event = create(:event, group: actor.group)
+    sign_in_as actor.user
+
+    visit duplicate_group_event_path(event.group, event)
+    expect(page).to have_checked_field "Reserve a spot for every active member"
+    reserving = find_button("Create copy").then { [ it["aria-haspopup"], it["aria-controls"] ] }
+    choose "Request response from all active members"
+    requesting = find_button("Create copy").then { [ it["aria-haspopup"], it["aria-controls"] ] }
+    choose "Not now"
+
+    expect([ reserving, requesting, find_button("Create copy").then { [ it["aria-haspopup"], it["aria-controls"] ] } ]).to eq [ [ nil, nil ], [ "dialog", "request_all_event" ], [ nil, nil ] ]
+  end
+
+  # WHY: the sheet confirms the emails and replaces no validation, so a refused save draws the errors with the sheet closed (#613 N3).
+  it "draws a refused save's errors with the request's sheet closed" do
+    actor = create(:member, :active, :events_administrator)
+    event = create(:event, group: actor.group)
+    sign_in_as actor.user
+
+    visit duplicate_group_event_path(event.group, event)
+    fill_in "event_name", with: ""
+    choose "Request response from all active members"
+    click_button "Create copy"
+    within("dialog[open]") { click_button "Create and send 2 requests" }
+
+    expect(page).to have_css "#event_name_error"
+    expect(page).to have_no_css "dialog[open]"
   end
 
   # WHY: the only place the label a reader picks meets the status it writes, since the request specs post the value themselves.
@@ -488,6 +644,27 @@ RSpec.describe "The event form", type: :system do
   end
 
   private
+    # WHY: the submission is recorded where Turbo starts it, so a submit the sheet stopped never appears, and reading the database instead would race a request still in flight.
+    def record_turbo_submissions
+      page.execute_script <<~JAVASCRIPT
+        window.submitted = []
+        document.addEventListener("turbo:submit-start", event => window.submitted.push(event.target.action))
+      JAVASCRIPT
+    end
+
+    # The copy screen with `named` typed as its name, the request picked and its sheet open.
+    def open_request_sheet_on_a_copy(named:)
+      actor = create(:member, :active, :events_administrator)
+      event = create(:event, group: actor.group)
+      sign_in_as actor.user
+      visit duplicate_group_event_path(event.group, event)
+      fill_in "event_name", with: named
+      choose "Request response from all active members"
+      click_button "Create copy"
+      expect(page).to have_css "dialog[open]"
+      event
+    end
+
     # An event with one member on its list and one active member off it, in the actor's group.
     # WHY: literal names, because `press` quotes each one in a CSS selector and a Faker name carrying an apostrophe would end the string early.
     def event_to_edit_the_list_of(actor)
