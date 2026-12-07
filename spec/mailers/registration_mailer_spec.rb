@@ -36,6 +36,18 @@ RSpec.describe RegistrationMailer, type: :mailer do
       expect(mail.html_part.decoded).to include("Carla Duke is asking whether you went to <strong>Spring concert</strong>")
     end
 
+    # WHY: GHI-602 AC1, the member who asked named over an event's manager who did not.
+    it "names the member who asked rather than the event's manager" do
+      group = create(:group, name: "Riverside Choir")
+      manager = create(:member, group:, user: create(:user, :with_full_profile, first_name: "Bea", last_name: "Kos"))
+      event = create(:event, group:, manager:, name: "Spring concert", starts_at: 1.day.from_now)
+
+      mail = described_class.with(asker_name: "Carla Duke").response_requested(create(:registration, event:))
+
+      expect(mail.text_part.decoded).to include("Carla Duke is asking whether you are coming to Spring concert")
+      expect(mail.html_part.decoded).to include("Carla Duke is asking whether you are coming to <strong>Spring concert</strong>")
+    end
+
     # WHY: GHI-602 AC3.
     it "names the event's manager when no member asked" do
       group = create(:group, name: "Riverside Choir")
