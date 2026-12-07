@@ -16,78 +16,17 @@
         <% end %>
       <% end %>
 
-      <%# WHY: behind a dialog for the same reason and built the same way as "Request response for every reserved spot", counting every active member, all of whom this press reserves and then asks. %>
+      <%# WHY: `left_to_reserve_count` rather than the reserved spots' count, because this press reserves every active member and then asks them all. %>
       <% if empty_list_to_request %>
-        <% id = dom_id(event, :request_from_all) %>
-        <% count = event.left_to_reserve_count %>
-        <%= render layout: "shared/confirm_scope" do %>
-          <%= button_to group_event_list_filling_path(event.group, event),
-                class: button,
-                form: { id: "#{id}_form" },
-                data: { dialog_target: "trigger" } do %>
-            <%= icon :response_requested, class: "size-icon-control" %>Request response from all active members
-          <% end %>
-
-          <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
-                  aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
-                  data-dialog-target="sheet">
-            <div class="modal-box text-start">
-              <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
-              <p id="<%= id %>_body" class="py-4">Every active member gets a reserved spot and an email asking for their response.</p>
-
-              <div class="modal-action">
-                <form method="dialog">
-                  <button class="btn btn-sm"><%= icon :cancel, class: "size-icon-control" %>Close</button>
-                </form>
-
-                <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
-                  <%= icon :response_requested, class: "size-icon-control" %>Send <%= pluralize(count, "request") %>
-                <% end %>
-              </div>
-            </div>
-
-            <form method="dialog" class="modal-backdrop">
-              <button>close</button>
-            </form>
-          </dialog>
-        <% end %>
+        <%= render "events/request_sheet", event:, key: :request_from_all, url: group_event_list_filling_path(event.group, event), count: event.left_to_reserve_count, button:,
+              trigger: "Request response from all active members",
+              body: "Every active member gets a reserved spot and an email asking for their response." %>
       <% end %>
 
-      <%# WHY: behind a dialog because the press emails every member it counts, built as `events/request_again` builds Send again: the button stays the form posting the requests, and the dialog's Send submits that same form. With JavaScript off it posts on the first press, as Send again does. %>
       <% if anyone_to_request %>
-        <% id = dom_id(event, :request_all) %>
-        <% count = event.left_to_request_count %>
-        <%= render layout: "shared/confirm_scope" do %>
-          <%= button_to group_event_response_request_path(event.group, event),
-                class: button,
-                form: { id: "#{id}_form" },
-                data: { dialog_target: "trigger" } do %>
-            <%= icon :response_requested, class: "size-icon-control" %>Request response for every reserved spot
-          <% end %>
-
-          <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
-                  aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
-                  data-dialog-target="sheet">
-            <div class="modal-box text-start">
-              <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
-              <p id="<%= id %>_body" class="py-4">Every active member holding a reserved spot gets an email asking for their response.</p>
-
-              <div class="modal-action">
-                <form method="dialog">
-                  <button class="btn btn-sm"><%= icon :cancel, class: "size-icon-control" %>Close</button>
-                </form>
-
-                <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
-                  <%= icon :response_requested, class: "size-icon-control" %>Send <%= pluralize(count, "request") %>
-                <% end %>
-              </div>
-            </div>
-
-            <form method="dialog" class="modal-backdrop">
-              <button>close</button>
-            </form>
-          </dialog>
-        <% end %>
+        <%= render "events/request_sheet", event:, key: :request_all, url: group_event_response_request_path(event.group, event), count: event.left_to_request_count, button:,
+              trigger: "Request response for every reserved spot",
+              body: "Every active member holding a reserved spot gets an email asking for their response." %>
       <% end %>
     </div>
   </div>
