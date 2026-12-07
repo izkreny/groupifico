@@ -1439,6 +1439,20 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include group_event_list_filling_path(event.group, event)
       end
 
+      # WHY: GHI-638 AC2. The owner and two more active members are asked, and the paused and the inactive member are not.
+      it "puts Request response from all active members behind a sheet counting every active member" do
+        owner = create(:member, :active, :owner)
+        event = create(:event, group: owner.group, creator: owner)
+        create_list(:member, 2, :active, group: owner.group)
+        create(:member, :paused, group: owner.group)
+        create(:member, :inactive, group: owner.group)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        expect(page_text(response.body)).to include "Ask 3 members for a response?", "Send 3 requests"
+      end
+
       # WHY: GHI-604 AC3.
       it "offers no Request response from all active members once anyone is on the list" do
         owner = create(:member, :active, :owner)

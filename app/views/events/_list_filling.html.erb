@@ -4,7 +4,7 @@
 <% empty_list_to_request = may_fill && event.empty_list_to_request? %>
 
 <% if anyone_to_reserve || anyone_to_request || empty_list_to_request %>
-  <%# WHY: `shared/_form_actions`' container query rather than that partial, because it stacks in reverse to put a form's submit on top, while this row stacks Reserve first, the order its buttons are read in, whichever pair is drawn. 36rem is where two equal shares hold the widest label, the empty list's Request at 283.75px, measured in Chromium and rounded up; `button_to` makes the forms the row's children, or the confirm scope round the request's form and its dialog, so each button fills its form. %>
+  <%# WHY: `shared/_form_actions`' container query rather than that partial, because it stacks in reverse to put a form's submit on top, while this row stacks Reserve first, the order its buttons are read in, whichever pair is drawn. 36rem is where two equal shares hold the widest label, the empty list's Request at 283.75px, measured in Chromium and rounded up; `button_to` makes the forms the row's children, or the confirm scope round each request's form and its dialog, so each button fills its form. %>
   <%# WHY: `h-auto` with the button's own height as its floor, because on a 320px phone the row is narrower than either label, which wraps onto two lines and needs the button to grow round it. %>
   <% button = "btn btn-sm btn-outline w-full h-auto min-h-(--size) py-1" %>
   <div class="@container">
@@ -16,9 +16,40 @@
         <% end %>
       <% end %>
 
+      <%# WHY: behind a dialog for the same reason and built the same way as "Request response for every reserved spot", counting every active member, all of whom this press reserves and then asks. %>
       <% if empty_list_to_request %>
-        <%= button_to group_event_list_filling_path(event.group, event), class: button do %>
-          <%= icon :response_requested, class: "size-icon-control" %>Request response from all active members
+        <% id = dom_id(event, :request_from_all) %>
+        <% count = event.left_to_reserve_count %>
+        <%= render layout: "shared/confirm_scope" do %>
+          <%= button_to group_event_list_filling_path(event.group, event),
+                class: button,
+                form: { id: "#{id}_form" },
+                data: { dialog_target: "trigger" } do %>
+            <%= icon :response_requested, class: "size-icon-control" %>Request response from all active members
+          <% end %>
+
+          <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
+                  aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
+                  data-dialog-target="sheet">
+            <div class="modal-box text-start">
+              <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
+              <p id="<%= id %>_body" class="py-4">Every active member gets a reserved spot and an email asking for their response.</p>
+
+              <div class="modal-action">
+                <form method="dialog">
+                  <button class="btn btn-sm"><%= icon :cancel, class: "size-icon-control" %>Close</button>
+                </form>
+
+                <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
+                  <%= icon :response_requested, class: "size-icon-control" %>Send <%= pluralize(count, "request") %>
+                <% end %>
+              </div>
+            </div>
+
+            <form method="dialog" class="modal-backdrop">
+              <button>close</button>
+            </form>
+          </dialog>
         <% end %>
       <% end %>
 
