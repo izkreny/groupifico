@@ -6,6 +6,8 @@ class RegistrationMailer < ApplicationMailer
   def response_requested(registration)
     @event = registration.event
     @group = @event.group
+    # WHY: the asker arrives as a name in `params` rather than as a member argument, so a job outlives the asker's membership and runs on code from either side of a deploy. A request no member made, such as an import's, still has somebody waiting on the answer: the event's manager, or the group itself when the event has none.
+    @asker_name = params[:asker_name] || @event.manager&.full_name || @group.name
 
     # WHY: after the event the question is attendance, as `EventsHelper#answer_prompt` asks it on the page.
     question = @event.ended? ? "did you go to" : "are you coming to"

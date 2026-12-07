@@ -178,10 +178,23 @@ RSpec.describe Registration, type: :model do
       expect([ concluded.reload.status, canceled.reload.status ]).to eq %w[ reserved reserved ]
     end
 
-    it "emails the member once their held place moves" do
+    it "emails the member once their held place moves, naming who asked" do
       registration = create(:registration, status: :reserved)
+      asker = create(:member, group: registration.event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
 
-      expect { registration.request_response }.to have_enqueued_mail(RegistrationMailer, :response_requested).with(registration).once
+      expect { registration.request_response(by: asker) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ registration ]).once
+    end
+
+    # WHY: the job outlives the request, and the asker's membership can be deleted before the queue reaches it.
+    it "still emails the member, naming who asked, once the asker's membership is gone" do
+      registration = create(:registration, status: :reserved)
+      asker = create(:member, group: registration.event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
+      registration.request_response(by: asker)
+
+      asker.destroy!
+      perform_enqueued_jobs
+
+      expect(ActionMailer::Base.deliveries.sole.text_part.decoded).to include("Carla Duke is asking")
     end
 
     it "emails nobody whose response was already requested or who already answered" do
@@ -221,11 +234,12 @@ RSpec.describe Registration, type: :model do
 
   describe "#request_response_again" do
     # WHY: #431 AC2, the roster's dialog states `updated_at` as the last request, so asking again has to move it.
-    it "emails the member again and records the new request's time, leaving the row requested" do
+    it "emails the member again, naming who asked, and records the new request's time, leaving the row requested" do
       registration = travel_to(Time.zone.parse("2026-11-10 09:00")) { create(:registration, status: :response_requested) }
+      asker = create(:member, group: registration.event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
 
       travel_to Time.zone.parse("2026-11-12 14:05") do
-        expect { registration.request_response_again }.to have_enqueued_mail(RegistrationMailer, :response_requested).with(registration).once
+        expect { registration.request_response_again(by: asker) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ registration ]).once
       end
 
       expect(registration.reload).to be_response_requested

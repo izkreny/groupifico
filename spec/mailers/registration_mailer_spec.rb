@@ -2,35 +2,83 @@ require 'rails_helper'
 
 RSpec.describe RegistrationMailer, type: :mailer do
   describe "#response_requested" do
-    it "addresses the member, naming the group and the event" do
+    # WHY: GHI-602 AC5.
+    it "addresses the member, naming the group and the event in the subject, whoever asked" do
       group = create(:group, name: "Riverside Choir")
       registration = create(:registration, event: create(:event, group:, name: "Spring concert", starts_at: 1.day.from_now), member: create(:member, group:, user: create(:user, email: "asked@example.com")))
 
-      mail = described_class.response_requested(registration)
+      mail = described_class.with(asker_name: "Carla Duke").response_requested(registration)
 
       expect(mail.to).to eq([ "asked@example.com" ])
       expect(mail.subject).to eq("Riverside Choir: are you coming to Spring concert?")
     end
 
-    it "asks whether they are coming, in both parts, before the event" do
+    # WHY: GHI-602 AC1.
+    it "names the member who asked whether they are coming, in both parts, before the event" do
       group = create(:group, name: "Riverside Choir")
       event = create(:event, group:, name: "Spring concert", starts_at: 1.day.from_now)
+
+      mail = described_class.with(asker_name: "Carla Duke").response_requested(create(:registration, event:))
+
+      expect(mail.text_part.decoded).to include("Carla Duke is asking whether you are coming to Spring concert")
+      expect(mail.html_part.decoded).to include("Carla Duke is asking whether you are coming to <strong>Spring concert</strong>")
+    end
+
+    # WHY: GHI-602 AC1 and GHI-602 AC5.
+    it "names the member who asked whether they went, keeping the group in the subject, once the event has ended" do
+      group = create(:group, name: "Riverside Choir")
+      event = create(:event, group:, name: "Spring concert", starts_at: 2.days.ago, ends_at: 2.days.ago + 2.hours)
+
+      mail = described_class.with(asker_name: "Carla Duke").response_requested(create(:registration, event:))
+
+      expect(mail.subject).to eq("Riverside Choir: did you go to Spring concert?")
+      expect(mail.text_part.decoded).to include("Carla Duke is asking whether you went to Spring concert")
+      expect(mail.html_part.decoded).to include("Carla Duke is asking whether you went to <strong>Spring concert</strong>")
+    end
+
+    # WHY: GHI-602 AC1, the member who asked named over an event's manager who did not.
+    it "names the member who asked rather than the event's manager" do
+      group = create(:group, name: "Riverside Choir")
+      manager = create(:member, group:, user: create(:user, :with_full_profile, first_name: "Bea", last_name: "Kos"))
+      event = create(:event, group:, manager:, name: "Spring concert", starts_at: 1.day.from_now)
+
+      mail = described_class.with(asker_name: "Carla Duke").response_requested(create(:registration, event:))
+
+      expect(mail.text_part.decoded).to include("Carla Duke is asking whether you are coming to Spring concert")
+      expect(mail.html_part.decoded).to include("Carla Duke is asking whether you are coming to <strong>Spring concert</strong>")
+    end
+
+    # WHY: GHI-602 AC3.
+    it "names the event's manager when no member asked" do
+      group = create(:group, name: "Riverside Choir")
+      manager = create(:member, group:, user: create(:user, :with_full_profile, first_name: "Bea", last_name: "Kos"))
+      event = create(:event, group:, manager:, name: "Spring concert", starts_at: 1.day.from_now)
+
+      mail = described_class.response_requested(create(:registration, event:))
+
+      expect(mail.text_part.decoded).to include("Bea Kos is asking whether you are coming to Spring concert")
+      expect(mail.html_part.decoded).to include("Bea Kos is asking whether you are coming to <strong>Spring concert</strong>")
+    end
+
+    # WHY: a job enqueued before the asker travelled in `params` carries none, and still has to deliver once this code runs it.
+    it "delivers a job enqueued without an asker, naming the event's manager" do
+      manager = create(:member, user: create(:user, :with_full_profile, first_name: "Bea", last_name: "Kos"))
+      registration = create(:registration, event: create(:event, group: manager.group, manager:, starts_at: 1.day.from_now), member: create(:member, user: create(:user, email: "asked@example.com")))
+
+      perform_enqueued_jobs { described_class.response_requested(registration).deliver_later }
+
+      expect(ActionMailer::Base.deliveries.sole.text_part.decoded).to include("Bea Kos is asking whether you are coming to")
+    end
+
+    # WHY: GHI-602 AC4.
+    it "names the group when no member asked and the event has no manager" do
+      group = create(:group, name: "Riverside Choir")
+      event = create(:event, group:, manager: nil, name: "Spring concert", starts_at: 1.day.from_now)
 
       mail = described_class.response_requested(create(:registration, event:))
 
       expect(mail.text_part.decoded).to include("Riverside Choir is asking whether you are coming to Spring concert")
       expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you are coming to <strong>Spring concert</strong>")
-    end
-
-    it "asks whether they went, once the event has ended" do
-      group = create(:group, name: "Riverside Choir")
-      event = create(:event, group:, name: "Spring concert", starts_at: 2.days.ago, ends_at: 2.days.ago + 2.hours)
-
-      mail = described_class.response_requested(create(:registration, event:))
-
-      expect(mail.subject).to eq("Riverside Choir: did you go to Spring concert?")
-      expect(mail.text_part.decoded).to include("Riverside Choir is asking whether you went to Spring concert")
-      expect(mail.html_part.decoded).to include("Riverside Choir is asking whether you went to <strong>Spring concert</strong>")
     end
 
     it "states when the event starts, in both parts" do

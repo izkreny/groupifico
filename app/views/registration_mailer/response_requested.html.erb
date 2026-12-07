@@ -1,5 +1,5 @@
 <p>
-  <%= @group.name %> is asking whether <%= @event.ended? ? "you went to" : "you are coming to" %> <strong><%= @event.name %></strong> on <strong><%= event_schedule_range(@event) %></strong>.
+  <%= @asker_name %> is asking whether <%= @event.ended? ? "you went to" : "you are coming to" %> <strong><%= @event.name %></strong> on <strong><%= event_schedule_range(@event) %></strong>.
 </p>
 
 <%= mail_button_to "Answer", group_event_url(@group, @event) %>

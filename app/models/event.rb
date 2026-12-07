@@ -202,21 +202,21 @@ class Event < ApplicationRecord
   attribute :list_filling, :string
 
   # WHY: requesting a response moves held places only, so requesting from everyone holds their places first, and both land or neither does. Anything else fills nothing, which is what the form's Not now posts.
-  def fill_list
+  def fill_list(by: nil)
     case list_filling
     when "reserve" then reserve_all_active_members
     when "request"
       transaction do
         reserve_all_active_members
-        request_all_responses
+        request_all_responses(by:)
       end
     end
   end
 
   # WHY: requests a response from every active member holding a place, in one transaction. Being off the list is a choice, so nobody joins it through a request. An answer is the member's own and is never overruled, and a paused or inactive member never gets a request. Record by record rather than `update_all`, so every place moves through `Registration#request_response`, which emails the member it asked. The read and the writes share one transaction, which SQLite opens immediate, so no registration can land between them. Returns how many moved.
-  def request_all_responses
+  def request_all_responses(by: nil)
     transaction do
-      active_members_reserved_registrations.count(&:request_response)
+      active_members_reserved_registrations.count { it.request_response(by:) }
     end
   end
 

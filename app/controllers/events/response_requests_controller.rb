@@ -5,7 +5,7 @@ class Events::ResponseRequestsController < ApplicationController
   def create
     authorize! Registration.new(event: @event), to: :create?
 
-    redirect_back_or_to group_event_path(@group, @event), notice: requested_notice(@event.request_all_responses)
+    redirect_back_or_to group_event_path(@group, @event), notice: requested_notice(@event.request_all_responses(by: Current.member))
   end
 
   private

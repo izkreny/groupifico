@@ -776,15 +776,16 @@ RSpec.describe Event, type: :model do
       expect(invited.reload).to be_reserved
     end
 
-    it "emails each member whose held place moved, once, and nobody else" do
+    it "emails each member whose held place moved, once, naming who asked, and nobody else" do
       event = create(:event, status: :confirmed)
+      asker = create(:member, group: event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
       held = create(:registration, event:, member: event.creator, status: :reserved)
       create(:registration, event:, member: create(:member, group: event.group), status: :yes)
       create(:registration, event:, member: create(:member, group: event.group), status: :response_requested)
       create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
       create(:member, :active, group: event.group)
 
-      expect { event.request_all_responses }.to have_enqueued_mail(RegistrationMailer, :response_requested).with(held).once
+      expect { event.request_all_responses(by: asker) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
         .and have_enqueued_mail(RegistrationMailer, :response_requested).once
     end
   end

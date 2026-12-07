@@ -100,6 +100,15 @@ RSpec.describe "Events::ListFillings", type: :request do
 
         expect(flash[:notice]).to eq "Nobody was left to request a response from."
       end
+
+      # WHY: GHI-602 AC1.
+      it "names the member who pressed Request all on the empty roster, not the event's manager, in every email it sends" do
+        actor = create(:member, :active, :events_administrator, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
+        event = create(:event, group: actor.group, manager: create(:member, :active, group: actor.group))
+        sign_in_as(actor.user)
+
+        expect { post group_event_list_filling_path(event.group, event) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ instance_of(Registration) ]).exactly(3).times
+      end
     end
   end
 

@@ -6,7 +6,7 @@ class Events::ListFillingsController < ApplicationController
     authorize! Registration.new(event: @event), to: :create?
 
     @event.list_filling = "request"
-    redirect_to group_event_path(@group, @event), notice: requested_notice(@event.fill_list)
+    redirect_to group_event_path(@group, @event), notice: requested_notice(@event.fill_list(by: Current.member))
   end
 
   private

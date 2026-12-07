@@ -80,9 +80,9 @@ class Registration < ApplicationRecord
   # WHY: the one rule for requesting a response, read by the roster row's paper plane and by `Event#request_all_responses` alike. Both are reachable by anyone the registering row admits, and requesting a response is not changing an answer, so only a held place moves, and only an active member's, since a paused or inactive one never gets a request. Only on an event still open to answers, too, because a concluded or canceled one refuses the answer the request asks for. Whether it moved is the return value.
   #
   # WHY: the email goes from here rather than from a callback on the status, because `RegistrationsController#update` lets a manager post `response_requested` onto any row, a paused member's included. It waits for the outermost commit, because `deliver_later` enqueues at once into a queue database that a rollback here never reaches.
-  def request_response
+  def request_response(by: nil)
     if reserved? && member.active? && event.open_to_answers? && response_requested!
-      ActiveRecord.after_all_transactions_commit { RegistrationMailer.response_requested(self).deliver_later }
+      ActiveRecord.after_all_transactions_commit { RegistrationMailer.with(asker_name: by&.full_name).response_requested(self).deliver_later }
       true
     else
       false
@@ -90,9 +90,9 @@ class Registration < ApplicationRecord
   end
 
   # WHY: the roster's Send again, kept apart from `request_response` because `Event#request_all_responses` runs that on every row and would mail everyone already asked. The `touch` is the record of the new request, since `updated_at` is the time the roster's dialog states and a resend changes no column; it skips validations, so the guards here are the only ones. The email waits for the outermost commit for the reason `request_response` gives.
-  def request_response_again
+  def request_response_again(by: nil)
     if response_requested? && member.active? && event.open_to_answers? && touch
-      ActiveRecord.after_all_transactions_commit { RegistrationMailer.response_requested(self).deliver_later }
+      ActiveRecord.after_all_transactions_commit { RegistrationMailer.with(asker_name: by&.full_name).response_requested(self).deliver_later }
       true
     else
       false
