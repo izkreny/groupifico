@@ -891,8 +891,8 @@ RSpec.describe "The event detail", type: :system do
     expect(insets).to eq [ [ 7, 7 ], [ 7, 7 ] ]
   end
 
-  # WHY: GHI-604 AC2. Which member is offered the button is `spec/requests/events_spec.rb`'s; that the press lands back on the event screen with its count is what a browser adds.
-  it "requests a response from every active member of an empty list and lands back on the event" do
+  # WHY: GHI-604 AC2 and GHI-638 AC3. Which member is offered the button is `spec/requests/events_spec.rb`'s; that the press confirmed in its sheet lands back on the event screen with its count is what a browser adds.
+  it "requests a response from every active member of an empty list from the confirm sheet and lands back on the event" do
     owner, event = empty_listed_event
     sign_in_as owner.user
 
@@ -901,9 +901,65 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to be_accessible
     expect(text_contrast(request_from_all_active_members(event))).to be >= ContrastHelper::WCAG_AA
     click_button "Request response from all active members"
+    within("dialog[open]") { click_button "Send 2 requests" }
 
     expect(page).to have_current_path group_event_path(event.group, event)
     expect(page).to have_text "2 responses requested."
+  end
+
+  # WHY: GHI-638 AC1. What the sheet says is `spec/requests/events_spec.rb`'s; that the press opens it rather than posting is what a browser adds.
+  it "opens the confirm sheet from Request response from all active members and sends nothing" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    visit group_event_path(event.group, event)
+    open_roster
+    page.execute_script record_turbo_submissions
+
+    click_button "Request response from all active members"
+
+    expect(page).to have_css "dialog[open]", text: "Ask 2 members for a response?"
+    expect(page.evaluate_script("window.submitted")).to eq []
+    expect(page).to be_accessible
+  end
+
+  # WHY: GHI-638 AC4.
+  it "closes the empty list's confirm sheet on Close without sending anything" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    open_request_from_all(event)
+    record_what_gets_sent
+
+    within("dialog[open]") { click_button "Close" }
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.sent")).to eq []
+  end
+
+  # WHY: GHI-638 AC4.
+  it "closes the empty list's confirm sheet on Escape without sending anything" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    open_request_from_all(event)
+    record_what_gets_sent
+
+    find("dialog[open]").send_keys(:escape)
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.sent")).to eq []
+  end
+
+  # WHY: GHI-638 AC4. A viewport corner through Ferrum's mouse, for the reasons `spec/system/confirm_sheet_spec.rb` gives on its own backdrop example.
+  it "closes the empty list's confirm sheet on the backdrop without sending anything" do
+    owner, event = empty_listed_event
+    sign_in_as owner.user
+    open_request_from_all(event)
+    expect(page).to have_css "dialog[open]"
+    record_what_gets_sent
+
+    page.driver.browser.mouse.click(x: 4, y: 4)
+
+    expect(page).to have_no_css "dialog[open]"
+    expect(page.evaluate_script("window.sent")).to eq []
   end
 
   # WHY: GHI-604 AC1. An empty list's pair shares the widest roster row as #584's pair does, Reserve first, each label on one line at the 32px of every small button.
@@ -1222,6 +1278,13 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
     click_button "Request response for every reserved spot"
+  end
+
+  # The owner and the one other active member of `empty_listed_event`, so the sheet asks two members.
+  def open_request_from_all(event)
+    visit group_event_path(event.group, event)
+    open_roster
+    click_button "Request response from all active members"
   end
 
   # WHY: #431 AC3. The submit event fires inside the click, so recording it is deterministic where reading the row back would race a request still in flight; a `method="dialog"` form is how the dialog closes, so only another form counts as sending.
