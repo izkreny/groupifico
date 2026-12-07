@@ -30,4 +30,4 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Which Miscellaneous pick leads for a member offered both? Settled by the owner on 2026-12-07, after the review round: "Created by me" comes first, in the sheet and among the chips, reversing the event screen's order this plan's Approach followed.
