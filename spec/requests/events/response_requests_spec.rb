@@ -123,12 +123,12 @@ RSpec.describe "Events::ResponseRequests", type: :request do
 
       # WHY: GHI-602 AC1.
       it "names the member who pressed Request all, not the event's manager, in the email it sends" do
-        actor = create(:member, :active, :events_administrator)
+        actor = create(:member, :active, :events_administrator, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
         event = create(:event, group: actor.group, manager: create(:member, :active, group: actor.group))
         held = create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        expect { post group_event_response_request_path(event.group, event) }.to have_enqueued_mail(RegistrationMailer, :response_requested).with(held, actor).once
+        expect { post group_event_response_request_path(event.group, event) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
       end
     end
   end

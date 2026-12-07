@@ -2440,12 +2440,12 @@ RSpec.describe "Events", type: :request do
 
       # WHY: GHI-602 AC1.
       it "names the member who saved the form, not the event's manager, in every email requesting a response" do
-        creator = create(:member, :active, :events_administrator)
+        creator = create(:member, :active, :events_administrator, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
         manager = create(:member, :active, group: creator.group)
         sign_in_as(creator.user)
         params = { name: "Rehearsal", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, manager_id: manager.id, list_filling: "request" }
 
-        expect { post group_events_path(creator.group), params: { event: params } }.to have_enqueued_mail(RegistrationMailer, :response_requested).with(instance_of(Registration), creator).exactly(2).times
+        expect { post group_events_path(creator.group), params: { event: params } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ instance_of(Registration) ]).exactly(2).times
       end
 
       it "fills nothing when Not now stays picked" do

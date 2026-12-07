@@ -30,9 +30,11 @@ class Current < ActiveSupport::CurrentAttributes
   # caller ever makes this hot, the fix is a second `attribute` assigned alongside `group`.
   #
   # No guard on `user` beyond the safe navigation: `members.user_id` is `NOT NULL`, so a signed-out
-  # lookup matches nothing rather than matching a userless row. Both `&.` earn their place, since
+  # lookup matches nothing rather than matching a userless row. Each `&.` earns its place, since
   # `nil&.members.find_by` raises on `find_by` rather than short-circuiting.
+  #
+  # WHY: the profile is preloaded because a request for a response names the acting member in its email, and a row found through `group.members` is strict, so reading its name lazily raises under test.
   def member
-    group&.members&.find_by(user: user)
+    group&.members&.includes(:profile)&.find_by(user: user)
   end
 end
