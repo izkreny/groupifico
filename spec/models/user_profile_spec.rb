@@ -78,6 +78,13 @@ RSpec.describe UserProfile, type: :model do
 
         expect(nameless.full_name).to eq "New Person"
       end
+
+      # The email format admits a part made only of dots, and the avatar and the row's link both need a name to show.
+      it "keeps a part with no word in it as typed" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "...@example.com"))
+
+        expect(nameless.full_name).to eq "..."
+      end
     end
 
     context "when the first or last name is present" do
