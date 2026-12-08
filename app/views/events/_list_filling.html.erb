@@ -28,7 +28,7 @@
         <%= render "events/request_sheet", event:, key: :request_all, url: group_event_response_request_path(event.group, event), count: event.left_to_request_count, button:,
               trigger: "Request response for every reserved spot",
               body: "Every active member holding a reserved spot gets an email asking for their response.",
-              body_without_email: "Every active member holding a reserved spot is asked, and the event shows on their To do. Nobody gets an email." %>
+              body_without_email: "Every active member holding a reserved spot will be able to answer, and the event shows on their To do. Nobody gets an email." %>
       <% end %>
     </div>
   </div>

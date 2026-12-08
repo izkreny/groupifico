@@ -1471,7 +1471,7 @@ RSpec.describe "Events", type: :request do
         sheet = Nokogiri::HTML(response.body).at_css("dialog#request_all_event_#{event.id}")
         expect(sheet.at_css("[data-controller=email-switch]")["data-email"]).to eq "true"
         expect(sheet.text.squish).to include "Every active member holding a reserved spot gets an email asking for their response.", "Send 1 request",
-          "Every active member holding a reserved spot is asked, and the event shows on their To do. Nobody gets an email.", "Request without email"
+          "Every active member holding a reserved spot will be able to answer, and the event shows on their To do. Nobody gets an email.", "Request without email"
       end
 
       it "offers Reserve a spot for every active member while an active member is off the list" do
