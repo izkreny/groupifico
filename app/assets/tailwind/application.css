@@ -317,3 +317,17 @@
 .checkbox:disabled {
   opacity: 50%;
 }
+
+/* WHY: every sheet's two buttons share its row in equal halves while the wider label fits half, and stack full width once it does not, primary on top, as `shared/_form_actions` lays a form's buttons out; here without a width per sheet, because each child's basis is half the row and its floor its own label, so the row wraps exactly when a label outgrows its half. `wrap-reverse` puts the primary, last in the DOM, on top. Unlayered, so it beats daisyUI's layered `.modal-action`. */
+.modal-action {
+  flex-wrap: wrap-reverse;
+}
+
+.modal-action > * {
+  flex: 1 1 calc(50% - var(--spacing) * 1);
+  min-width: max-content;
+}
+
+.modal-action > form > .btn {
+  width: 100%;
+}

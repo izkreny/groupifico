@@ -795,6 +795,33 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_no_css "dialog[open]"
   end
 
+  # WHY: GHI-642 AC10. Close and Send 1 request both fit half a desktop sheet's row, so they share it equally.
+  it "lays the sheet's buttons side by side in equal halves on a desktop" do
+    resize_to ViewportHelper::DESKTOP
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    close, primary = sheet_buttons
+
+    expect(primary[:width]).to eq close[:width]
+    expect(primary[:top]).to eq close[:top]
+  end
+
+  # WHY: GHI-642 AC10. On a 320px phone Request without email outgrows half the row, so the buttons stack full width, the primary on top.
+  it "stacks the sheet's buttons full width, the primary on top, once a label outgrows half a phone's row" do
+    resize_to [ 320, 700 ]
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    within("dialog[open]") { uncheck "Ask them by email" }
+    close, primary = sheet_buttons
+
+    expect([ close[:width], primary[:width] ]).to eq [ close[:row], close[:row] ]
+    expect(primary[:top]).to be < close[:top]
+  end
+
   it "reserves a spot for every active member off the list and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
@@ -1278,6 +1305,16 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
     click_button "Request response for every reserved spot"
+  end
+
+  # WHY: GHI-642 AC10. The open sheet's buttons, Close first as the DOM has them, each with its box and the width of the row they share, rounded to the pixel.
+  def sheet_buttons
+    page.evaluate_script(<<~JS).map(&:symbolize_keys)
+      [ ...document.querySelectorAll("dialog[open] .modal-action .btn") ].map(button => {
+        const box = button.getBoundingClientRect()
+        return { width: Math.round(box.width), top: Math.round(box.top), row: Math.round(button.closest(".modal-action").clientWidth) }
+      })
+    JS
   end
 
   # The owner and the one other active member of `empty_listed_event`, so the sheet asks two members.
