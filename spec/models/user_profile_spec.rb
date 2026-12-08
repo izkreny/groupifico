@@ -66,10 +66,28 @@ RSpec.describe UserProfile, type: :model do
         expect(nameless.full_name).to eq "Casey"
       end
 
-      it "splits on dots alone, keeping underscores, hyphens and plus signs inside a word" do
-        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "new_person-x+tag@example.com"))
+      it "splits on underscores as on dots, keeping a hyphen inside a word" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "new_person-x@example.com"))
 
-        expect(nameless.full_name).to eq "New_person-x+tag"
+        expect(nameless.full_name).to eq "New Person-x"
+      end
+
+      it "drops a plus sub-address, which names the same person" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "casey+band@example.com"))
+
+        expect(nameless.full_name).to eq "Casey"
+      end
+
+      it "drops digits" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "anna.smith1990@example.com"))
+
+        expect(nameless.full_name).to eq "Anna Smith"
+      end
+
+      it "keeps a part of digits alone as typed" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "1234@example.com"))
+
+        expect(nameless.full_name).to eq "1234"
       end
 
       # The email format admits a leading or doubled dot, and neither may draw an empty word.

@@ -64,8 +64,10 @@ class UserProfile < ApplicationRecord
       "#{first_name} #{last_name}".strip
     else
       local_part = user.email.split("@").first.to_s
-      # WHY: `compact_blank` because the email format admits a leading or doubled dot, which would otherwise draw an empty word, and the part as typed when it holds dots alone, so the avatar and the row's link never come out empty.
-      local_part.split(".").compact_blank.map(&:capitalize).join(" ").presence || local_part
+      # WHY: a `+` sub-address and digits name no one, and `compact_blank` because the email format admits a leading or doubled separator, which would otherwise draw an empty word.
+      words = local_part.split("+").first.to_s.delete("0-9").split(/[._]/).compact_blank
+      # WHY: the part as typed when it holds no word, so the avatar and the row's link never come out empty.
+      words.map(&:capitalize).join(" ").presence || local_part
     end
   end
 
