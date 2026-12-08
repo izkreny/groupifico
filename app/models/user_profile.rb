@@ -63,7 +63,11 @@ class UserProfile < ApplicationRecord
     if first_name.present? || last_name.present?
       "#{first_name} #{last_name}".strip
     else
-      user.email.split("@").first
+      local_part = user.email.split("@").first.to_s
+      # WHY: a `+` sub-address and digits name no one, and `compact_blank` because the email format admits a leading or doubled separator, which would otherwise draw an empty word.
+      words = local_part.split("+").first.to_s.delete("0-9").split(/[._]/).compact_blank
+      # WHY: the part as typed when it holds no word, so the avatar and the row's link never come out empty.
+      words.map(&:capitalize).join(" ").presence || local_part
     end
   end
 

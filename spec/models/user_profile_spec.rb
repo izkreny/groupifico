@@ -52,10 +52,56 @@ RSpec.describe UserProfile, type: :model do
 
   describe "#full_name" do
     context "when neither first nor last name is present" do
-      it "returns the local-part (username) of the user's email address" do
-        user_profile_without_first_and_last_name = build(:user_profile, user: build(:user, :not_set_up, email: "username@domain"))
+      # WHY: GHI-536 AC1.
+      it "reads the address's part before the @ as words split on its dots, each capitalised" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "new.person@example.com"))
 
-        expect(user_profile_without_first_and_last_name.full_name).to eq "username"
+        expect(nameless.full_name).to eq "New Person"
+      end
+
+      # WHY: GHI-536 AC3.
+      it "reads a part with no dot as one capitalised word" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "casey@example.com"))
+
+        expect(nameless.full_name).to eq "Casey"
+      end
+
+      it "splits on underscores as on dots, keeping a hyphen inside a word" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "new_person-x@example.com"))
+
+        expect(nameless.full_name).to eq "New Person-x"
+      end
+
+      it "drops a plus sub-address, which names the same person" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "casey+band@example.com"))
+
+        expect(nameless.full_name).to eq "Casey"
+      end
+
+      it "drops digits" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "anna.smith1990@example.com"))
+
+        expect(nameless.full_name).to eq "Anna Smith"
+      end
+
+      it "keeps a part of digits alone as typed" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "1234@example.com"))
+
+        expect(nameless.full_name).to eq "1234"
+      end
+
+      # The email format admits a leading or doubled dot, and neither may draw an empty word.
+      it "draws no empty word from a leading or doubled dot" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: ".new..person@example.com"))
+
+        expect(nameless.full_name).to eq "New Person"
+      end
+
+      # The email format admits a part made only of dots, and the avatar and the row's link both need a name to show.
+      it "keeps a part with no word in it as typed" do
+        nameless = build(:user_profile, user: build(:user, :not_set_up, email: "...@example.com"))
+
+        expect(nameless.full_name).to eq "..."
       end
     end
 
@@ -72,10 +118,16 @@ RSpec.describe UserProfile, type: :model do
         expect(user_profile_with_only_last_name.full_name).to eq "Cave"
       end
 
+      # WHY: GHI-536 AC4.
       it "returns both first and last names combined when both are present" do
         user_profile_with_first_and_last_name = build(:user_profile, first_name: "Nick", last_name: "Cave")
 
         expect(user_profile_with_first_and_last_name.full_name).to eq "Nick Cave"
+      end
+
+      # WHY: GHI-536 AC4, the name a member gave is never capitalised the way the address is.
+      it "keeps a name typed in lower case as typed" do
+        expect(build(:user_profile, first_name: "nick", last_name: "cave").full_name).to eq "nick cave"
       end
     end
   end
@@ -92,10 +144,11 @@ RSpec.describe UserProfile, type: :model do
     # The shell's avatar is the reader's only mark in the header, so a profile with neither name
     # has to show something rather than an empty circle - and it shows the same fallback the name
     # does, which is what makes the two agree.
-    it "falls back to the email local-part when neither name is present" do
-      nameless = build(:user_profile, first_name: nil, last_name: nil, user: build(:user, email: "username@domain"))
+    # WHY: GHI-536 AC2.
+    it "falls back to the name read from the email when neither name is present" do
+      nameless = build(:user_profile, first_name: nil, last_name: nil, user: build(:user, email: "new.person@example.com"))
 
-      expect(nameless.initials).to eq "U"
+      expect(nameless.initials).to eq "NP"
     end
 
     # `first_name` is one column, so a middle name arrives inside it and the surname is still the
@@ -124,10 +177,10 @@ RSpec.describe UserProfile, type: :model do
       expect(build(:user_profile, first_name: nil, last_name: "Cole").short_name).to eq "Cole"
     end
 
-    it "falls back to the email local-part when neither name is present" do
-      nameless = build(:user_profile, first_name: nil, last_name: nil, user: build(:user, email: "username@domain"))
+    it "falls back to the name read from the email when neither name is present" do
+      nameless = build(:user_profile, first_name: nil, last_name: nil, user: build(:user, email: "new.person@example.com"))
 
-      expect(nameless.short_name).to eq "username"
+      expect(nameless.short_name).to eq "New Person"
     end
   end
 end
