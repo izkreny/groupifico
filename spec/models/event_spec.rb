@@ -687,6 +687,16 @@ RSpec.describe Event, type: :model do
       expect { event.fill_list }.to have_enqueued_mail(RegistrationMailer, :response_requested).exactly(2).times
     end
 
+    # WHY: GHI-642 AC3. The same two places move as with email, the answer stays, and nobody is emailed.
+    it "holds a place for everyone and requests their responses without emailing anybody when told not to email" do
+      event = create(:event, list_filling: "request")
+      create(:member, :active, group: event.group)
+      create(:registration, event:, member: create(:member, :active, group: event.group), status: :no)
+
+      expect { event.fill_list(email: false) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+      expect(event.registrations.reload.map(&:status)).to contain_exactly("no", "response_requested", "response_requested")
+    end
+
     # WHY: the place is held before the transaction, because a mail for a registration the rollback erased cannot be deserialised, and `have_enqueued_mail` then fails to match it, so this would pass whatever was sent.
     it "emails nobody when the save it belongs to rolls back" do
       event = create(:event, list_filling: "request")
@@ -787,6 +797,16 @@ RSpec.describe Event, type: :model do
 
       expect { event.request_all_responses(by: asker) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
         .and have_enqueued_mail(RegistrationMailer, :response_requested).once
+    end
+
+    # WHY: GHI-642 AC3. The held place moves and the paused member's does not, exactly as with email, and nobody is emailed.
+    it "moves the same held places without emailing anybody when told not to email" do
+      event = create(:event, status: :confirmed)
+      held = create(:registration, event:, member: event.creator, status: :reserved)
+      paused = create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
+
+      expect { expect(event.request_all_responses(email: false)).to eq 1 }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+      expect([ held.reload.status, paused.reload.status ]).to eq %w[ response_requested reserved ]
     end
   end
 
