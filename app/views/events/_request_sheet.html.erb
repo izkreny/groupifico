@@ -23,7 +23,7 @@
               data: { email_switch_target: "switch", action: "email-switch#sync" } %>
       </label>
 
-      <%# WHY: both sentences share one grid cell and the invisible one keeps its room, so the sheet does not change height as the switch flips. %>
+      <%# WHY: both sentences, and below both button labels, share one grid cell and the invisible one keeps its room, so the sheet does not change height as the switch flips; the row's wrapping follows the primary's width. %>
       <p id="<%= id %>_body" class="grid py-4">
         <span class="[grid-area:1/1] group-data-[email=false]/sheet:invisible"><%= body %></span>
         <span class="[grid-area:1/1] group-data-[email=true]/sheet:invisible"><%= body_without_email %></span>
@@ -35,7 +35,7 @@
         </form>
 
         <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
-          <%= icon :response_requested, class: "size-icon-control" %><span class="group-data-[email=false]/sheet:hidden">Send <%= pluralize(count, "request") %></span><span class="group-data-[email=true]/sheet:hidden">Request without email</span>
+          <%= icon :response_requested, class: "size-icon-control" %><span class="grid"><span class="[grid-area:1/1] group-data-[email=false]/sheet:invisible">Send <%= pluralize(count, "request") %></span><span class="[grid-area:1/1] group-data-[email=true]/sheet:invisible">Request without email</span></span>
         <% end %>
       </div>
     </div>

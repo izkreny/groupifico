@@ -851,6 +851,20 @@ RSpec.describe "The event detail", type: :system do
     end
   end
 
+  # WHY: GHI-642, PR #644's RF4: the button's two labels differ in width, and on a phone the row's wrapping follows the primary's width, so the sheet keeps its height only while that width does not change as the switch flips.
+  it "keeps the request sheet's height as the email switch flips on a phone" do
+    resize_to ViewportHelper::MOBILE
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    on = page.evaluate_script("document.querySelector('dialog[open] .modal-box').offsetHeight")
+    within("dialog[open]") { uncheck "Ask them by email" }
+
+    expect(page).to have_css "dialog[open] .modal-action .btn-primary", exact_text: "Request without email"
+    expect(page.evaluate_script("document.querySelector('dialog[open] .modal-box').offsetHeight")).to eq on
+  end
+
   # WHY: GHI-642 AC3 and AC5. Whether anybody is emailed is `spec/requests/events/response_requests_spec.rb`'s; that the switch off in a browser posts the request without email, and that the alert's button puts the To do tab's address on the clipboard, is what a browser adds.
   it "requests without email from the sheet and copies the To do link from the alert" do
     owner, event, = rostered_event
