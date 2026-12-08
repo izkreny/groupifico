@@ -8,7 +8,7 @@ A Cloudflare Worker named `groupifico-uptime` checks `https://groupifico.com/up`
 - **The Worker stops running.** Both checks miss their pings and both emails go out, so a broken check cannot pass for a healthy app.
 - **The domain is back.** healthchecks.io emails again once the pings resume.
 
-The two checks live in the same healthchecks.io account as the backup heartbeat from `docs/BACKUP.md`, named `groupifico.com /up` and `chorifico.com /up`. Their period, grace and email integration are set in healthchecks.io's dashboard, not in this repository.
+The two checks live in the same healthchecks.io account as the backup heartbeat from `docs/BACKUP.md`, named `groupifico.com/up` and `chorifico.com/up`. Their period, grace and email integration are set in healthchecks.io's dashboard, not in this repository.
 
 ## The Worker
 
