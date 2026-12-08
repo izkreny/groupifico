@@ -667,6 +667,22 @@ RSpec.describe "Events", type: :request do
         expect([ response.body.include?("Advent concert"), response.body.include?("Summer gig") ]).to eq [ true, false ]
       end
 
+      # WHY: GHI-642 AC4. An events administrator asks without email, and the member asked finds the question on To do.
+      it "lists on To do the event the member was asked about without email" do
+        member = create(:member, :active)
+        asker = create(:member, :active, :events_administrator, group: member.group)
+        event = confirmed_event(member, days: 3, name: "Advent concert")
+        create(:registration, member:, event:, status: :reserved)
+        sign_in_as(asker.user)
+        post group_event_response_request_path(member.group, event), params: { email: "0" }
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, scope: "to_do")
+
+        expect(Nokogiri::HTML(response.body).at_css("nav[aria-label='Event lists'] a[aria-current=page]").text).to eq "To do (1)"
+        expect(response.body).to include "Advent concert"
+      end
+
       # WHY: GHI-538 AC3. Nobody has asked the member yet, so a held place on an upcoming event waits on nobody.
       it "says there is nothing to do for a member whose place is reserved" do
         member = create(:member, :active)

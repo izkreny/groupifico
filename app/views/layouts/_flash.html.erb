@@ -7,7 +7,19 @@
 
 <% if info.present? %>
   <%= render layout: "shared/alert", locals: { kind: :info, id: "info", role: "status", dismissible: true, classes: "mb-5" } do %>
-    <span class="wrap-anywhere"><%= info %></span>
+    <% if info.is_a?(Hash) %>
+      <%# WHY: a request without email, per `ResponseRequestNotice`; the To do link is copied rather than shown, and a failed copy points at the tab, since the alert draws no address to select. %>
+      <%= tag.div class: "flex flex-col items-start gap-2", data: clipboard_data(info["to_do_url"], "link").merge(clipboard_failed_value: "Couldn't copy. Open To do and copy its address yourself.") do %>
+        <p class="wrap-anywhere"><strong><%= info["lead"] %></strong> <%= info["text"] %></p>
+        <%= tag.button type: "button", class: "btn btn-sm btn-outline", data: { clipboard_target: "button", action: "clipboard#copy" } do %>
+          <span class="contents" data-clipboard-target="idle"><%= icon :copy, class: "size-icon-control" %>Copy the To do link</span>
+          <span class="contents" hidden data-clipboard-target="done"><%= icon :copied, class: "size-icon-control" %>Link copied</span>
+        <% end %>
+        <%= clipboard_status %>
+      <% end %>
+    <% else %>
+      <span class="wrap-anywhere"><%= info %></span>
+    <% end %>
   <% end %>
 <% end %>
 

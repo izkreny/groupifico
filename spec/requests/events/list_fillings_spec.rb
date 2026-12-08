@@ -74,6 +74,21 @@ RSpec.describe "Events::ListFillings", type: :request do
         expect(flash[:notice]).to eq "3 responses requested."
       end
 
+      # WHY: GHI-642 AC3 and AC5. The same three members get a place and a request as with email, nobody is emailed, and the alert offers the To do link.
+      it "reserves and requests the same members, emails nobody and offers the To do link with the switch off" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create_list(:member, 2, :active, group: event.group)
+        create(:member, :paused, group: event.group)
+        sign_in_as(actor.user)
+
+        expect { post group_event_list_filling_path(event.group, event), params: { email: "0" } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+
+        expect(event.registrations.pluck(:status)).to eq %w[ response_requested response_requested response_requested ]
+        expect(response).to redirect_to group_event_path(event.group, event)
+        expect(flash[:info]).to eq("lead" => "3 responses requested.", "text" => "Nobody was emailed, so share the To do link instead.", "to_do_url" => "http://www.example.com/groups/#{event.group.id}/events?scope=to_do")
+      end
+
       # WHY: GHI-604 AC4. The first request fails after every place is held, and the places go with it; the mail waits for a commit that never comes.
       it "holds no place and emails nobody when requesting fails after the reservations" do
         actor = create(:member, :active)
