@@ -674,7 +674,7 @@ RSpec.describe "Events", type: :request do
         event = confirmed_event(member, days: 3, name: "Advent concert")
         create(:registration, member:, event:, status: :reserved)
         sign_in_as(asker.user)
-        post group_event_response_request_path(member.group, event), params: { email: "0" }
+        post group_event_response_request_path(member.group, event)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "to_do")
@@ -1447,7 +1447,7 @@ RSpec.describe "Events", type: :request do
         expect(page_text(response.body)).to include "Ask 2 members for a response?", "Send 2 requests"
       end
 
-      # WHY: GHI-642 AC1 and AC7. The switch posts with the trigger's own form, a hidden "0" ahead of it, so Rails keeps the switch's "1" unless it is off, the trigger's own post with JavaScript off included.
+      # WHY: GHI-642 AC1. The switch posts with the trigger's own form, which the dialog stands outside.
       it "puts an Ask them by email switch, on, in Request response for every reserved spot's sheet" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
@@ -1458,7 +1458,6 @@ RSpec.describe "Events", type: :request do
         sheet = Nokogiri::HTML(response.body).at_css("dialog#request_all_event_#{event.id}")
         switch = sheet.at_css("label input[type=checkbox][role=switch][name=email][value='1'][checked][form=request_all_event_#{event.id}_form]")
         expect(switch.ancestors("label").first.text.squish).to eq "Ask them by email"
-        expect(sheet.css("input[name=email][form=request_all_event_#{event.id}_form]").map { [ it["type"], it["value"] ] }).to eq [ %w[ hidden 0 ], %w[ checkbox 1 ] ]
       end
 
       # WHY: GHI-642 AC2. Both sentences and both labels are drawn, and the sheet starts on email; which pair shows as the switch moves is what a browser adds.
@@ -1535,7 +1534,7 @@ RSpec.describe "Events", type: :request do
         expect(page_text(response.body)).to include "Ask 3 members for a response?", "Send 3 requests"
       end
 
-      # WHY: GHI-642 AC1 and AC7.
+      # WHY: GHI-642 AC1.
       it "puts an Ask them by email switch, on, in Request response from all active members' sheet" do
         owner = create(:member, :active, :owner)
         event = create(:event, group: owner.group, creator: owner)
@@ -1546,7 +1545,6 @@ RSpec.describe "Events", type: :request do
         sheet = Nokogiri::HTML(response.body).at_css("dialog#request_from_all_event_#{event.id}")
         switch = sheet.at_css("label input[type=checkbox][role=switch][name=email][value='1'][checked][form=request_from_all_event_#{event.id}_form]")
         expect(switch.ancestors("label").first.text.squish).to eq "Ask them by email"
-        expect(sheet.css("input[name=email][form=request_from_all_event_#{event.id}_form]").map { [ it["type"], it["value"] ] }).to eq [ %w[ hidden 0 ], %w[ checkbox 1 ] ]
       end
 
       # WHY: GHI-642 AC2.

@@ -39,7 +39,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         create(:registration, event:, member:, status: :reserved)
         sign_in_as(member.user)
 
-        expect { post group_event_response_request_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       end
     end
 
@@ -73,22 +73,21 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        post group_event_response_request_path(event.group, event)
+        post group_event_response_request_path(event.group, event), params: { email: "1" }
 
         expect(event.registrations.response_requested.count).to eq 2
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:notice]).to eq "2 responses requested."
       end
 
-      # WHY: GHI-642 AC7. With JavaScript off the trigger posts its form with the sheet's two `email` fields as drawn, the hidden "0" and the switch's checked "1", in that order, which `spec/requests/events_spec.rb` pins.
-      it "emails each member asked when the request carries the sheet's email fields as drawn" do
+      it "emails each member asked with the switch on" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
         create(:registration, event:, member: actor, status: :reserved)
         create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        expect { post group_event_response_request_path(event.group, event), params: "email=0&email=1" }.to have_enqueued_mail(RegistrationMailer, :response_requested).twice
+        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.to have_enqueued_mail(RegistrationMailer, :response_requested).twice
       end
 
       # WHY: GHI-642 AC3. The same two held places move as with email, and nobody is emailed.
@@ -99,7 +98,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        expect { post group_event_response_request_path(event.group, event), params: { email: "0" } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+        expect { post group_event_response_request_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
         expect(event.registrations.response_requested.count).to eq 2
       end
 
@@ -110,7 +109,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         create(:registration, event:, member: actor, status: :reserved)
         sign_in_as(actor.user)
 
-        post group_event_response_request_path(event.group, event), params: { email: "0" }
+        post group_event_response_request_path(event.group, event)
         follow_redirect!
 
         alert = Nokogiri::HTML(response.body).at_css("#info")
@@ -125,7 +124,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         create(:registration, event:, member: actor, status: :yes)
         sign_in_as(actor.user)
 
-        post group_event_response_request_path(event.group, event), params: { email: "0" }
+        post group_event_response_request_path(event.group, event)
 
         expect([ flash[:notice], flash[:info] ]).to eq [ "Nobody was left to request a response from.", nil ]
       end
@@ -153,7 +152,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         off_the_list = create(:member, :active, group: event.group)
         sign_in_as(actor.user)
 
-        post group_event_response_request_path(event.group, event)
+        post group_event_response_request_path(event.group, event), params: { email: "1" }
 
         expect([ held.reload.status, answered.reload.status ]).to eq %w[ response_requested maybe ]
         expect(event.registrations.where(member: off_the_list)).to be_empty
@@ -178,7 +177,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         held = create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        expect { post group_event_response_request_path(event.group, event) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
+        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
       end
     end
   end

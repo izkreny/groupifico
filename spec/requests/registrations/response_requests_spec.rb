@@ -181,7 +181,7 @@ RSpec.describe "Registrations::ResponseRequests", type: :request do
         event = create(:event, group: actor.group, creator: actor, manager: actor)
         held = create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
-        post group_event_response_request_path(event.group, event), params: { email: "0" }
+        post group_event_response_request_path(event.group, event)
 
         expect { post group_event_registration_response_request_path(event.group, event, held) }.to have_enqueued_mail(RegistrationMailer, :response_requested).once
       end

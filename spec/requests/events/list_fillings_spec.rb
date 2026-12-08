@@ -67,7 +67,7 @@ RSpec.describe "Events::ListFillings", type: :request do
         create(:member, :paused, group: event.group)
         sign_in_as(actor.user)
 
-        expect { post group_event_list_filling_path(event.group, event) }.to have_enqueued_mail(RegistrationMailer, :response_requested).exactly(3).times
+        expect { post group_event_list_filling_path(event.group, event), params: { email: "1" } }.to have_enqueued_mail(RegistrationMailer, :response_requested).exactly(3).times
 
         expect(event.registrations.pluck(:status)).to eq %w[ response_requested response_requested response_requested ]
         expect(response).to redirect_to group_event_path(event.group, event)
@@ -82,7 +82,7 @@ RSpec.describe "Events::ListFillings", type: :request do
         create(:member, :paused, group: event.group)
         sign_in_as(actor.user)
 
-        expect { post group_event_list_filling_path(event.group, event), params: { email: "0" } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+        expect { post group_event_list_filling_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
 
         expect(event.registrations.pluck(:status)).to eq %w[ response_requested response_requested response_requested ]
         expect(response).to redirect_to group_event_path(event.group, event)
@@ -97,7 +97,7 @@ RSpec.describe "Events::ListFillings", type: :request do
         sign_in_as(actor.user)
 
         expect {
-          failing_on_request { post group_event_list_filling_path(event.group, event) }
+          failing_on_request { post group_event_list_filling_path(event.group, event), params: { email: "1" } }
         }.not_to change(Registration, :count)
         expect(enqueued_jobs).to be_empty
       end
@@ -122,7 +122,7 @@ RSpec.describe "Events::ListFillings", type: :request do
         event = create(:event, group: actor.group, manager: create(:member, :active, group: actor.group))
         sign_in_as(actor.user)
 
-        expect { post group_event_list_filling_path(event.group, event) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ instance_of(Registration) ]).exactly(3).times
+        expect { post group_event_list_filling_path(event.group, event), params: { email: "1" } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ instance_of(Registration) ]).exactly(3).times
       end
     end
   end
