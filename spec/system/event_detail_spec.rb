@@ -892,6 +892,17 @@ RSpec.describe "The event detail", type: :system do
     expect(button).to be < column / 2
   end
 
+  # WHY: GHI-642, the owner's order on PR #644: the email switch shows on in the theme's success green, as most switches show on in green, and off in the neutral outline every switch keeps, never red.
+  it "paints the email switch success green when on and the neutral outline when off" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    expect(email_switch_colour("var(--color-success)")).to eq [ true, true ]
+    within("dialog[open]") { uncheck "Ask them by email" }
+    expect(email_switch_colour("color-mix(in oklab, var(--color-base-content) 50%, #0000)")).to eq [ false, true ]
+  end
+
   # WHY: GHI-642 AC9.
   it "has no accessibility violations with the switch's sheet open, in organic" do
     prefer_colour_scheme :light
@@ -1442,6 +1453,21 @@ RSpec.describe "The event detail", type: :system do
   # WHY: granted in the browser context Cuprite opened for this session rather than Chrome's default one, where a setting reaches no page here, as `spec/system/member_detail_spec.rb` grants it.
   def allow_clipboard_read
     page.driver.browser.page.command("Browser.setPermission", origin: page.evaluate_script("location.origin"), browserContextId: page.driver.browser.page.context_id, permission: { name: "clipboard-read" }, setting: "granted")
+  end
+
+  # WHY: the open sheet's email switch, whether it is on, and whether it paints in the colour the CSS expression resolves to in the same place, so a token compares with a token rather than with a hard-coded value; the switch's colour transition is waited out first, as `spec/support/pointer_helper.rb` does.
+  def email_switch_colour(expression)
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      const toggle = document.querySelector("dialog[open] input[role=switch]")
+      Promise.all(toggle.getAnimations().map(animation => animation.finished)).then(() => {
+        const probe = toggle.parentElement.appendChild(document.createElement("span"))
+        probe.style.color = #{expression.to_json}
+        const same = getComputedStyle(probe).color === getComputedStyle(toggle).color
+        probe.remove()
+        done([ toggle.checked, same ])
+      })
+    JS
   end
 
   # WHY: the To do alert's copy button and the column it sits in, each wide as rendered, once the alert has drawn the button.
