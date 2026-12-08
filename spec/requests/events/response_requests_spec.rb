@@ -80,15 +80,15 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         expect(flash[:notice]).to eq "2 responses requested."
       end
 
-      # WHY: GHI-642 AC7. With JavaScript off the trigger posts its own form, which carries no `email` at all.
-      it "emails each member asked when the request says nothing about email" do
+      # WHY: GHI-642 AC7. With JavaScript off the trigger posts its form with the sheet's two `email` fields as drawn, the hidden "0" and the switch's checked "1", in that order, which `spec/requests/events_spec.rb` pins.
+      it "emails each member asked when the request carries the sheet's email fields as drawn" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
         create(:registration, event:, member: actor, status: :reserved)
         create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        expect { post group_event_response_request_path(event.group, event) }.to have_enqueued_mail(RegistrationMailer, :response_requested).twice
+        expect { post group_event_response_request_path(event.group, event), params: "email=0&email=1" }.to have_enqueued_mail(RegistrationMailer, :response_requested).twice
       end
 
       # WHY: GHI-642 AC3. The same two held places move as with email, and nobody is emailed.
