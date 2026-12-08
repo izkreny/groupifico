@@ -63,7 +63,8 @@ class UserProfile < ApplicationRecord
     if first_name.present? || last_name.present?
       "#{first_name} #{last_name}".strip
     else
-      user.email.split("@").first
+      # WHY: `compact_blank` because the email format admits a leading or doubled dot, which would otherwise draw an empty word.
+      user.email.split("@").first.to_s.split(".").compact_blank.map(&:capitalize).join(" ")
     end
   end
 
