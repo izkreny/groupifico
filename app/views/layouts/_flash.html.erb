@@ -6,7 +6,8 @@
 <% end %>
 
 <% if info.present? %>
-  <%= render layout: "shared/alert", locals: { kind: :info, id: "info", role: "status", dismissible: true, classes: "mb-5" } do %>
+  <%# WHY: the To do alert is no live region, because its copy button swaps its label and writes into its own status, and an atomic region around them would announce the whole alert again on every copy. %>
+  <%= render layout: "shared/alert", locals: { kind: :info, id: "info", role: ("status" unless info.is_a?(Hash)), dismissible: true, classes: "mb-5" } do %>
     <% if info.is_a?(Hash) %>
       <%# WHY: a request without email, per `ResponseRequestNotice`; the To do link is copied rather than shown, and a failed copy points at the tab, since the alert draws no address to select. %>
       <%= tag.div class: "flex flex-col sm:items-start gap-2", data: clipboard_data(info["to_do_url"], "link").merge(clipboard_failed_value: "Couldn't copy. Open To do and copy its address yourself.") do %>

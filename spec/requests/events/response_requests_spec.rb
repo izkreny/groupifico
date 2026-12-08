@@ -118,6 +118,21 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         expect(alert.at_css("button[aria-label='Dismiss']")).to be_present
       end
 
+      # WHY: PR #644's RF6. The copy button swaps its label and writes "Link copied" into its own status, so the alert around it is no live region, or a reader would announce the whole alert again on every copy, as the app's other copy buttons sit outside one.
+      it "leaves the copy button's own status the only live region in the To do alert" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create(:registration, event:, member: actor, status: :reserved)
+        sign_in_as(actor.user)
+
+        post group_event_response_request_path(event.group, event)
+        follow_redirect!
+
+        alert = Nokogiri::HTML(response.body).at_css("#info")
+        expect(alert["role"]).to be_nil
+        expect(alert.css("[role=status]").size).to eq 1
+      end
+
       it "says nobody was left, offering no link, when the switch is off and nobody is left to ask" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
