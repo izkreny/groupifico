@@ -85,7 +85,7 @@ RSpec.describe "The confirm sheet", type: :system do
     # WHY: GHI-642 AC10. Keep group and Delete group both fit half a desktop sheet's row, so they share it in equal halves on one line, as the request sheet's buttons do in `spec/system/event_detail_spec.rb`; each button as its width and top, rounded to the pixel.
     it "lays its buttons side by side in equal halves on a desktop" do
       resize_to ViewportHelper::DESKTOP
-      expect(page).to have_css "dialog[open]"
+      expect(page).to have_css "dialog[open] .modal-action .btn", count: 2
 
       keep, delete = page.evaluate_script(<<~JAVASCRIPT)
         [ ...document.querySelectorAll("dialog[open] .modal-action .btn") ].map(button => {
