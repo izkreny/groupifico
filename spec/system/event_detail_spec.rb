@@ -866,6 +866,32 @@ RSpec.describe "The event detail", type: :system do
     expect(page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")).to eq "#{page.evaluate_script("location.origin")}/groups/#{event.group.id}/events?scope=to_do"
   end
 
+  # WHY: GHI-642, the owner's order on PR #644: one action in an alert spans it on a phone, as the sheets' buttons do.
+  it "spans the alert's copy button across the alert on a phone" do
+    resize_to ViewportHelper::MOBILE
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+    button, column = copy_button_widths
+
+    expect(button).to eq column
+  end
+
+  # WHY: GHI-642, the owner's order on PR #644: beside the text on a wider screen, the alert's one action keeps its own width.
+  it "keeps the alert's copy button at its own width on a desktop" do
+    resize_to ViewportHelper::DESKTOP
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+    button, column = copy_button_widths
+
+    expect(button).to be < column / 2
+  end
+
   # WHY: GHI-642 AC9.
   it "has no accessibility violations with the switch's sheet open, in organic" do
     prefer_colour_scheme :light
@@ -1416,6 +1442,12 @@ RSpec.describe "The event detail", type: :system do
   # WHY: granted in the browser context Cuprite opened for this session rather than Chrome's default one, where a setting reaches no page here, as `spec/system/member_detail_spec.rb` grants it.
   def allow_clipboard_read
     page.driver.browser.page.command("Browser.setPermission", origin: page.evaluate_script("location.origin"), browserContextId: page.driver.browser.page.context_id, permission: { name: "clipboard-read" }, setting: "granted")
+  end
+
+  # WHY: the To do alert's copy button and the column it sits in, each wide as rendered, once the alert has drawn the button.
+  def copy_button_widths
+    expect(page).to have_button "Copy the To do link"
+    page.evaluate_script("[ ...document.querySelectorAll('#info button.btn-outline') ].map(button => [ button.offsetWidth, button.parentElement.clientWidth ])[0]")
   end
 
   # WHY: GHI-642 AC10. The open sheet's buttons, Close first as the DOM has them, each with its box and the width of the row they share, rounded to the pixel.
