@@ -1,4 +1,4 @@
-<%# locals: (event:, key:, url:, count:, button:, trigger:, body:) %>
+<%# locals: (event:, key:, url:, count:, button:, trigger:, body:, body_without_email:) %>
 <%# WHY: behind a dialog because the press emails every member it counts, built as `events/request_again` builds Send again: the button stays the form posting the requests, and the dialog's Send submits that same form. With JavaScript off it posts on the first press, as Send again does. %>
 <% id = dom_id(event, key) %>
 <%= render layout: "shared/confirm_scope" do %>
@@ -12,9 +12,23 @@
   <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
           aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
           data-dialog-target="sheet">
-    <div class="modal-box text-start">
+    <%# WHY: `data-email` is what the words below read, flipped by `email-switch` as the switch moves, rather than each word's own `hidden`, which preflight forces to `display: none` and so takes the room a sentence is meant to keep. %>
+    <div class="modal-box group/sheet text-start" data-controller="email-switch" data-email="true">
       <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
-      <p id="<%= id %>_body" class="py-4"><%= body %></p>
+
+      <%# WHY: the switch posts with the trigger's form through `form`, a hidden "0" ahead of it so switching it off sends one; the trigger alone, as it posts with JavaScript off, sends the checked "1" and so emails. %>
+      <%= hidden_field_tag :email, "0", form: "#{id}_form", id: nil %>
+      <label class="flex cursor-pointer items-center justify-between gap-3 pt-4">
+        <span class="font-semibold">Ask them by email</span>
+        <%= check_box_tag :email, "1", true, form: "#{id}_form", id: "#{id}_email", role: "switch", class: "toggle toggle-primary",
+              data: { email_switch_target: "switch", action: "email-switch#sync" } %>
+      </label>
+
+      <%# WHY: both sentences share one grid cell and the invisible one keeps its room, so the sheet does not change height as the switch flips. %>
+      <p id="<%= id %>_body" class="grid py-4">
+        <span class="[grid-area:1/1] group-data-[email=false]/sheet:invisible"><%= body %></span>
+        <span class="[grid-area:1/1] group-data-[email=true]/sheet:invisible"><%= body_without_email %></span>
+      </p>
 
       <div class="modal-action">
         <form method="dialog">
@@ -22,7 +36,7 @@
         </form>
 
         <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
-          <%= icon :response_requested, class: "size-icon-control" %>Send <%= pluralize(count, "request") %>
+          <%= icon :response_requested, class: "size-icon-control" %><span class="group-data-[email=false]/sheet:hidden">Send <%= pluralize(count, "request") %></span><span class="group-data-[email=true]/sheet:hidden">Request without email</span>
         <% end %>
       </div>
     </div>

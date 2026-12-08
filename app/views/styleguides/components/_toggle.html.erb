@@ -1,0 +1,15 @@
+<%# locals: (theme:) %>
+<div class="flex flex-col gap-2">
+  <h3 class="text-meta">As the app uses it</h3>
+  <p class="text-meta">The request sheets' "Ask them by email" switch, on by default, its label on the left.</p>
+
+  <label class="flex cursor-pointer items-center justify-between gap-3">
+    <span class="font-semibold">On</span>
+    <input type="checkbox" id="toggle_on_<%= theme %>" role="switch" class="toggle toggle-primary" checked>
+  </label>
+
+  <label class="flex cursor-pointer items-center justify-between gap-3">
+    <span class="font-semibold">Off</span>
+    <input type="checkbox" id="toggle_off_<%= theme %>" role="switch" class="toggle toggle-primary">
+  </label>
+</div>

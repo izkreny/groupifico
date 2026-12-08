@@ -20,13 +20,15 @@
       <% if empty_list_to_request %>
         <%= render "events/request_sheet", event:, key: :request_from_all, url: group_event_list_filling_path(event.group, event), count: event.left_to_reserve_count, button:,
               trigger: "Request response from all active members",
-              body: "Every active member gets a reserved spot and an email asking for their response." %>
+              body: "Every active member gets a reserved spot and an email asking for their response.",
+              body_without_email: "Every active member gets a reserved spot, and the event shows on their To do. Nobody gets an email." %>
       <% end %>
 
       <% if anyone_to_request %>
         <%= render "events/request_sheet", event:, key: :request_all, url: group_event_response_request_path(event.group, event), count: event.left_to_request_count, button:,
               trigger: "Request response for every reserved spot",
-              body: "Every active member holding a reserved spot gets an email asking for their response." %>
+              body: "Every active member holding a reserved spot gets an email asking for their response.",
+              body_without_email: "Every active member holding a reserved spot is asked, and the event shows on their To do. Nobody gets an email." %>
       <% end %>
     </div>
   </div>

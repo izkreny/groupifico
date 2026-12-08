@@ -104,6 +104,10 @@
     <%= render "styleguides/components/select", theme: %>
   <% end %>
 
+  <%= render layout: "styleguides/section", locals: { title: "Toggle", docs: "https://daisyui.com/components/toggle/" } do |theme| %>
+    <%= render "styleguides/components/toggle", theme: %>
+  <% end %>
+
   <%= render layout: "styleguides/section", locals: { title: "Header on a pushed screen" } do %>
     <%= render "shared/page_header", title: "Event" %>
     <%= render "layouts/header",
