@@ -822,6 +822,104 @@ RSpec.describe "The event detail", type: :system do
     expect(primary[:top]).to be < close[:top]
   end
 
+  # WHY: GHI-642 AC2. What the sheet carries is `spec/requests/events_spec.rb`'s; which sentence and label show as the switch moves is what a browser adds.
+  it "says nobody gets an email and offers Request without email once the switch is off" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    within("dialog[open]") { uncheck "Ask them by email" }
+
+    within("dialog[open]") do
+      expect(page).to have_text("Nobody gets an email.").and have_no_text("an email asking for their response")
+      expect(page).to have_css ".modal-action .btn-primary", exact_text: "Request without email"
+    end
+  end
+
+  # WHY: GHI-642 AC2.
+  it "says each member gets an email and offers Send 1 request again once the switch is back on" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    within("dialog[open]") do
+      uncheck "Ask them by email"
+      check "Ask them by email"
+
+      expect(page).to have_text("gets an email asking for their response.").and have_no_text("Nobody gets an email.")
+      expect(page).to have_css ".modal-action .btn-primary", exact_text: "Send 1 request"
+    end
+  end
+
+  # WHY: GHI-642 AC3 and AC5. Whether anybody is emailed is `spec/requests/events/response_requests_spec.rb`'s; that the switch off in a browser posts the request without email, and that the alert's button puts the To do tab's address on the clipboard, is what a browser adds.
+  it "requests without email from the sheet and copies the To do link from the alert" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+    allow_clipboard_read
+
+    request_without_email
+    within("#info") { click_button "Copy the To do link" }
+
+    expect(page).to have_css "#info", text: "1 response requested. Nobody was emailed, so share the To do link instead."
+    expect(page).to have_button "Link copied"
+    expect(page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")).to eq "#{page.evaluate_script("location.origin")}/groups/#{event.group.id}/events?scope=to_do"
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the switch's sheet open, in organic" do
+    prefer_colour_scheme :light
+    owner, event, = rostered_event
+    sign_in_as owner.user
+
+    open_request_all(event)
+
+    expect(page).to have_css "dialog[open]"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "light"
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the switch's sheet open, in organic-dark" do
+    prefer_colour_scheme :dark
+    owner, event, = rostered_event
+    sign_in_as owner.user
+
+    open_request_all(event)
+
+    expect(page).to have_css "dialog[open]"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "dark"
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the alert after a request without email, in organic" do
+    prefer_colour_scheme :light
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+
+    expect(page).to have_css "#info"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "light"
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the alert after a request without email, in organic-dark" do
+    prefer_colour_scheme :dark
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+
+    expect(page).to have_css "#info"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "dark"
+  end
+
   it "reserves a spot for every active member off the list and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
@@ -1305,6 +1403,19 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
     click_button "Request response for every reserved spot"
+  end
+
+  # WHY: GHI-642. Switching the open sheet's email off and sending it is two steps every request without email repeats.
+  def request_without_email
+    within("dialog[open]") do
+      uncheck "Ask them by email"
+      click_button "Request without email"
+    end
+  end
+
+  # WHY: granted in the browser context Cuprite opened for this session rather than Chrome's default one, where a setting reaches no page here, as `spec/system/member_detail_spec.rb` grants it.
+  def allow_clipboard_read
+    page.driver.browser.page.command("Browser.setPermission", origin: page.evaluate_script("location.origin"), browserContextId: page.driver.browser.page.context_id, permission: { name: "clipboard-read" }, setting: "granted")
   end
 
   # WHY: GHI-642 AC10. The open sheet's buttons, Close first as the DOM has them, each with its box and the width of the row they share, rounded to the pixel.
