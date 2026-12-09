@@ -63,16 +63,18 @@ RSpec.describe "Members", type: :request do
         expect(response.body).not_to include "not signed in yet"
       end
 
-      it "lists the members alphabetically by name, whatever the case" do
-        reader = create(:member, :active, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
-        create(:member, group: reader.group, user: create(:user, :with_full_profile, first_name: "ben", last_name: "Cole"))
-        create(:member, group: reader.group, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
+      # WHY: GHI-614 AC1.
+      it "lists the members on the Active tab in Croatian alphabetical order" do
+        reader = create(:member, :active, user: create(:user, first_name: "Ana", last_name: "Ljubić"))
+        create(:member, group: reader.group, user: create(:user, first_name: "Ana", last_name: "Čačić"))
+        create(:member, group: reader.group, user: create(:user, first_name: "Ana", last_name: "Lukić"))
+        create(:member, group: reader.group, user: create(:user, first_name: "Ana", last_name: "Cvitan"))
         sign_in_as(reader.user)
 
         get group_members_path(reader.group)
 
         names = Nokogiri::HTML(response.body).css("#members li a.link").map(&:text)
-        expect(names).to eq [ "Alice Bird", "ben Cole", "Carla Duke" ]
+        expect(names).to eq [ "Ana Cvitan", "Ana Čačić", "Ana Lukić", "Ana Ljubić" ]
       end
 
       # WHY: #484 AC2 and AC7. A plain visit opens on Active, so the paused and the inactive are each on a tab of their own.
@@ -98,6 +100,20 @@ RSpec.describe "Members", type: :request do
         get group_members_path(reader.group, status: "paused")
 
         expect(Nokogiri::HTML(response.body).css("#members li[id]").map { it["id"] }).to eq [ ActionView::RecordIdentifier.dom_id(paused, :row) ]
+      end
+
+      # WHY: GHI-614 AC1.
+      it "lists the members on the Paused tab in Croatian alphabetical order" do
+        reader = create(:member, :active)
+        create(:member, :paused, group: reader.group, user: create(:user, first_name: "Ana", last_name: "Zorić"))
+        create(:member, :paused, group: reader.group, user: create(:user, first_name: "Ana", last_name: "Šarić"))
+        create(:member, :paused, group: reader.group, user: create(:user, first_name: "Ana", last_name: "Sabo"))
+        sign_in_as(reader.user)
+
+        get group_members_path(reader.group, status: "paused")
+
+        names = Nokogiri::HTML(response.body).css("#members li a.link").map(&:text)
+        expect(names).to eq [ "Ana Sabo", "Ana Šarić", "Ana Zorić" ]
       end
 
       # WHY: #484 AC8. Who has left and who is waiting are `MemberPolicy#oversee?` reads, so a member not offered those tabs gets the Active list from their URLs, as an unknown events list degrades to Upcoming.
@@ -366,6 +382,35 @@ RSpec.describe "Members", type: :request do
         get group_members_path(actor.group, status: "inactive")
 
         expect(response.body).to include ActionView::RecordIdentifier.dom_id(inactive, :row)
+      end
+
+      # WHY: GHI-614 AC1.
+      it "lists the members on the Inactive tab in Croatian alphabetical order" do
+        actor = create(:member, :active, :members_administrator)
+        create(:member, :inactive, group: actor.group, user: create(:user, first_name: "Ana", last_name: "Žužul"))
+        create(:member, :inactive, group: actor.group, user: create(:user, first_name: "Ana", last_name: "Zorić"))
+        create(:member, :inactive, group: actor.group, user: create(:user, first_name: "Ana", last_name: "Đurić"))
+        create(:member, :inactive, group: actor.group, user: create(:user, first_name: "Ana", last_name: "Džaja"))
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive")
+
+        names = Nokogiri::HTML(response.body).css("#members li a.link").map(&:text)
+        expect(names).to eq [ "Ana Džaja", "Ana Đurić", "Ana Zorić", "Ana Žužul" ]
+      end
+
+      # WHY: GHI-614 AC1.
+      it "lists the members on the Invited tab in Croatian alphabetical order" do
+        actor = create(:member, :active, :members_administrator)
+        create(:member, :invited, group: actor.group, user: create(:user, first_name: "Ana", last_name: "Njegovan"))
+        create(:member, :invited, group: actor.group, user: create(:user, first_name: "Ana", last_name: "Ćurić"))
+        create(:member, :invited, group: actor.group, user: create(:user, first_name: "Ana", last_name: "Novak"))
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "invited")
+
+        names = Nokogiri::HTML(response.body).css("#members li a.link").map(&:text)
+        expect(names).to eq [ "Ana Ćurić", "Ana Novak", "Ana Njegovan" ]
       end
 
       it "still lists the inactive members while the member is paused" do
