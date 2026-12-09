@@ -24,4 +24,10 @@ namespace :members do
   rescue Member::Import::HeaderMismatch => error
     abort error.message
   end
+
+  desc %(Recompute every member's sort key, writing only those that changed; run after a deploy that moves ICU or how a shown name is made, and on a database copied between machines; in production: kamal app exec "bin/rails members:rekey")
+  task rekey: :environment do
+    count = Member.rekey_all
+    puts "Re-keyed #{count} #{"member".pluralize(count)}."
+  end
 end
