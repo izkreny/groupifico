@@ -49,3 +49,4 @@ None.
 ## Settled
 
 - ::Q1:: Should the server re-key on boot rather than leave `members:rekey` to a manual run after a deploy, an ICU upgrade or a copied database? Yes, settled by the owner in the session on 2026-12-09 and folded into #614 as AC6: `bin/docker-entrypoint` runs `members:rekey` after `db:prepare`, proven by `spec/lib/docker_entrypoint_spec.rb` (new).
+- ::Q2:: Should the screenshots rule in `.agents/gh-solo.md` follow visible acceptance criteria rather than the issue's labels, and land in this pull request? Yes to both, settled by the owner in the session on 2026-12-09, after this `backend` issue's AC1 reached the merge door with no screenshots.
