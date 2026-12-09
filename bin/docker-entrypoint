@@ -2,7 +2,8 @@
 
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
+  # WHY: members:rekey after the migrations, so a deploy, an ICU upgrade or a copied database leaves no member sorted by a missing or stale key.
+  ./bin/rails db:prepare members:rekey
 fi
 
 exec "${@}"

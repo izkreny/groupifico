@@ -104,3 +104,26 @@ FactoryBot/ExcessiveCreateList:
 # unacceptable.
 RSpec/MultipleExpectations:
   Max: 4
+
+# A spec of a `bin/` script has no class to describe, so it names the
+# script and carries `type: :script`, the way a rake task's spec carries
+# `type: :task`. Setting the list replaces the cop's default rather than
+# extending it, so every default type is listed again - #614.
+RSpec/DescribeClass:
+  IgnoredMetadata:
+    type:
+      - channel
+      - controller
+      - helper
+      - job
+      - mailer
+      - model
+      - request
+      - routing
+      - view
+      - feature
+      - system
+      - mailbox
+      - aruba
+      - task
+      - script
