@@ -558,9 +558,61 @@ RSpec.describe Event, type: :model do
       expect(event.roster(order: "status")).to eq [ first, lower, upper ]
     end
 
+    # WHY: GHI-649 AC1.
+    it "places a letter with a diacritic right after its base letter" do
+      event = create(:event)
+      zuzul = registration_named("Ana", last_name: "Žužul", on: event, status: :reserved)
+      saric = registration_named("Ana", last_name: "Šarić", on: event, status: :reserved)
+      zoric = registration_named("Ana", last_name: "Zorić", on: event, status: :reserved)
+      curic = registration_named("Ana", last_name: "Ćurić", on: event, status: :reserved)
+      sabo = registration_named("Ana", last_name: "Sabo", on: event, status: :reserved)
+      cacic = registration_named("Ana", last_name: "Čačić", on: event, status: :reserved)
+      cvitan = registration_named("Ana", last_name: "Cvitan", on: event, status: :reserved)
+
+      expect(event.roster).to eq [ cvitan, cacic, curic, sabo, saric, zoric, zuzul ]
+    end
+
+    # WHY: GHI-649 AC1.
+    it "reads dž, lj and nj as single letters, each after the letter that opens it" do
+      event = create(:event)
+      njegovan = registration_named("Ana", last_name: "Njegovan", on: event, status: :reserved)
+      duric = registration_named("Ana", last_name: "Đurić", on: event, status: :reserved)
+      ljubic = registration_named("Ana", last_name: "Ljubić", on: event, status: :reserved)
+      dzaja = registration_named("Ana", last_name: "Džaja", on: event, status: :reserved)
+      novak = registration_named("Ana", last_name: "Novak", on: event, status: :reserved)
+      lukic = registration_named("Ana", last_name: "Lukić", on: event, status: :reserved)
+      dukic = registration_named("Ana", last_name: "Dukić", on: event, status: :reserved)
+
+      expect(event.roster).to eq [ dukic, dzaja, duric, lukic, ljubic, novak, njegovan ]
+    end
+
+    # WHY: GHI-649 AC2.
+    it "keeps the alphabetical order within each status when ordered by status" do
+      event = create(:event, starts_at: 1.day.from_now)
+      dukic = registration_named("Ana", last_name: "Dukić", on: event, status: :yes)
+      saric = registration_named("Ana", last_name: "Šarić", on: event, status: :maybe)
+      cacic = registration_named("Ana", last_name: "Čačić", on: event, status: :yes)
+      tomic = registration_named("Ana", last_name: "Tomić", on: event, status: :maybe)
+      cvitan = registration_named("Ana", last_name: "Cvitan", on: event, status: :yes)
+      sabo = registration_named("Ana", last_name: "Sabo", on: event, status: :maybe)
+
+      expect(event.roster(order: "status")).to eq [ cvitan, cacic, dukic, sabo, saric, tomic ]
+    end
+
+    # WHY: GHI-649 AC3.
+    it "reverses the whole alphabetical list when descending, in either order" do
+      event = create(:event)
+      dukic = registration_named("Ana", last_name: "Dukić", on: event, status: :yes)
+      saric = registration_named("Ana", last_name: "Šarić", on: event, status: :no)
+      cacic = registration_named("Ana", last_name: "Čačić", on: event, status: :yes)
+
+      expect(event.roster(descending: true)).to eq [ saric, dukic, cacic ]
+      expect(event.roster(order: "status", descending: true)).to eq [ saric, dukic, cacic ]
+    end
+
     # The roster reads the name each row draws, so the order is only visible through a named profile.
-    def registration_named(first_name, on:, status:)
-      user = create(:user, :with_full_profile, first_name:, last_name: "Fox")
+    def registration_named(first_name, on:, status:, last_name: "Fox")
+      user = create(:user, :with_full_profile, first_name:, last_name:)
       create(:registration, event: on, status:, member: create(:member, group: on.group, user:))
     end
   end
