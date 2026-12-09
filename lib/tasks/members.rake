@@ -24,4 +24,10 @@ namespace :members do
   rescue Member::Import::HeaderMismatch => error
     abort error.message
   end
+
+  desc %(Recompute every member's sort key, writing only those that changed; every production boot runs it from bin/docker-entrypoint, so by hand it is for a development database)
+  task rekey: :environment do
+    count = Member.rekey_all
+    puts "Re-keyed #{count} #{"member".pluralize(count)}."
+  end
 end

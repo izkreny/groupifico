@@ -183,4 +183,29 @@ RSpec.describe UserProfile, type: :model do
       expect(nameless.short_name).to eq "New Person"
     end
   end
+
+  describe "(the members list order when a name changes)" do
+    # WHY: GHI-614 AC3.
+    it "moves every member of the user to the place their new first name takes" do
+      group  = create(:group)
+      create(:member, group:, user: create(:user, first_name: "Petra", last_name: "Novak"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Horvat"))
+      member = create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Kovač"))
+
+      member.user.profile.update!(first_name: "Zvonko")
+
+      expect(Member.where(group:).alphabetically.preloaded.map(&:full_name)).to eq [ "Ana Horvat", "Petra Novak", "Zvonko Kovač" ]
+    end
+
+    # WHY: GHI-614 AC3.
+    it "moves every member of the user to the place their new last name takes" do
+      group  = create(:group)
+      create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Babić"))
+      member = create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Adamić"))
+
+      member.user.profile.update!(last_name: "Cerić")
+
+      expect(Member.where(group:).alphabetically.preloaded.map(&:full_name)).to eq [ "Ivo Babić", "Ivo Cerić" ]
+    end
+  end
 end

@@ -6,19 +6,24 @@ require 'rails_helper'
 #
 # ### Columns
 #
-# Name              | Type               | Attributes
-# ----------------- | ------------------ | ---------------------------
-# **`id`**          | `integer`          | `not null, primary key`
-# **`status`**      | `integer`          | `not null`
-# **`created_at`**  | `datetime`         | `not null`
-# **`updated_at`**  | `datetime`         | `not null`
-# **`group_id`**    | `integer`          | `not null`
-# **`user_id`**     | `integer`          | `not null`
+# Name                        | Type               | Attributes
+# --------------------------- | ------------------ | ---------------------------
+# **`id`**                    | `integer`          | `not null, primary key`
+# **`sort_key`**              | `binary`           |
+# **`sort_key_icu_version`**  | `string`           |
+# **`status`**                | `integer`          | `not null`
+# **`created_at`**            | `datetime`         | `not null`
+# **`updated_at`**            | `datetime`         | `not null`
+# **`group_id`**              | `integer`          | `not null`
+# **`user_id`**               | `integer`          | `not null`
 #
 # ### Indexes
 #
 # * `index_members_on_group_id`:
 #     * **`group_id`**
+# * `index_members_on_sort_key_and_id`:
+#     * **`sort_key`**
+#     * **`id`**
 # * `index_members_on_user_id`:
 #     * **`user_id`**
 # * `index_members_on_user_id_and_group_id` (_unique_):
@@ -576,6 +581,80 @@ RSpec.describe Member, type: :model do
       second = create(:member, :active, status_starts_on: Date.new(2026, 6, 1))
 
       expect(described_class.where(id: [ second, first ]).longest_first).to eq [ first, second ]
+    end
+  end
+
+  describe ".alphabetically" do
+    # WHY: GHI-614 AC1.
+    it "places a letter with a diacritic right after its base letter" do
+      group = create(:group)
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Žužul"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Šarić"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Zorić"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Ćurić"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Sabo"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Čačić"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Cvitan"))
+
+      names = described_class.where(group:).alphabetically.preloaded.map(&:full_name)
+
+      expect(names).to eq [ "Ana Cvitan", "Ana Čačić", "Ana Ćurić", "Ana Sabo", "Ana Šarić", "Ana Zorić", "Ana Žužul" ]
+    end
+
+    # WHY: GHI-614 AC1.
+    it "reads dž, lj and nj as single letters, each after the letter that opens it" do
+      group = create(:group)
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Njegovan"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Đurić"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Ljubić"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Džaja"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Novak"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Lukić"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Dukić"))
+
+      names = described_class.where(group:).alphabetically.preloaded.map(&:full_name)
+
+      expect(names).to eq [ "Ana Dukić", "Ana Džaja", "Ana Đurić", "Ana Lukić", "Ana Ljubić", "Ana Novak", "Ana Njegovan" ]
+    end
+
+    # WHY: GHI-614 AC2.
+    it "keeps the upper and lower case of one name together" do
+      group = create(:group)
+      create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Cerić"))
+      create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Babić"))
+      create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Adamić"))
+      create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "babić"))
+
+      names = described_class.where(group:).alphabetically.preloaded.map(&:full_name)
+
+      expect(names).to eq [ "Ivo Adamić", "Ivo babić", "Ivo Babić", "Ivo Cerić" ]
+    end
+
+    # WHY: GHI-614 AC2.
+    it "places a member whose profile has no name by the name read from their address" do
+      group = create(:group)
+      create(:member, group:, user: create(:user, first_name: "Petra", last_name: "Novak"))
+      create(:member, group:, user: create(:user, :not_set_up, email: "marko.horvat@example.com"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Zorić"))
+
+      names = described_class.where(group:).alphabetically.preloaded.map(&:full_name)
+
+      expect(names).to eq [ "Ana Zorić", "Marko Horvat", "Petra Novak" ]
+    end
+
+    # WHY: GHI-614 AC5.
+    it "orders in SQL by the key and then the id, so a walk on from any member by that pair goes on in the same order" do
+      group  = create(:group)
+      zoran  = create(:member, group:, user: create(:user, first_name: "Zoran", last_name: "Cerić"))
+      first  = create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Babić"))
+      second = create(:member, group:, user: create(:user, first_name: "Ivo", last_name: "Babić"))
+      ana    = create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Horvat"))
+      members = described_class.where(group:).alphabetically
+
+      walk = members.where("(sort_key, id) > (SELECT sort_key, id FROM members WHERE id = ?)", first.id)
+
+      expect(members).to eq [ ana, first, second, zoran ]
+      expect(walk).to eq [ second, zoran ]
     end
   end
 end

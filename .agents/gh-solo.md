@@ -69,7 +69,7 @@ The local gate is `bin/ci`, a superset of every required job that also replants 
 
 ## Screenshots per criterion
 
-A pull request whose issue carries `frontend` or `fullstack` gets one comment of screenshots, so every acceptance criterion can be judged on screen without checking out the branch. Each section is one screen state as it looked before the branch and after it, headed by the key of every acceptance criterion that state shows, as in `### AC1, AC3 - the dialog opens`: criteria one state shows share its section, a criterion that needs a state of its own gets one, and every key heads at least one section.
+A pull request gets one comment of screenshots when any acceptance criterion of its issue changes what a screen shows, whatever the issue's labels, so every acceptance criterion can be judged on screen without checking out the branch. Each section is one screen state as it looked before the branch and after it, headed by the key of every acceptance criterion that state shows, as in `### AC1, AC3 - the dialog opens`: criteria one state shows share its section, a criterion that needs a state of its own gets one, and every key heads at least one section.
 
 Each section is a Before/After table with a desktop row at 1280×800 and a phone row at 390×844, in the light theme. "Before" is `main`'s code on the same data, so the two columns differ only by the branch, and a state that did not exist before the branch says so in its Before cell instead of an image. Under every screenshot sits the page's route path with its parameters named, as in `/groups/:group_id/events/:id`, never a record id or a local URL.
 

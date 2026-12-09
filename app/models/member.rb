@@ -4,19 +4,24 @@
 #
 # ### Columns
 #
-# Name              | Type               | Attributes
-# ----------------- | ------------------ | ---------------------------
-# **`id`**          | `integer`          | `not null, primary key`
-# **`status`**      | `integer`          | `not null`
-# **`created_at`**  | `datetime`         | `not null`
-# **`updated_at`**  | `datetime`         | `not null`
-# **`group_id`**    | `integer`          | `not null`
-# **`user_id`**     | `integer`          | `not null`
+# Name                        | Type               | Attributes
+# --------------------------- | ------------------ | ---------------------------
+# **`id`**                    | `integer`          | `not null, primary key`
+# **`sort_key`**              | `binary`           |
+# **`sort_key_icu_version`**  | `string`           |
+# **`status`**                | `integer`          | `not null`
+# **`created_at`**            | `datetime`         | `not null`
+# **`updated_at`**            | `datetime`         | `not null`
+# **`group_id`**              | `integer`          | `not null`
+# **`user_id`**               | `integer`          | `not null`
 #
 # ### Indexes
 #
 # * `index_members_on_group_id`:
 #     * **`group_id`**
+# * `index_members_on_sort_key_and_id`:
+#     * **`sort_key`**
+#     * **`id`**
 # * `index_members_on_user_id`:
 #     * **`user_id`**
 # * `index_members_on_user_id_and_group_id` (_unique_):
@@ -31,7 +36,7 @@
 #     * **`user_id => users.id`**
 #
 class Member < ApplicationRecord
-  include Statuses
+  include Alphabetical, Statuses
 
   belongs_to :user
   belongs_to :group

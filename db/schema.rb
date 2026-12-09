@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -114,7 +114,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_120000) do
     t.integer "status", null: false
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
+    t.binary "sort_key"
+    t.string "sort_key_icu_version"
     t.index ["group_id"], name: "index_members_on_group_id"
+    t.index ["sort_key", "id"], name: "index_members_on_sort_key_and_id"
     t.index ["user_id", "group_id"], name: "index_members_on_user_id_and_group_id", unique: true
     t.index ["user_id"], name: "index_members_on_user_id"
   end

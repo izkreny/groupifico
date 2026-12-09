@@ -21,9 +21,7 @@ class MembersController < ApplicationController
 
     members = authorized_scope(@group.members)
     @counts = @filter.counts(members)
-    # WHY: sorted in Ruby rather than ordered in SQL, because `full_name` falls back to the address
-    # when the profile has no name, and ordering on the profile's columns would misplace that member.
-    @members = @filter.apply(members).preloaded.sort_by { it.full_name.downcase }
+    @members = @filter.apply(members).preloaded.alphabetically
   end
 
   def show
