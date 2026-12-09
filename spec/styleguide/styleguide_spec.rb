@@ -136,6 +136,34 @@ RSpec.describe "The styleguide", type: :system do
     expect(text_contrast("#checkbox_disabled_organic-dark")).to be >= ContrastHelper::WCAG_NON_TEXT
   end
 
+  # WHY: GHI-646 AC4, on each twin's base-100. The coloured outline is the one whose label a `base-content` tint would drop under AA when pressed in dark, which is why the tint is each button's own ink.
+  it "keeps a pointed-at and a pressed outline button's label at AA, in the light twin" do
+    plant_styleguide_group
+    use_a_mouse
+    sign_in_as create(:user)
+
+    visit styleguide_path
+
+    expect(tinted_label_contrasts("section[data-title='Button'] [data-theme=organic] .btn-outline:not(.btn-primary)")).to all be >= ContrastHelper::WCAG_AA
+    let_go_elsewhere
+    expect(tinted_label_contrasts("[data-theme=organic] .btn-outline.btn-primary")).to all be >= ContrastHelper::WCAG_AA
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-646 AC4.
+  it "keeps a pointed-at and a pressed outline button's label at AA, in the dark twin" do
+    plant_styleguide_group
+    use_a_mouse
+    sign_in_as create(:user)
+
+    visit styleguide_path
+
+    expect(tinted_label_contrasts("section[data-title='Button'] [data-theme=organic-dark] .btn-outline:not(.btn-primary)")).to all be >= ContrastHelper::WCAG_AA
+    let_go_elsewhere
+    expect(tinted_label_contrasts("[data-theme=organic-dark] .btn-outline.btn-primary")).to all be >= ContrastHelper::WCAG_AA
+    let_go_elsewhere
+  end
+
   # The dismiss slot stays on an alert with nothing to dismiss, so its icon, words and slot sit in the same columns as a dismissible alert's.
   it "lays out an alert in the same columns whether or not it can be dismissed" do
     plant_styleguide_group
