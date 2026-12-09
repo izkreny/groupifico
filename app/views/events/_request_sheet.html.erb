@@ -16,10 +16,10 @@
     <div class="modal-box group/sheet text-start" data-controller="email-switch" data-email="true">
       <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
 
-      <%# WHY: the switch posts with the trigger's form through `form`, since the dialog stands outside it; switched off it sends nothing, which the controllers read as no email. %>
+      <%# WHY: the switch posts with the trigger's form through `form`, since the dialog stands outside it; switched off it sends nothing, which the controllers read as no email. `autocomplete="off"` because Firefox otherwise restores it switched off across a reload, under a `data-email` the server drew on. %>
       <label class="flex cursor-pointer items-center justify-between gap-3 pt-4">
         <span class="font-semibold">Ask them by email</span>
-        <%= check_box_tag :email, "1", true, form: "#{id}_form", id: "#{id}_email", role: "switch", class: "toggle toggle-success",
+        <%= check_box_tag :email, "1", true, form: "#{id}_form", id: "#{id}_email", role: "switch", autocomplete: "off", class: "toggle toggle-success",
               data: { email_switch_target: "switch", action: "email-switch#sync" } %>
       </label>
 

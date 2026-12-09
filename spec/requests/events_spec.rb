@@ -1460,6 +1460,18 @@ RSpec.describe "Events", type: :request do
         expect(switch.ancestors("label").first.text.squish).to eq "Ask them by email"
       end
 
+      # WHY: GHI-642 RF13. Firefox restores a checkbox across a reload onto the server's `data-email="true"`, so a sheet would read as emailing while it posts without; the suite's Chromium never restores one, so the attribute is what can be pinned.
+      it "keeps the Ask them by email switch out of the browser's form restore" do
+        owner = create(:member, :active, :owner)
+        event = detailed_event(owner)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        switch = Nokogiri::HTML(response.body).at_css("#request_all_event_#{event.id}_email")
+        expect(switch["autocomplete"]).to eq "off"
+      end
+
       # WHY: GHI-642 AC2. Both sentences and both labels are drawn, and the sheet starts on email; which pair shows as the switch moves is what a browser adds.
       it "draws Request response for every reserved spot's sheet starting on email, with its words for either way" do
         owner = create(:member, :active, :owner)
