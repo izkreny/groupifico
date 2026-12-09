@@ -19,7 +19,7 @@ module Member::Alphabetical
       { sort_key: ICU::Collation::Collator.new(COLLATION_LOCALE).collation_key(name), sort_key_icu_version: ICU::Lib.version.to_s }
     end
 
-    # WHY: `update_all`, one statement past validations and `updated_at`, because a new key is no change a reader of the member made.
+    # WHY: `update_all`, one statement past validations and `updated_at`, because a new key is no change anyone made to the member.
     def rekey(name)
       update_all sort_key_attributes(name)
     end
