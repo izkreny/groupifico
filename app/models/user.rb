@@ -42,6 +42,9 @@ class User < ApplicationRecord
   # of what was issued that ADR 0004 chose the row-per-request table for.
   after_update :consume_outstanding_sign_in_tokens, if: :saved_change_to_email?
 
+  # WHY: a profile with no name shows a name made from the address, so every membership's sort key follows it.
+  after_update -> { members.rekey(profile.full_name) }, if: :saved_change_to_email?
+
   # Deleting the account takes every membership with it, so an account that is the last active owner
   # of a group would leave that group ownerless. `Member`'s own last-owner guard never fires on this
   # route: it returns early on `destroyed_by_association`, which any parent destroy sets, and it was

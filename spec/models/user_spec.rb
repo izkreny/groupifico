@@ -177,4 +177,18 @@ RSpec.describe User, type: :model do
       expect(user.errors[:profile]).to be_present
     end
   end
+
+  describe "(the members list order when the address changes)" do
+    # WHY: GHI-614 AC3.
+    it "moves a member whose profile has no name to the place the name read from the new address takes" do
+      group  = create(:group)
+      create(:member, group:, user: create(:user, first_name: "Marko", last_name: "Kovač"))
+      create(:member, group:, user: create(:user, first_name: "Ana", last_name: "Horvat"))
+      member = create(:member, group:, user: create(:user, :not_set_up, email: "zed@example.com"))
+
+      member.user.update!(email: "ante@example.com")
+
+      expect(Member.where(group:).alphabetically.preloaded.map(&:full_name)).to eq [ "Ana Horvat", "Ante", "Marko Kovač" ]
+    end
+  end
 end
