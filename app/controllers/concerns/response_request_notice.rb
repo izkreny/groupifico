@@ -12,7 +12,7 @@ module ResponseRequestNotice
       elsif email
         { notice: "#{helpers.pluralize(count, "response")} requested." }
       else
-        { info: { "lead" => "#{helpers.pluralize(count, "response")} requested.", "text" => "Nobody was emailed, so share the To do link instead.", "to_do_url" => group_events_url(@group, scope: "to_do") } }
+        { to_do: { "lead" => "#{helpers.pluralize(count, "response")} requested.", "text" => "Nobody was emailed, so share the To do link instead.", "to_do_url" => group_events_url(@group, scope: "to_do") } }
       end
     end
 end

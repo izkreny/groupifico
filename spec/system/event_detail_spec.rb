@@ -873,9 +873,9 @@ RSpec.describe "The event detail", type: :system do
     allow_clipboard_read
 
     request_without_email
-    within("#info") { click_button "Copy the To do link" }
+    within("#to_do") { click_button "Copy the To do link" }
 
-    expect(page).to have_css "#info", text: "1 response requested. Nobody was emailed, so share the To do link instead."
+    expect(page).to have_css "#to_do", text: "1 response requested. Nobody was emailed, so share the To do link instead."
     expect(page).to have_button "Link copied"
     expect(page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")).to eq "#{page.evaluate_script("location.origin")}/groups/#{event.group.id}/events?scope=to_do"
   end
@@ -952,7 +952,7 @@ RSpec.describe "The event detail", type: :system do
 
     request_without_email
 
-    expect(page).to have_css "#info"
+    expect(page).to have_css "#to_do"
     expect(page).to be_accessible
     expect(rendered_colour_scheme).to eq "light"
   end
@@ -966,7 +966,7 @@ RSpec.describe "The event detail", type: :system do
 
     request_without_email
 
-    expect(page).to have_css "#info"
+    expect(page).to have_css "#to_do"
     expect(page).to be_accessible
     expect(rendered_colour_scheme).to eq "dark"
   end
@@ -1487,7 +1487,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: the To do alert's copy button and the column it sits in, each wide as rendered, once the alert has drawn the button.
   def copy_button_widths
     expect(page).to have_button "Copy the To do link"
-    page.evaluate_script("[ ...document.querySelectorAll('#info button.btn-outline') ].map(button => [ button.offsetWidth, button.parentElement.clientWidth ])[0]")
+    page.evaluate_script("[ ...document.querySelectorAll('#to_do button.btn-outline') ].map(button => [ button.offsetWidth, button.parentElement.clientWidth ])[0]")
   end
 
   # WHY: GHI-642 AC10. The open sheet's buttons, Close first as the DOM has them, each with its box and the width of the row they share, rounded to the pixel.

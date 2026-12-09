@@ -8,7 +8,8 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   # WHY: an outcome that is neither something done nor something failed, such as a press the row's state already answered, gets its own flash type rather than borrowing `alert`'s red.
-  add_flash_types :info
+  # WHY: `to_do` is the alert after a request without email, whose parts cross the redirect as a hash in the JSON cookie; its own type lets the layout tell it apart by name rather than by the value's Ruby class.
+  add_flash_types :info, :to_do
 
   # Every `form_with` in the application draws its fields through `AppFormBuilder#field`, nested
   # `fields_for` builders included, so the field pattern arrives without a `builder:` per form.

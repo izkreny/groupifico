@@ -86,7 +86,7 @@ RSpec.describe "Events::ListFillings", type: :request do
 
         expect(event.registrations.pluck(:status)).to eq %w[ response_requested response_requested response_requested ]
         expect(response).to redirect_to group_event_path(event.group, event)
-        expect(flash[:info]).to eq("lead" => "3 responses requested.", "text" => "Nobody was emailed, so share the To do link instead.", "to_do_url" => "http://www.example.com/groups/#{event.group.id}/events?scope=to_do")
+        expect(flash[:to_do]).to eq("lead" => "3 responses requested.", "text" => "Nobody was emailed, so share the To do link instead.", "to_do_url" => "http://www.example.com/groups/#{event.group.id}/events?scope=to_do")
       end
 
       # WHY: GHI-604 AC4. The first request fails after every place is held, and the places go with it; the mail waits for a commit that never comes.

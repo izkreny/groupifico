@@ -112,7 +112,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         post group_event_response_request_path(event.group, event)
         follow_redirect!
 
-        alert = Nokogiri::HTML(response.body).at_css("#info")
+        alert = Nokogiri::HTML(response.body).at_css("#to_do")
         expect(alert.text.squish).to include "1 response requested. Nobody was emailed, so share the To do link instead.", "Copy the To do link"
         expect(alert.at_css("[data-clipboard-content-value]")["data-clipboard-content-value"]).to eq "http://www.example.com/groups/#{event.group.id}/events?scope=to_do"
         expect(alert.at_css("button[aria-label='Dismiss']")).to be_present
@@ -128,7 +128,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         post group_event_response_request_path(event.group, event)
         follow_redirect!
 
-        alert = Nokogiri::HTML(response.body).at_css("#info")
+        alert = Nokogiri::HTML(response.body).at_css("#to_do")
         expect(alert["role"]).to be_nil
         expect(alert.css("[role=status]").size).to eq 1
       end
@@ -141,7 +141,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
 
         post group_event_response_request_path(event.group, event)
 
-        expect([ flash[:notice], flash[:info] ]).to eq [ "Nobody was left to request a response from.", nil ]
+        expect([ flash[:notice], flash[:info], flash[:to_do] ]).to eq [ "Nobody was left to request a response from.", nil, nil ]
       end
 
       # The styleguide draws the live roster, so pressing the button there lands back there rather than on the event.
