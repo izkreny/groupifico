@@ -1671,7 +1671,7 @@ RSpec.describe "The event detail", type: :system do
   end
 
   def list_filling_buttons(event)
-    [ reserve_every_active_member(event), request_every_reserved_spot(event) ]
+    [ "form[action='#{group_event_reservation_path(event.group, event)}'] .btn", request_every_reserved_spot(event) ]
   end
 
   def list_filling_layout(event, buttons = list_filling_buttons(event))
@@ -1687,7 +1687,8 @@ RSpec.describe "The event detail", type: :system do
   end
 
   def reserve_every_active_member(event)
-    "form[action='#{group_event_reservation_path(event.group, event)}'] .btn"
+    reserve, = list_filling_buttons(event)
+    reserve
   end
 
   def request_every_reserved_spot(event)
