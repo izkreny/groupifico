@@ -20,4 +20,4 @@ Each check's ping URL is a Worker secret, `GROUPIFICO_PING_URL` and `CHORIFICO_P
 
 ## Silencing it during planned work
 
-Pause both checks in healthchecks.io's dashboard before taking the app down on purpose. A paused check sends no alert, and the Worker's first ping once the app answers again makes it active again, so nothing needs resuming by hand. A normal `bin/kamal deploy` needs no pause, since Kamal switches to the new container without `/up` going down.
+A plain pause does not hold here: healthchecks.io ends a pause on the next ping, and the Worker pings every minute the app answers. Before taking the app down on purpose, open each check's filtering rules in healthchecks.io's dashboard, set "Pinging a Paused Check" to "Ignore the ping, stay in the paused state", and pause both checks. They then ignore every ping and send no alert until you resume each one by hand once the work is done. A normal `bin/kamal deploy` needs no pause, since Kamal switches to the new container without `/up` going down.
