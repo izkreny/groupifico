@@ -870,7 +870,7 @@ RSpec.describe "The event detail", type: :system do
     owner, event, = rostered_event
     sign_in_as owner.user
     open_request_all(event)
-    allow_clipboard_read
+    clipboard "clipboard-read", "granted"
 
     request_without_email
     within("#to_do") { click_button "Copy the To do link" }
@@ -915,6 +915,19 @@ RSpec.describe "The event detail", type: :system do
     expect(email_switch_colour("var(--color-success)")).to eq [ true, true ]
     within("dialog[open]") { uncheck "Ask them by email" }
     expect(email_switch_colour("color-mix(in oklab, var(--color-base-content) 50%, #0000)")).to eq [ false, true ]
+  end
+
+  # WHY: PR #644's RF14. The To do alert draws no address to select, so a refused copy points at the tab rather than at a link, unlike the app's other copy buttons.
+  it "points at the To do tab when the browser refuses the alert's copy" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+    clipboard "clipboard-write", "denied"
+    within("#to_do") { click_button "Copy the To do link" }
+
+    expect(page).to have_css "#to_do [role='status']:not(.sr-only)", text: "Couldn't copy. Open To do and copy its address yourself."
   end
 
   # WHY: GHI-642 AC9.
@@ -1464,9 +1477,9 @@ RSpec.describe "The event detail", type: :system do
     end
   end
 
-  # WHY: granted in the browser context Cuprite opened for this session rather than Chrome's default one, where a setting reaches no page here, as `spec/system/member_detail_spec.rb` grants it.
-  def allow_clipboard_read
-    page.driver.browser.page.command("Browser.setPermission", origin: page.evaluate_script("location.origin"), browserContextId: page.driver.browser.page.context_id, permission: { name: "clipboard-read" }, setting: "granted")
+  # WHY: granted or denied in the browser context Cuprite opened for this session rather than Chrome's default one, where a setting reaches no page here, as `spec/system/member_detail_spec.rb` sets it.
+  def clipboard(permission, setting)
+    page.driver.browser.page.command("Browser.setPermission", origin: page.evaluate_script("location.origin"), browserContextId: page.driver.browser.page.context_id, permission: { name: permission }, setting:)
   end
 
   # WHY: the open sheet's email switch, whether it is on, and whether it paints in the colour the CSS expression resolves to in the same place, so a token compares with a token rather than with a hard-coded value; the switch's colour transition is waited out first, as `spec/support/pointer_helper.rb` does.
