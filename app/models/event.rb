@@ -153,12 +153,12 @@ class Event < ApplicationRecord
 
   # Everyone on the list, by the name each row carries, whatever case it was typed in. By `status`, grouped by where each stands first: the answers in the order the answer row offers them, then the two unanswered statuses from the one nearest an answer - the enum declares them in the order a registration moves through, so that is their declaration reversed. `descending` turns either order round whole.
   #
-  # WHY: the name order is the member's stored sort key, the members list's own order, so the two lists agree; `filter: false` keeps a status added later on the roster, last, rather than dropping it. An Array, so a caller asking `any?` before drawing the rows costs no second query.
+  # WHY: the name order is the member's stored sort key, the members list's own order, so the two lists agree. An Array, so a caller asking `any?` before drawing the rows costs no second query.
   def roster(order: ROSTER_ORDERS.first, descending: false)
     statuses = Registration::ANSWERS + (Registration.statuses.keys - Registration::ANSWERS).reverse
 
     sorted = registrations.preloaded.joins(:member)
-    sorted = sorted.in_order_of(:status, statuses, filter: false) if order == "status"
+    sorted = sorted.in_order_of(:status, statuses) if order == "status"
     sorted = sorted.merge(Member.alphabetically)
     (descending ? sorted.reverse_order : sorted).to_a
   end
