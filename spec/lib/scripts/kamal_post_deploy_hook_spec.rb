@@ -1,7 +1,7 @@
 require "rails_helper"
 require "open3"
 
-RSpec.describe ".kamal/hooks/post-deploy", type: :script do
+RSpec.describe ".kamal/hooks/post-deploy" do
   # WHY: GHI-614 AC6.
   it "re-keys the members in the running container once the deploy is done" do
     Dir.mktmpdir do |dir|

@@ -1,7 +1,7 @@
 require "rails_helper"
 require "open3"
 
-RSpec.describe "bin/docker-entrypoint", type: :script do
+RSpec.describe "bin/docker-entrypoint" do
   # WHY: GHI-614 AC6.
   it "re-keys the members once the database is prepared, before the server starts" do
     Dir.mktmpdir do |dir|
