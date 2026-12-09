@@ -79,10 +79,10 @@ class Registration < ApplicationRecord
 
   # WHY: the one rule for requesting a response, read by the roster row's paper plane and by `Event#request_all_responses` alike. Both are reachable by anyone the registering row admits, and requesting a response is not changing an answer, so only a held place moves, and only an active member's, since a paused or inactive one never gets a request. Only on an event still open to answers, too, because a concluded or canceled one refuses the answer the request asks for. Whether it moved is the return value.
   #
-  # WHY: the email goes from here rather than from a callback on the status, because `RegistrationsController#update` lets a manager post `response_requested` onto any row, a paused member's included. It waits for the outermost commit, because `deliver_later` enqueues at once into a queue database that a rollback here never reaches.
-  def request_response(by: nil)
+  # WHY: the email goes from here rather than from a callback on the status, because `RegistrationsController#update` lets a manager post `response_requested` onto any row, a paused member's included. It waits for the outermost commit, because `deliver_later` enqueues at once into a queue database that a rollback here never reaches. `email: false` is a manager asking the group in its own chat instead, so the place moves exactly as it would and only the email stays unsent.
+  def request_response(by: nil, email: true)
     if reserved? && member.active? && event.open_to_answers? && response_requested!
-      ActiveRecord.after_all_transactions_commit { RegistrationMailer.with(asker_name: by&.full_name).response_requested(self).deliver_later }
+      ActiveRecord.after_all_transactions_commit { RegistrationMailer.with(asker_name: by&.full_name).response_requested(self).deliver_later } if email
       true
     else
       false

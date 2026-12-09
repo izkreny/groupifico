@@ -185,6 +185,14 @@ RSpec.describe Registration, type: :model do
       expect { registration.request_response(by: asker) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ registration ]).once
     end
 
+    # WHY: GHI-642 AC3.
+    it "moves a held place to response_requested and emails nobody when told not to email" do
+      registration = create(:registration, status: :reserved)
+
+      expect { registration.request_response(email: false) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+      expect(registration.reload).to be_response_requested
+    end
+
     # WHY: the job outlives the request, and the asker's membership can be deleted before the queue reaches it.
     it "still emails the member, naming who asked, once the asker's membership is gone" do
       registration = create(:registration, status: :reserved)

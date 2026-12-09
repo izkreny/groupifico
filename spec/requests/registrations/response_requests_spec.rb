@@ -174,6 +174,17 @@ RSpec.describe "Registrations::ResponseRequests", type: :request do
         expect(requested.reload).to be_response_requested
         expect(flash[:notice]).to eq "#{requested.member.full_name}'s response was requested again."
       end
+
+      # WHY: GHI-642 AC6. The request without email leaves the row requested like any other, so Send again on it emails.
+      it "emails the member on Send again after a request made without email" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        held = create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
+        sign_in_as(actor.user)
+        post group_event_response_request_path(event.group, event)
+
+        expect { post group_event_registration_response_request_path(event.group, event, held) }.to have_enqueued_mail(RegistrationMailer, :response_requested).once
+      end
     end
 
     context "when signed in as an events administrator who does not manage the event" do

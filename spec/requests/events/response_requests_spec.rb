@@ -39,7 +39,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         create(:registration, event:, member:, status: :reserved)
         sign_in_as(member.user)
 
-        expect { post group_event_response_request_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       end
     end
 
@@ -73,11 +73,75 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        post group_event_response_request_path(event.group, event)
+        post group_event_response_request_path(event.group, event), params: { email: "1" }
 
         expect(event.registrations.response_requested.count).to eq 2
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:notice]).to eq "2 responses requested."
+      end
+
+      it "emails each member asked with the switch on" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create(:registration, event:, member: actor, status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
+        sign_in_as(actor.user)
+
+        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.to have_enqueued_mail(RegistrationMailer, :response_requested).twice
+      end
+
+      # WHY: GHI-642 AC3. The same two held places move as with email, and nobody is emailed.
+      it "requests the same responses and emails nobody with the switch off" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create(:registration, event:, member: actor, status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
+        sign_in_as(actor.user)
+
+        expect { post group_event_response_request_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+        expect(event.registrations.response_requested.count).to eq 2
+      end
+
+      # WHY: GHI-642 AC5. The alert says how many were asked and that nobody was emailed, and offers the To do tab's address to copy beside its Dismiss.
+      it "lands on an info alert offering the To do link after a request with the switch off" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create(:registration, event:, member: actor, status: :reserved)
+        sign_in_as(actor.user)
+
+        post group_event_response_request_path(event.group, event)
+        follow_redirect!
+
+        alert = Nokogiri::HTML(response.body).at_css("#to_do")
+        expect(alert.text.squish).to include "1 response requested. Nobody was emailed, so share the To do link instead.", "Copy the To do link"
+        expect(alert.at_css("[data-clipboard-content-value]")["data-clipboard-content-value"]).to eq "http://www.example.com/groups/#{event.group.id}/events?scope=to_do"
+        expect(alert.at_css("button[aria-label='Dismiss']")).to be_present
+      end
+
+      # WHY: PR #644's RF6. The copy button swaps its label and writes "Link copied" into its own status, so the alert around it is no live region, or a reader would announce the whole alert again on every copy, as the app's other copy buttons sit outside one.
+      it "leaves the copy button's own status the only live region in the To do alert" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create(:registration, event:, member: actor, status: :reserved)
+        sign_in_as(actor.user)
+
+        post group_event_response_request_path(event.group, event)
+        follow_redirect!
+
+        alert = Nokogiri::HTML(response.body).at_css("#to_do")
+        expect(alert["role"]).to be_nil
+        expect(alert.css("[role=status]").size).to eq 1
+      end
+
+      it "says nobody was left, offering no link, when the switch is off and nobody is left to ask" do
+        actor = create(:member, :active)
+        event = create(:event, group: actor.group, creator: actor, manager: actor)
+        create(:registration, event:, member: actor, status: :yes)
+        sign_in_as(actor.user)
+
+        post group_event_response_request_path(event.group, event)
+
+        expect([ flash[:notice], flash[:info], flash[:to_do] ]).to eq [ "Nobody was left to request a response from.", nil, nil ]
       end
 
       # The styleguide draws the live roster, so pressing the button there lands back there rather than on the event.
@@ -103,7 +167,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         off_the_list = create(:member, :active, group: event.group)
         sign_in_as(actor.user)
 
-        post group_event_response_request_path(event.group, event)
+        post group_event_response_request_path(event.group, event), params: { email: "1" }
 
         expect([ held.reload.status, answered.reload.status ]).to eq %w[ response_requested maybe ]
         expect(event.registrations.where(member: off_the_list)).to be_empty
@@ -128,7 +192,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
         held = create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
         sign_in_as(actor.user)
 
-        expect { post group_event_response_request_path(event.group, event) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
+        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
       end
     end
   end

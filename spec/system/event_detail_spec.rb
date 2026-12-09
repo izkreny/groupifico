@@ -795,6 +795,195 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_no_css "dialog[open]"
   end
 
+  # WHY: GHI-642 AC10. Close and Send 1 request both fit half a desktop sheet's row, so they share it equally.
+  it "lays the sheet's buttons side by side in equal halves on a desktop" do
+    resize_to ViewportHelper::DESKTOP
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    layout = sheet_actions_layout
+
+    expect(layout["lines"]).to eq 1
+    expect(layout["buttons"].map(&:last).uniq.size).to eq 1
+  end
+
+  # WHY: GHI-642 AC10. On a 320px phone Request without email outgrows half the row, so the buttons stack full width, the primary on top.
+  it "stacks the sheet's buttons full width, the primary on top, once a label outgrows half a phone's row" do
+    resize_to [ 320, 700 ]
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    within("dialog[open]") { uncheck "Ask them by email" }
+    layout = sheet_actions_layout
+
+    expect(layout["buttons"].map(&:last)).to eq [ width_of("dialog[open] .modal-action") ] * 2
+    expect(layout["buttons"].map(&:first).last).to eq "Close"
+  end
+
+  # WHY: GHI-642 AC2. What the sheet carries is `spec/requests/events_spec.rb`'s; which sentence and label show as the switch moves is what a browser adds.
+  it "says nobody gets an email and offers Request without email once the switch is off" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    within("dialog[open]") { uncheck "Ask them by email" }
+
+    within("dialog[open]") do
+      expect(page).to have_text("Nobody gets an email.").and have_no_text("an email asking for their response")
+      expect(page).to have_css ".modal-action .btn-primary", exact_text: "Request without email"
+    end
+  end
+
+  # WHY: GHI-642 AC2.
+  it "says each member gets an email and offers Send 1 request again once the switch is back on" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    within("dialog[open]") do
+      uncheck "Ask them by email"
+      check "Ask them by email"
+
+      expect(page).to have_text("gets an email asking for their response.").and have_no_text("Nobody gets an email.")
+      expect(page).to have_css ".modal-action .btn-primary", exact_text: "Send 1 request"
+    end
+  end
+
+  # WHY: GHI-642, PR #644's RF4: the button's two labels differ in width, and on a phone the row's wrapping follows the primary's width, so the sheet keeps its height only while that width does not change as the switch flips.
+  it "keeps the request sheet's height as the email switch flips on a phone" do
+    resize_to ViewportHelper::MOBILE
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    on = page.evaluate_script("document.querySelector('dialog[open] .modal-box').offsetHeight")
+    within("dialog[open]") { uncheck "Ask them by email" }
+
+    expect(page).to have_css "dialog[open] .modal-action .btn-primary", exact_text: "Request without email"
+    expect(page.evaluate_script("document.querySelector('dialog[open] .modal-box').offsetHeight")).to eq on
+  end
+
+  # WHY: GHI-642 AC3 and AC5. Whether anybody is emailed is `spec/requests/events/response_requests_spec.rb`'s; that the switch off in a browser posts the request without email, and that the alert's button puts the To do tab's address on the clipboard, is what a browser adds.
+  it "requests without email from the sheet and copies the To do link from the alert" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+    clipboard "clipboard-read", "granted"
+
+    request_without_email
+    within("#to_do") { click_button "Copy the To do link" }
+
+    expect(page).to have_css "#to_do", text: "1 response requested. Nobody was emailed, so share the To do link instead."
+    expect(page).to have_button "Link copied"
+    expect(page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")).to eq "#{page.evaluate_script("location.origin")}/groups/#{event.group.id}/events?scope=to_do"
+  end
+
+  # WHY: GHI-642, the owner's order on PR #644: one action in an alert spans it on a phone, as the sheets' buttons do.
+  it "spans the alert's copy button across the alert on a phone" do
+    resize_to ViewportHelper::MOBILE
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+    button, column = copy_button_widths
+
+    expect(button).to eq column
+  end
+
+  # WHY: GHI-642, the owner's order on PR #644: beside the text on a wider screen, the alert's one action keeps its own width.
+  it "keeps the alert's copy button at its own width on a desktop" do
+    resize_to ViewportHelper::DESKTOP
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+    button, column = copy_button_widths
+
+    expect(button).to be < column / 2
+  end
+
+  # WHY: GHI-642, the owner's order on PR #644: the email switch shows on in the theme's success green, as most switches show on in green, and off in the neutral outline every switch keeps, never red.
+  it "paints the email switch success green when on and the neutral outline when off" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    expect(email_switch_colour("var(--color-success)")).to eq [ true, true ]
+    within("dialog[open]") { uncheck "Ask them by email" }
+    expect(email_switch_colour("color-mix(in oklab, var(--color-base-content) 50%, #0000)")).to eq [ false, true ]
+  end
+
+  # WHY: PR #644's RF14. The To do alert draws no address to select, so a refused copy points at the tab rather than at a link, unlike the app's other copy buttons.
+  it "points at the To do tab when the browser refuses the alert's copy" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+    clipboard "clipboard-write", "denied"
+    within("#to_do") { click_button "Copy the To do link" }
+
+    expect(page).to have_css "#to_do [role='status']:not(.sr-only)", text: "Couldn't copy. Open To do and copy its address yourself."
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the switch's sheet open, in organic" do
+    prefer_colour_scheme :light
+    owner, event, = rostered_event
+    sign_in_as owner.user
+
+    open_request_all(event)
+
+    expect(page).to have_css "dialog[open]"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "light"
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the switch's sheet open, in organic-dark" do
+    prefer_colour_scheme :dark
+    owner, event, = rostered_event
+    sign_in_as owner.user
+
+    open_request_all(event)
+
+    expect(page).to have_css "dialog[open]"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "dark"
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the alert after a request without email, in organic" do
+    prefer_colour_scheme :light
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+
+    expect(page).to have_css "#to_do"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "light"
+  end
+
+  # WHY: GHI-642 AC9.
+  it "has no accessibility violations with the alert after a request without email, in organic-dark" do
+    prefer_colour_scheme :dark
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    open_request_all(event)
+
+    request_without_email
+
+    expect(page).to have_css "#to_do"
+    expect(page).to be_accessible
+    expect(rendered_colour_scheme).to eq "dark"
+  end
+
   it "reserves a spot for every active member off the list and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
@@ -1278,6 +1467,46 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
     click_button "Request response for every reserved spot"
+  end
+
+  # WHY: GHI-642. Switching the open sheet's email off and sending it is two steps every request without email repeats. On a phone the sheet slides up, and a switch pressed mid-slide is missed, so the sheet's own animations run out first, as `PointerHelper::STILL` waits out the page's; the label is checked before the press, because the button's text holds both labels and would match "Request without email" with the switch still on.
+  def request_without_email
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      const sheet = document.querySelector("dialog[open] .modal-box")
+      Promise.all(sheet.getAnimations().map(animation => animation.finished)).then(() => done(true))
+    JS
+    within("dialog[open]") do
+      uncheck "Ask them by email"
+      expect(page).to have_css ".modal-action .btn-primary", exact_text: "Request without email"
+      click_button "Request without email"
+    end
+  end
+
+  # WHY: granted or denied in the browser context Cuprite opened for this session rather than Chrome's default one, where a setting reaches no page here, as `spec/system/member_detail_spec.rb` sets it.
+  def clipboard(permission, setting)
+    page.driver.browser.page.command("Browser.setPermission", origin: page.evaluate_script("location.origin"), browserContextId: page.driver.browser.page.context_id, permission: { name: permission }, setting:)
+  end
+
+  # WHY: the open sheet's email switch, whether it is on, and whether it paints in the colour the CSS expression resolves to in the same place, so a token compares with a token rather than with a hard-coded value; the switch's colour transition is waited out first, as `spec/support/pointer_helper.rb` does.
+  def email_switch_colour(expression)
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      const toggle = document.querySelector("dialog[open] input[role=switch]")
+      Promise.all(toggle.getAnimations().map(animation => animation.finished)).then(() => {
+        const probe = toggle.parentElement.appendChild(document.createElement("span"))
+        probe.style.color = #{expression.to_json}
+        const same = getComputedStyle(probe).color === getComputedStyle(toggle).color
+        probe.remove()
+        done([ toggle.checked, same ])
+      })
+    JS
+  end
+
+  # WHY: the To do alert's copy button and the column it sits in, each wide as rendered, once the alert has drawn the button.
+  def copy_button_widths
+    expect(page).to have_button "Copy the To do link"
+    page.evaluate_script("[ ...document.querySelectorAll('#to_do button.btn-outline') ].map(button => [ button.offsetWidth, button.parentElement.clientWidth ])[0]")
   end
 
   # The owner and the one other active member of `empty_listed_event`, so the sheet asks two members.

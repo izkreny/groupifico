@@ -667,6 +667,22 @@ RSpec.describe "Events", type: :request do
         expect([ response.body.include?("Advent concert"), response.body.include?("Summer gig") ]).to eq [ true, false ]
       end
 
+      # WHY: GHI-642 AC4. An events administrator asks without email, and the member asked finds the question on To do.
+      it "lists on To do the event the member was asked about without email" do
+        member = create(:member, :active)
+        asker = create(:member, :active, :events_administrator, group: member.group)
+        event = confirmed_event(member, days: 3, name: "Advent concert")
+        create(:registration, member:, event:, status: :reserved)
+        sign_in_as(asker.user)
+        post group_event_response_request_path(member.group, event)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, scope: "to_do")
+
+        expect(Nokogiri::HTML(response.body).at_css("nav[aria-label='Event lists'] a[aria-current=page]").text).to eq "To do (1)"
+        expect(response.body).to include "Advent concert"
+      end
+
       # WHY: GHI-538 AC3. Nobody has asked the member yet, so a held place on an upcoming event waits on nobody.
       it "says there is nothing to do for a member whose place is reserved" do
         member = create(:member, :active)
@@ -1431,6 +1447,45 @@ RSpec.describe "Events", type: :request do
         expect(page_text(response.body)).to include "Ask 2 members for a response?", "Send 2 requests"
       end
 
+      # WHY: GHI-642 AC1. The switch posts with the trigger's own form, which the dialog stands outside.
+      it "puts an Ask them by email switch, on, in Request response for every reserved spot's sheet" do
+        owner = create(:member, :active, :owner)
+        event = detailed_event(owner)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        sheet = Nokogiri::HTML(response.body).at_css("dialog#request_all_event_#{event.id}")
+        switch = sheet.at_css("label input[type=checkbox][role=switch][name=email][value='1'][checked][form=request_all_event_#{event.id}_form]")
+        expect(switch.ancestors("label").first.text.squish).to eq "Ask them by email"
+      end
+
+      # WHY: GHI-642 RF13. Firefox restores a checkbox across a reload onto the server's `data-email="true"`, so a sheet would read as emailing while it posts without; the suite's Chromium never restores one, so the attribute is what can be pinned.
+      it "keeps the Ask them by email switch out of the browser's form restore" do
+        owner = create(:member, :active, :owner)
+        event = detailed_event(owner)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        switch = Nokogiri::HTML(response.body).at_css("#request_all_event_#{event.id}_email")
+        expect(switch["autocomplete"]).to eq "off"
+      end
+
+      # WHY: GHI-642 AC2. Both sentences and both labels are drawn, and the sheet starts on email; which pair shows as the switch moves is what a browser adds.
+      it "draws Request response for every reserved spot's sheet starting on email, with its words for either way" do
+        owner = create(:member, :active, :owner)
+        event = detailed_event(owner)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        sheet = Nokogiri::HTML(response.body).at_css("dialog#request_all_event_#{event.id}")
+        expect(sheet.at_css("[data-controller=email-switch]")["data-email"]).to eq "true"
+        expect(sheet.text.squish).to include "Every active member holding a reserved spot gets an email asking for their response.", "Send 1 request",
+          "Every active member holding a reserved spot will be able to answer, and the event shows on their To do. Nobody gets an email.", "Request without email"
+      end
+
       it "offers Reserve a spot for every active member while an active member is off the list" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
@@ -1489,6 +1544,34 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         expect(page_text(response.body)).to include "Ask 3 members for a response?", "Send 3 requests"
+      end
+
+      # WHY: GHI-642 AC1.
+      it "puts an Ask them by email switch, on, in Request response from all active members' sheet" do
+        owner = create(:member, :active, :owner)
+        event = create(:event, group: owner.group, creator: owner)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        sheet = Nokogiri::HTML(response.body).at_css("dialog#request_from_all_event_#{event.id}")
+        switch = sheet.at_css("label input[type=checkbox][role=switch][name=email][value='1'][checked][form=request_from_all_event_#{event.id}_form]")
+        expect(switch.ancestors("label").first.text.squish).to eq "Ask them by email"
+      end
+
+      # WHY: GHI-642 AC2.
+      it "draws Request response from all active members' sheet starting on email, with its words for either way" do
+        owner = create(:member, :active, :owner)
+        event = create(:event, group: owner.group, creator: owner)
+        create(:member, :active, group: owner.group)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        sheet = Nokogiri::HTML(response.body).at_css("dialog#request_from_all_event_#{event.id}")
+        expect(sheet.at_css("[data-controller=email-switch]")["data-email"]).to eq "true"
+        expect(sheet.text.squish).to include "Every active member gets a reserved spot and an email asking for their response.", "Send 2 requests",
+          "Every active member gets a reserved spot, and the event shows on their To do. Nobody gets an email.", "Request without email"
       end
 
       # WHY: GHI-604 AC3.

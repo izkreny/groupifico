@@ -82,6 +82,17 @@ RSpec.describe "The confirm sheet", type: :system do
       expect(page).to be_accessible
     end
 
+    # WHY: GHI-642 AC10. Keep group and Delete group both fit half a desktop sheet's row, so they share it in equal halves on one line, as the request sheet's buttons do in `spec/system/event_detail_spec.rb`.
+    it "lays its buttons side by side in equal halves on a desktop" do
+      resize_to ViewportHelper::DESKTOP
+      expect(page).to have_css "dialog[open] .modal-action .btn", count: 2
+
+      layout = sheet_actions_layout
+
+      expect(layout["lines"]).to eq 1
+      expect(layout["buttons"].map(&:last).uniq.size).to eq 1
+    end
+
     # `be_accessible` does not cover this and was watched passing with `aria-labelledby` removed:
     # axe's `aria-dialog-name` rule is tagged `best-practice`, which is outside the cumulative WCAG
     # tags `spec/support/axe.rb` runs. So the reference is resolved here instead of asserted, which
