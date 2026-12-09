@@ -11,13 +11,15 @@ afterEach(() => {
 
 async function run(answers) {
   const pinged = [];
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, options = {}) => {
     if (url.startsWith("https://ping.test/")) {
       pinged.push(url);
       return new Response("OK");
     }
     const answer = answers[url];
     if (answer instanceof Error) throw answer;
+    // WHY: fetch follows a redirect to its 200 target unless asked not to, so the stub must too, or the redirect test cannot see the option.
+    if (answer >= 300 && answer < 400 && options.redirect !== "manual") return new Response(null, { status: 200 });
     return new Response(null, { status: answer });
   };
   let work;
