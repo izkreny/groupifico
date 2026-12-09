@@ -12,7 +12,7 @@ The two checks live in the same healthchecks.io account as the backup heartbeat 
 
 ## The Worker
 
-`cloudflare/uptime-worker.mjs` is the Worker's whole source, and `node --test cloudflare/` tests it, which `bin/ci` runs. It runs on a Cron Trigger of `* * * * *`, has no `fetch` handler, and its `workers.dev` route is off, so it serves nothing.
+`lib/cloudflare/uptime-worker.mjs` is the Worker's whole source, and `node --test lib/cloudflare/` tests it, which `bin/ci` runs. It runs on a Cron Trigger of `* * * * *`, has no `fetch` handler, and its `workers.dev` route is off, so it serves nothing.
 
 Each check's ping URL is a Worker secret, `GROUPIFICO_PING_URL` and `CHORIFICO_PING_URL`, set in Cloudflare and never committed: anyone holding a ping URL can keep its check green.
 
