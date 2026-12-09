@@ -81,6 +81,11 @@ module ViewportHelper
     layout_of(%([...document.querySelector("main form .btn-primary[type=submit]").parentElement.children]))
   end
 
+  # The open sheet's button row, read as `form_actions_layout` reads a form's.
+  def sheet_actions_layout
+    layout_of(%([...document.querySelectorAll("dialog[open] .modal-action .btn")]))
+  end
+
   # A row of buttons as the reader sees it: each button's label and rendered width in whole px, top to bottom and then left to right, plus how many lines the row takes. `buttons` is the JS expression that finds them, reading `arguments` where the caller passes any. Read off the boxes because a row's order and its stacking are both CSS, so the markup's order says nothing about either.
   def layout_of(buttons, *arguments)
     page.evaluate_script(<<~JS, *arguments)

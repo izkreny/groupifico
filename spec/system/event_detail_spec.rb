@@ -802,10 +802,10 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as owner.user
     open_request_all(event)
 
-    close, primary = sheet_buttons
+    layout = sheet_actions_layout
 
-    expect(primary[:width]).to eq close[:width]
-    expect(primary[:top]).to eq close[:top]
+    expect(layout["lines"]).to eq 1
+    expect(layout["buttons"].map(&:last).uniq.size).to eq 1
   end
 
   # WHY: GHI-642 AC10. On a 320px phone Request without email outgrows half the row, so the buttons stack full width, the primary on top.
@@ -816,10 +816,10 @@ RSpec.describe "The event detail", type: :system do
     open_request_all(event)
 
     within("dialog[open]") { uncheck "Ask them by email" }
-    close, primary = sheet_buttons
+    layout = sheet_actions_layout
 
-    expect([ close[:width], primary[:width] ]).to eq [ close[:row], close[:row] ]
-    expect(primary[:top]).to be < close[:top]
+    expect(layout["buttons"].map(&:last)).to eq [ width_of("dialog[open] .modal-action") ] * 2
+    expect(layout["buttons"].map(&:first).last).to eq "Close"
   end
 
   # WHY: GHI-642 AC2. What the sheet carries is `spec/requests/events_spec.rb`'s; which sentence and label show as the switch moves is what a browser adds.
@@ -1501,16 +1501,6 @@ RSpec.describe "The event detail", type: :system do
   def copy_button_widths
     expect(page).to have_button "Copy the To do link"
     page.evaluate_script("[ ...document.querySelectorAll('#to_do button.btn-outline') ].map(button => [ button.offsetWidth, button.parentElement.clientWidth ])[0]")
-  end
-
-  # WHY: GHI-642 AC10. The open sheet's buttons, Close first as the DOM has them, each with its box and the width of the row they share, rounded to the pixel.
-  def sheet_buttons
-    page.evaluate_script(<<~JS).map(&:symbolize_keys)
-      [ ...document.querySelectorAll("dialog[open] .modal-action .btn") ].map(button => {
-        const box = button.getBoundingClientRect()
-        return { width: Math.round(box.width), top: Math.round(box.top), row: Math.round(button.closest(".modal-action").clientWidth) }
-      })
-    JS
   end
 
   # The owner and the one other active member of `empty_listed_event`, so the sheet asks two members.
