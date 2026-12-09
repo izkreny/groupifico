@@ -26,7 +26,7 @@ RSpec.describe "members:rekey", type: :task do
 
   it "re-keys a member whose key another ICU version made" do
     member = create(:member)
-    member.update_columns(sort_key_icu_version: "76.1")
+    member.update_columns(sort_key_icu_version: "0.0")
 
     expect { run_task }.to output("Re-keyed 1 member.\n").to_stdout
 
