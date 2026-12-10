@@ -1,0 +1,43 @@
+<% content_for :title, "Edit roles" %>
+
+<%= render "shared/page_header", title: "Edit roles", back: group_member_path(@group, @member) %>
+
+<div class="flex flex-col gap-4 w-full">
+  <h2 class="text-record wrap-anywhere"><%= @member.full_name %></h2>
+
+  <%= form_with(model: @member, url: group_member_roles_path(@group, @member), method: :patch, class: "contents") do |form| %>
+    <%= form.with_error_summary do %>
+      <%# The hint sits outside the label and reaches the box through `aria-describedby`, so each
+          box's accessible name stays the role's own. A greyed row is presentation alone: its box
+          stays enabled and posts what it shows, per `role_implications_controller.js`.
+
+          The grey is the theme's `base-content` at 70%, 5.67:1 on light `base-100` and 7.09:1 on
+          dark. No grey token in the theme passes in both: `neutral` is 2.14:1 on dark `base-100`.
+          WHY the box's label is not daisyUI's `.label`: that component draws its text at 65% of the
+          colour it inherits, ahead of any utility, so the grey on top of it fell below AA. These
+          are its layout utilities without its colour. %>
+      <fieldset class="fieldset" data-controller="role-implications" data-action="change->role-implications#grey">
+        <legend class="fieldset-legend">Roles</legend>
+
+        <%= form.collection_check_boxes :roles, role_choices, :name, :label, checked: @member.roles.map(&:name) do |box| %>
+          <% choice = box.object %>
+          <% hint_id = form.field_id(:roles, box.value, :hint) %>
+          <div class="group flex items-center justify-between gap-2"
+               data-role-implications-target="role" data-implies="<%= choice.implied.to_json %>">
+            <%= box.label class: "inline-flex items-center gap-1.5 group-data-implied:text-muted" do %>
+              <%= box.check_box class: "checkbox", aria: { describedby: hint_id } %>
+              <%= box.text %>
+            <% end %>
+
+            <span id="<%= hint_id %>" class="text-xs group-data-implied:text-muted"><%= choice.hint %></span>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+
+    <%= render layout: "shared/form_actions", locals: { fits_at: 19 } do %>
+      <%= link_to group_member_path(@group, @member), class: "btn btn-ghost" do %><%= icon :cancel, class: "size-icon-control" %>Cancel<% end %>
+      <%= form.button class: "btn btn-primary" do %><%= icon :save, class: "size-icon-control" %>Save roles<% end %>
+    <% end %>
+  <% end %>
+</div>
