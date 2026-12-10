@@ -218,7 +218,7 @@ RSpec.describe MemberPolicy, type: :policy do
     end
 
     describe_rule :destroy? do
-      failed "for an owner, who may not remove an invited member through the member form" do
+      failed "for an owner, who may not remove an invited member" do
         let(:actor) { create(:member, :owner, group:) }
       end
 

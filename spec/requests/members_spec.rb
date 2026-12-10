@@ -1706,7 +1706,7 @@ RSpec.describe "Members", type: :request do
     end
   end
 
-  # An invited member is seen only by the columns that add a person, and nobody changes or removes one through the member form, per docs/AUTHORIZATION.md.
+  # An invited member is seen only by the columns that add a person, and nobody changes an invited member's roles or removes them, per docs/AUTHORIZATION.md.
   describe "an invited member" do
     def row_of(member) = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(member, :row)}")
 
