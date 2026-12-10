@@ -280,8 +280,8 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_field "Start date", with: Date.current.iso8601
   end
 
-  # WHY: GHI-547 AC4; an owner gets every control the page draws, the switches and Remove included.
-  it "paints the Roles tab's switches and Remove for an owner in light on a phone, with no accessibility violations" do
+  # WHY: GHI-547 AC4; an owner gets every control the page draws, the switches and the bin included.
+  it "paints the Roles tab's switches and the bin for an owner in light on a phone, with no accessibility violations" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
@@ -292,12 +292,12 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(rendered_colour_scheme).to eq "light"
     expect(role_switch_colour("events_administrator")).to eq [ true, true ]
-    expect(page).to paint "[data-dialog-target='trigger'].btn-error"
+    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(target)} button[aria-label='Remove #{target.full_name}']"
     expect(page).to have_checked_field("Events administrator").and be_accessible
   end
 
   # WHY: GHI-547 AC4.
-  it "paints the Roles tab's switches and Remove for an owner in dark on a desktop, with no accessibility violations" do
+  it "paints the Roles tab's switches and the bin for an owner in dark on a desktop, with no accessibility violations" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
@@ -412,13 +412,13 @@ RSpec.describe "The member detail page", type: :system do
   end
 
   # WHY: GHI-547 AC8.
-  it "removes the member through Remove's confirm sheet and lands on the roster" do
+  it "removes the member through the bin's confirm sheet and lands on the roster" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :with_all_attributes, group: actor.group)
     sign_in_as actor.user
 
     visit group_member_path(actor.group, target)
-    click_button "Remove"
+    click_button "Remove #{target.full_name}"
     within("dialog[open]") { click_button "Remove" }
 
     expect(page).to have_current_path group_members_path(actor.group)

@@ -1007,7 +1007,7 @@ RSpec.describe "Members", type: :request do
       end
 
       # WHY: GHI-547 AC8.
-      it "offers Remove at the page's foot, its sheet asking before the member goes" do
+      it "offers the bin beside the name, its sheet asking before the member goes" do
         actor  = create(:member, :active, :members_administrator)
         target = create(:member, group: actor.group)
         sign_in_as(actor.user)
@@ -1015,7 +1015,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("form[action='#{group_member_path(target.group, target)}'] button[data-dialog-target=trigger]").map { it.text.strip }).to eq [ "Remove" ]
+        expect(html.css("button[data-dialog-target=trigger][form=#{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)}_form]").map { it["aria-label"] }).to eq [ "Remove #{target.full_name}" ]
         expect(html.at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} h3").text).to eq "Remove this member?"
       end
 
@@ -1295,14 +1295,14 @@ RSpec.describe "Members", type: :request do
       end
 
       # WHY: GHI-547 AC8.
-      it "offers Remove" do
+      it "offers the bin beside the name" do
         actor  = create(:member, :active, :owner)
         target = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}'] button[data-dialog-target=trigger]").map { it.text.strip }).to eq [ "Remove" ]
+        expect(Nokogiri::HTML(response.body).css("button[data-dialog-target=trigger][form=#{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)}_form]").map { it["aria-label"] }).to eq [ "Remove #{target.full_name}" ]
       end
     end
 
@@ -1330,14 +1330,14 @@ RSpec.describe "Members", type: :request do
       end
 
       # WHY: GHI-547 AC8.
-      it "offers Remove" do
+      it "offers the bin beside the name" do
         actor  = create(:member, :active, :administrator)
         target = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}'] button[data-dialog-target=trigger]").map { it.text.strip }).to eq [ "Remove" ]
+        expect(Nokogiri::HTML(response.body).css("button[data-dialog-target=trigger][form=#{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)}_form]").map { it["aria-label"] }).to eq [ "Remove #{target.full_name}" ]
       end
     end
 

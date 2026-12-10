@@ -4,12 +4,15 @@
 
 <%#
   One screen for every reader, per frame 3c: the members table lets every column see each member's
-  details. Only the controls vary: the Roles tab's switches, asked of `manage_roles?`, and Remove
-  at the page's foot, asked of `destroy?`.
+  details. Only the controls vary: the Roles tab's switches, asked of `manage_roles?`, and the
+  bin beside the name, asked of `destroy?`.
 %>
 <% name = @member.full_name %>
+<% removable = allowed_to?(:destroy?, @member) %>
+<% remove_id = dom_id(@member, :confirm_delete) %>
 <%# WHY: `wrap-anywhere` on the whole screen, which every line inherits, because a long one-word name or mobile would otherwise push the copy button off a phone; the email trims instead, since its copy button puts the whole of it a tap away. %>
-<div class="flex flex-col gap-4 w-full wrap-anywhere">
+<%# WHY: the scope wraps the whole screen, because the bin stands in the name's row while its sheet and delete form sit at the foot. %>
+<%= render layout: "shared/confirm_scope", locals: { enabled: removable, classes: "flex flex-col gap-4 w-full wrap-anywhere" } do %>
   <div id="<%= dom_id @member %>" class="flex items-center gap-4">
     <div class="avatar avatar-placeholder flex-none">
       <div class="bg-base-300 text-base-content w-22 rounded-full">
@@ -18,7 +21,17 @@
     </div>
 
     <div class="flex flex-col gap-2 grow min-w-0">
-      <h2 class="text-record wrap-anywhere"><%= name %></h2>
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="text-record wrap-anywhere"><%= name %></h2>
+
+        <% if removable %>
+          <%# WHY: `-my-[0.0625rem]` lets the 32px bin overhang the name's 30px line, so the name row is the name's height rather than the bin's; it submits the detached delete form, so with JavaScript off it still removes on the first click, as `shared/confirm_trigger` does. %>
+          <%= tag.button type: "submit", form: "#{remove_id}_form", class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-error flex-none",
+                aria: { label: "Remove #{name}" }, data: { dialog_target: "trigger" } do %>
+            <%= icon :delete, class: "size-icon-control" %>
+          <% end %>
+        <% end %>
+      </div>
 
       <p class="flex items-center gap-icon-text text-sm">
         <%= icon :when, class: "size-icon-inline flex-none text-icon-muted" %>Joined <%= member_joined_on @member %>
@@ -92,9 +105,8 @@
     <% end %>
   </div>
 
-  <%# WHY: at the page's foot, below everything the removal takes with it, the way a member's detail screen ends on its removal. %>
-  <% if allowed_to?(:destroy?, @member) %>
-    <%= render "shared/confirm_sheet", id: dom_id(@member, :confirm_delete), url: group_member_path(@group, @member), confirm: "Remove",
+  <% if removable %>
+    <%= render "shared/confirm_sheet", id: remove_id, url: group_member_path(@group, @member), confirm: "Remove", detached: true,
           title: "Remove this member?", body: "They lose access to the group, and every registration they made goes with them. This can't be undone.", dismiss: "Keep member" %>
   <% end %>
-</div>
+<% end %>
