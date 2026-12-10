@@ -12,7 +12,7 @@
 
 **The first boot seeds before Puma answers**, and Kamal's `deploy_timeout` defaults to 30 seconds; a fresh development database took 7.9 seconds to prepare and seed here. A timed-out boot is stopped mid-seed, the seeds' one transaction rolls back, and the retry finds a database that exists and seeds nothing. So the destination sets `deploy_timeout: 120`, and should a first boot still come up empty, the `reseed` alias is the fallback.
 
-**The mail catcher is Mailbin**, per Q1: a mounted engine built on importmap and Turbo, which this app already runs, writing each mail to `storage/mailbin` on demo's volume so mail survives a redeploy. It is mounted at `/mailbin` in the demo environment only, and a visitor asks for a sign-in link for a sample address, such as `owner.one@example.com`, and opens it from there (AC5). The gem is added under `mise exec --`, per `.agents/dependencies.md`.
+**The mail catcher is Mailbin, in demo and in development**, per Q1: a mounted engine built on importmap and Turbo, which this app already runs, in the `Gemfile`'s `development` and `demo` groups and mounted at `/mailbin` in those two environments only. Demo writes each mail to `storage/mailbin` on its volume, so mail survives a redeploy, and a visitor asks for a sign-in link for a sample address, such as `owner.one@example.com`, and opens it from there (AC5). Development keeps Mailbin's default, `tmp/mailbin`, and gains the mail it silently drops today, since it sets no delivery method and SMTP on localhost answers nothing; `AGENTS.md`'s "Development delivers no mail" line changes to say where it lands, and its minted sign-in links keep working. Test keeps `:test`. The gem is added under `mise exec --`, per `.agents/dependencies.md`.
 
 **A Kamal destination with its own everything.** `config/deploy.demo.yml` (new) overrides the service (`groupifico-demo`), the image (`izkreny/groupifico-demo`), the volume (`groupifico_demo_storage`), the proxy host, `RAILS_ENV` and `deploy_timeout`, and `.kamal/secrets.demo` supplies the registry password and the demo key. Kamal 2.12.0 deep-merges a destination over `config/deploy.yml`, so demo would inherit the `litestream` accessory, mounting production's volume and replicating to production's bucket. That accessory moves under an ERB guard on `ENV["KAMAL_DESTINATION"]`, which Kamal sets before it reads the file, the guard Fizzy's `config/deploy.yml` puts around an accessory only some destinations run. `.kamal/hooks/post-deploy` passes the destination per N8, so a demo deploy rekeys demo's members, not production's (AC7).
 
@@ -24,7 +24,7 @@
 - ::S2:: Add `/config/credentials/*.key` to `.gitignore`; then owner step, in this worktree: `bin/rails credentials:edit --environment demo`, saving the generated `secret_key_base` and nothing else, copying `config/credentials/demo.key` into the main checkout's `config/credentials/` (new), and storing it in the password manager
 - ::S3:: Write `config/environments/demo.rb` (new) and add the `demo` key to `config/database.yml`, `config/cable.yml`, `config/cache.yml`, `config/queue.yml` and `config/recurring.yml`
 - ::S4:: Add the `demo` group to `factory_bot_rails` and `faker` in the `Gemfile`, and open the seeds guard in `db/seeds.rb` to `Rails.env.demo?`
-- ::S5:: Add `mailbin` in the `demo` group, deliver demo's mail with it into `storage/mailbin`, and mount it at `/mailbin` when `Rails.env.demo?`
+- ::S5:: Add `mailbin` in the `development` and `demo` groups, deliver both environments' mail with it, demo's into `storage/mailbin`, mount it at `/mailbin` in those two environments only, and rewrite `AGENTS.md`'s "Development delivers no mail" line
 - ::S6:: Write `config/deploy.demo.yml` (new) and `.kamal/secrets.demo` (new), and move the `litestream` accessory in `config/deploy.yml` under the ERB guard
 - ::S7:: Make `.kamal/hooks/post-deploy` pass `-d "$KAMAL_DESTINATION"` when it is set, and extend `spec/lib/scripts/kamal_post_deploy_hook_spec.rb` with that case, its existing example run with the variable unset
 - ::S8:: Write `spec/config/deploy_spec.rb` (new)
@@ -49,9 +49,8 @@ AC1 to AC3, AC5 and AC6 are proven on the live host and AC7 by the deploy's own 
 
 ## Open questions
 
-- ::Q1:: The catcher: Mailbin 1.2.2, a mounted engine on importmap and Turbo, maintained, with no new host; letter_opener_web 3.0.0, the same shape but last released in May 2024; or Mailpit as a Kamal accessory, needing its own proxy host and DNS record. Recommendation: Mailbin, since #420 reuses whichever this picks and a mount carries over to staging by adding one environment to its guard.
 - ::Q2:: The production image installs the `test` group, Capybara and RSpec included, because the `Dockerfile` drops only `development`; this plan relies on that for FactoryBot and Faker but does not change it. Recommendation: a separate issue, since trimming the image changes production and this branch should not.
 
 ## Settled
 
-None yet.
+- ::Q1:: Which mail catcher: Mailbin, letter_opener_web or Mailpit? Mailbin, in demo and in development, per the owner on the plan thread.
