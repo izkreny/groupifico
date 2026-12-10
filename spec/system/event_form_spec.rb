@@ -697,13 +697,8 @@ RSpec.describe "The event form", type: :system do
       JAVASCRIPT
     end
 
-    # WHY: on a phone the sheet slides up and a switch pressed mid-slide is missed, so its animations run out first; the label is checked before the press, because the button's text holds both labels and would match with the switch still on. As `spec/system/event_detail_spec.rb`'s `request_without_email` does for the roster.
+    # WHY: the label is checked before the press, because the button's text holds both labels and would match with the switch still on. As `spec/system/event_detail_spec.rb`'s `request_without_email` does for the roster.
     def create_without_email
-      page.evaluate_async_script(<<~JS)
-        const done = arguments[0]
-        const sheet = document.querySelector("dialog[open] .modal-box")
-        Promise.all(sheet.getAnimations().map(animation => animation.finished)).then(() => done(true))
-      JS
       within("dialog[open]") do
         uncheck "Ask them by email"
         expect(page).to have_css ".modal-action .btn-primary", exact_text: "Create and request without email"
@@ -721,6 +716,7 @@ RSpec.describe "The event form", type: :system do
       choose "Request response from all active members"
       click_button "Create event"
       expect(page).to have_css "dialog[open]"
+      wait_out_the_sheet
     end
 
     # The copy screen with `named` typed as its name, the request picked and its sheet open.
@@ -733,7 +729,16 @@ RSpec.describe "The event form", type: :system do
       choose "Request response from all active members"
       click_button "Create copy"
       expect(page).to have_css "dialog[open]"
+      wait_out_the_sheet
       event
+    end
+
+    # WHY: on a phone the sheet slides up, and a switch pressed mid-slide is missed, so the sheet's own animations run out before any example touches it, as `open_request_all` in `spec/system/event_detail_spec.rb` waits for the roster's.
+    def wait_out_the_sheet
+      find("dialog[open] .modal-box").evaluate_async_script(<<~JS)
+        const done = arguments[0]
+        Promise.all(this.getAnimations().map(animation => animation.finished)).then(() => done(true))
+      JS
     end
 
     # An event with one member on its list and one active member off it, in the actor's group.
