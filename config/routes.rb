@@ -41,7 +41,8 @@ Rails.application.routes.draw do
 
 
   resources :groups do
-    resources :members do
+    # WHY: no `edit` or `update`, because a member's roles change on their Roles tab and a status on their history, so nothing is left for a member form to edit.
+    resources :members, except: %i[ edit update ] do
       # WHY: resending an invited member's invitation, a singular resource of the member's because they have one invitation, and `create` because each press sends it again.
       resource :invitation, only: :create, module: :members
       # WHY: no `index` or `show`, because the member's own page draws the history, and a change has nothing to show beyond its row there.

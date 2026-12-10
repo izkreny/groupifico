@@ -66,7 +66,7 @@ class Role < ApplicationRecord
   # alone - editing the group, deleting it, and granting a role.
   def owner? = name == OWNER
 
-  # Whether holding this role already grants the named one, which is what the member form greys.
+  # Whether holding this role already grants the named one, which is what the Roles tab's switches grey.
   # The owner implies every other name, and only `#owner?` can say so, because `#grants?` admits
   # `administrator` for every module. A module role is implied wherever `#grants?` answers its
   # module, and `administrator` carries no module suffix, so nothing but the owner implies it.

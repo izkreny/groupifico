@@ -18,9 +18,9 @@ class ApplicationPolicy < ActionPolicy::Base
   # `manage_roles?` and `manage_answers?` are here because granting a role and writing a status
   # nobody may say about themselves are writes like any other, and a rule absent from this list is
   # read: a paused member would keep it while losing `update?`, which is the one combination either
-  # must never allow. Neither is reachable that way today, since the pre-check refuses the ordinary
-  # write first - the entries cost nothing now and the flow that needs them is one `allowed_to?` in
-  # a view away.
+  # must never allow. `Members::RolesController` and the member page's Roles tab ask
+  # `manage_roles?` directly, so its entry is what refuses a paused owner both; `manage_answers?` is
+  # asked only after `update?`, whose refusal comes first.
   WRITE_RULES = %i[ create? edit? update? destroy? manage_roles? manage_answers? ].freeze
 
   # `authorize!` resolves its `to:` rule against the policy *before* the pre-checks below ever run,

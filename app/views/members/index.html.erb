@@ -5,11 +5,10 @@
 <%#
   The group's roster, on the events list's structure so a member who has learned one list knows the other.
 
-  Each capability is the acting member's rather than a row's, so each is asked once, of a member with nothing on it but the group: a per-row `allowed_to?` builds a policy and looks up the acting member's membership for every member. `create?` decides the + and its Add member dialog, and `edit?` the pencil; both are write rules, so a paused manager sees neither. `oversee?`, which the filter already asked, decides the Invited and Inactive tabs and the "not signed in yet" mark and filter, and is a read a paused manager keeps.
+  Each capability is the acting member's rather than a row's, so each is asked once, of a member with nothing on it but the group: a per-row `allowed_to?` builds a policy and looks up the acting member's membership for every member. `create?` decides the +, its Add member dialog and an invitee's Send again; it is a write rule, so a paused manager sees none of them. `oversee?`, which the filter already asked, decides the Invited and Inactive tabs and the "not signed in yet" mark and filter, and is a read a paused manager keeps.
 %>
 <% unattached = Member.new(group: @group) %>
 <% may_add = allowed_to?(:create?, unattached) %>
-<% manages = allowed_to?(:edit?, unattached) %>
 
 <%# WHY: the list's + opens a dialog holding both ways in rather than linking to a page, so it is passed as the bar's `actions` with no `add_path`; the join link sits in it under the same `create?`, since the join link row marks the columns that add a person. %>
 <% add_member = render("members/add_dialog", group: @group, member: unattached, join_link: @group.join_link) if may_add %>
@@ -18,7 +17,7 @@
   <div id="members">
     <% if @members.any? %>
       <%= render layout: "shared/filter_list" do %>
-        <%= render partial: "members/member", collection: @members, locals: { manages:, oversees: @filter.oversees? } %>
+        <%= render partial: "members/member", collection: @members, locals: { manages: may_add, oversees: @filter.oversees? } %>
       <% end %>
     <% elsif @filter.narrowed? %>
       <p class="text-meta">No members match these filters.</p>
