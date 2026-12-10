@@ -2,7 +2,7 @@
 <%# `namespace` is the styleguide's, which draws this form once per theme; every screen leaves it out and keeps its ids. %>
 <%# WHY: `may_fill` is the answer `EventsController#update` read before assigning anything, because a refused save draws an event already carrying the posted manager, which would ask the registering row of the successor. Asked here where nothing was posted. %>
 <% may_fill = allowed_to?(:create?, Registration.new(event: event)) if may_fill.nil? %>
-<%# WHY: picking the request option makes the save email every active member, so on an unsaved event the save opens a sheet naming how many first, through the confirm sheet's controller: the form's own submit is the trigger, the request radio the condition it opens on, and the sheet's primary submits this form. Drawn only where the choice is, since a trigger with no condition would stop every save. With JavaScript off the save goes through on the first press. %>
+<%# WHY: picking the request option makes the save ask every active member, by email unless the sheet's switch is off, so on an unsaved event the save opens a sheet naming how many first, through the confirm sheet's controller: the form's own submit is the trigger, the request radio the condition it opens on, and the sheet's primary submits this form. Drawn only where the choice is, since a trigger with no condition would stop every save. With JavaScript off the save goes through on the first press. %>
 <% confirms_request = may_fill && event.new_record? %>
 <% id = [ namespace, dom_id(event, :request_all) ].compact.join("_") %>
 <%= render layout: "shared/confirm_scope", locals: { enabled: confirms_request } do %>
@@ -94,27 +94,10 @@
 
   <% if confirms_request %>
     <% count = event.left_to_reserve_count %>
-    <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
-            aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
-            data-dialog-target="sheet">
-      <div class="modal-box text-start">
-        <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
-        <p id="<%= id %>_body" class="py-4">Creating the event emails every active member, asking for their response.</p>
-
-        <div class="modal-action">
-          <form method="dialog">
-            <button class="btn btn-sm"><%= icon :cancel, class: "size-icon-control" %>Close</button>
-          </form>
-
-          <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
-            <%= icon :response_requested, class: "size-icon-control" %>Create and send <%= pluralize(count, "request") %>
-          <% end %>
-        </div>
-      </div>
-
-      <form method="dialog" class="modal-backdrop">
-        <button>close</button>
-      </form>
-    </dialog>
+    <%= render "events/request_dialog", id:, count:,
+          body: "Creating the event emails every active member, asking for their response.",
+          body_without_email: "Creating the event asks every active member for their response, and the event shows on their To do. Nobody gets an email.",
+          primary: "Create and send #{pluralize(count, "request")}",
+          primary_without_email: "Create and request without email" %>
   <% end %>
 <% end %>
