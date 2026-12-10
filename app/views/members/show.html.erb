@@ -36,7 +36,6 @@
       <%# WHY: `mt-1` because the name's 30px line keeps room under its baseline and Joined sits low in its own line, so even line gaps read as a wider gap above Joined than below it; 4px more above the badges evens the gaps between the letters. %>
       <div class="mt-1 flex flex-wrap gap-1">
         <%= member_status_badge @member.status %>
-        <%= render "members/roles", member: @member %>
       </div>
     </div>
   </div>
@@ -86,19 +85,19 @@
   </div>
 
   <% tabs = member_tabs(@group, @member, managed_events: @managed_events, created_events: @created_events, status_changes: @status_changes, open: params[:tab]) %>
-  <% if tabs.any? %>
-    <%# WHY: only the open tab's panel is drawn, because each tab loads its own URL, as the lists' tabs do. %>
-    <div class="flex flex-col gap-3">
-      <%= render "shared/tabs", name: "Member details", tabs: %>
+  <%# WHY: only the open tab's panel is drawn, because each tab loads its own URL, as the lists' tabs do. %>
+  <div class="flex flex-col gap-3">
+    <%= render "shared/tabs", name: "Member details", tabs: %>
 
-      <% case tabs.find { it[:current] }[:key] %>
-      <% when "manages" %>
-        <%= render "members/events", group: @group, events: @managed_events, id: "manages", name: "Manages" %>
-      <% when "created" %>
-        <%= render "members/events", group: @group, events: @created_events, id: "created", name: "Created" %>
-      <% when "status_history" %>
-        <%= render "members/status_history", group: @group, member: @member, changes: @status_changes %>
-      <% end %>
-    </div>
-  <% end %>
+    <% case tabs.find { it[:current] }[:key] %>
+    <% when "roles" %>
+      <%= render "members/roles_tab", group: @group, member: @member %>
+    <% when "manages" %>
+      <%= render "members/events", group: @group, events: @managed_events, id: "manages", name: "Manages" %>
+    <% when "created" %>
+      <%= render "members/events", group: @group, events: @created_events, id: "created", name: "Created" %>
+    <% when "status_history" %>
+      <%= render "members/status_history", group: @group, member: @member, changes: @status_changes %>
+    <% end %>
+  </div>
 </div>

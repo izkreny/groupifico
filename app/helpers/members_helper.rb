@@ -1,7 +1,7 @@
 module MembersHelper
   JOINED_FORMAT = "%-d %b %Y"
 
-  RoleChoice = Data.define(:name, :label, :hint, :implied)
+  RoleChoice = Data.define(:name, :label, :description, :implied)
 
   # WHY: whole class names rather than a `badge-#{…}` built from the status, because Tailwind compiles only the names it finds written out.
   STATUS_BADGE_CLASSES = { "invited" => "badge-soft badge-info", "active" => "badge-soft badge-success", "paused" => "badge-soft badge-warning", "inactive" => "badge-ghost" }.freeze
@@ -17,14 +17,12 @@ module MembersHelper
     name.sub("administrator", "admin").tr("_", " ")
   end
 
-  # Each role checkbox's name, label, hint, and the narrower names it greys once ticked, in
-  # `Role::NAMES` order. The hint is derived for the same reason as the tag above, which is why the
-  # members role reads "members only" where frame 3d writes "roster only".
+  # Each role switch's name, label, description, and the narrower names it greys once switched on, in `Role::NAMES` order.
   def role_choices
     Role::NAMES.map do |name|
       role = Role.new(name:)
 
-      RoleChoice.new(name:, label: name.humanize, hint: role_hint(name), implied: Role::NAMES.select { role.implies?(it) })
+      RoleChoice.new(name:, label: name.humanize, description: role_description(name), implied: Role::NAMES.select { role.implies?(it) })
     end
   end
 
@@ -33,11 +31,11 @@ module MembersHelper
     Member.statuses.keys.excluding("invited").map { [ it.capitalize, it ] }
   end
 
-  MEMBER_TABS = { "manages" => [ "Manages", "event" ], "created" => [ "Created", "event" ], "status_history" => [ "Status history", "change" ] }.freeze
+  MEMBER_TABS = { "roles" => [ "Roles", "role" ], "status_history" => [ "Status history", "change" ], "created" => [ "Created", "event" ], "manages" => [ "Manages", "event" ] }.freeze
 
-  # WHY: a tab with nothing in it, or one the member may not see, is not drawn, and a missing, unknown or undrawn `open` opens the first tab drawn rather than answering 404, so every member lands on the same tab.
+  # WHY: a tab with nothing in it, or one the member may not see, is not drawn, and a missing, unknown or undrawn `open` opens the first tab drawn rather than answering 404, so every member lands on the same tab. Roles is the exception, drawn at Roles (0) too, so the owner has somewhere to grant a first role and every member page opens on it.
   def member_tabs(group, member, managed_events:, created_events:, status_changes:, open:)
-    counts = { "manages" => managed_events.size, "created" => created_events.size, "status_history" => status_changes.to_a.size }.select { |_, count| count.positive? }
+    counts = { "roles" => member.roles.size, "status_history" => status_changes.to_a.size, "created" => created_events.size, "manages" => managed_events.size }.select { |key, count| key == "roles" || count.positive? }
     open = counts.keys.first unless counts.key?(open)
 
     counts.map do |key, count|
@@ -107,11 +105,12 @@ module MembersHelper
   end
 
   private
-    def role_hint(name)
+    # WHY: a module role's sentence is derived from its name, as `role_tag` is, so a further module role in `Role::NAMES` gets its description with no change here.
+    def role_description(name)
       case name
-      when Role::OWNER then "everything"
-      when "administrator" then "all modules"
-      else "#{name.delete_suffix("_administrator")} only"
+      when Role::OWNER then "Manages everything, including the group itself and members' roles."
+      when "administrator" then "Manages members and events."
+      else "Manages the group's #{name.delete_suffix("_administrator")}."
       end
     end
 end

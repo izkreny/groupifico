@@ -1,0 +1,71 @@
+<%# locals: (group:, member:, namespace: nil) %>
+<%#
+  The member's roles, the member page's first tab. Every reader sees the roles held, each with its description; the owner, whom `manage_roles?` admits, sees all four with a switch each instead, and saves them here.
+  One table at every width: on a phone its heading row hides and each description stacks under its role, so it reads as a list with a line between rows only; from `sm` up it is the Status history tab's table, every line kept.
+%>
+<%# WHY: `namespace` prefixes the ids, because the styleguide draws the tab once per theme on one page. %>
+<% may_edit = allowed_to?(:manage_roles?, member) %>
+<% choices = may_edit ? role_choices : role_choices.select { member.role_names.include?(it.name) } %>
+<% heading = "px-0 text-xs font-semibold uppercase tracking-wider text-muted" %>
+<% cell = "px-0 py-3 align-top" %>
+<%# WHY: the last row keeps its divider from `sm` up, written as daisyUI mixes it, as the Status history table does; on a phone the list ends on its last row. %>
+<% body = "sm:[&>tr:last-child>td]:border-b sm:[&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]" %>
+<section id="<%= [ namespace, "roles" ].compact.join("_") %>" class="flex flex-col gap-3" aria-label="Roles">
+  <% if may_edit %>
+    <%= form_with model: member, url: group_member_roles_path(group, member), method: :patch, namespace:, class: "flex flex-col gap-3" do |form| %>
+      <%# WHY: an empty name posted ahead of the switches, so a save with every switch off still says "hold no roles" rather than nothing. %>
+      <%= hidden_field_tag "member[roles][]", "", id: nil %>
+
+      <%# WHY: a greyed row is presentation alone: its switch stays enabled and posts what it shows, per `role_implications_controller.js`. %>
+      <table class="table" data-controller="role-implications" data-action="change->role-implications#grey">
+        <thead class="max-sm:hidden">
+          <tr>
+            <th scope="col" class="<%= heading %>">Role</th>
+            <th scope="col" class="<%= heading %>">Description</th>
+            <th scope="col" class="px-0"><span class="sr-only">Held</span></th>
+          </tr>
+        </thead>
+
+        <tbody class="<%= body %>">
+          <%= form.collection_check_boxes :roles, choices, :name, :label, checked: member.role_names, include_hidden: false do |box| %>
+            <% choice = box.object %>
+            <% description_id = form.field_id(:roles, box.value, :description) %>
+            <tr class="group" data-role-implications-target="role" data-implies="<%= choice.implied.to_json %>">
+              <td class="<%= cell %> pr-4">
+                <%= box.label class: "font-semibold group-data-implied:text-muted" %>
+                <span class="block text-sm text-muted sm:hidden"><%= choice.description %></span>
+              </td>
+              <td id="<%= description_id %>" class="<%= cell %> pr-4 text-sm text-muted max-sm:hidden"><%= choice.description %></td>
+              <td class="<%= cell %> text-end"><%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: description_id } %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <%= form.button class: "btn btn-primary sm:self-end" do %><%= icon :save, class: "size-icon-control" %>Save roles<% end %>
+    <% end %>
+  <% elsif choices.any? %>
+    <table class="table">
+      <thead class="max-sm:hidden">
+        <tr>
+          <th scope="col" class="<%= heading %>">Role</th>
+          <th scope="col" class="<%= heading %>">Description</th>
+        </tr>
+      </thead>
+
+      <tbody class="<%= body %>">
+        <% choices.each do |choice| %>
+          <tr>
+            <td class="<%= cell %> pr-4">
+              <span class="font-semibold"><%= choice.label %></span>
+              <span class="block text-sm text-muted sm:hidden"><%= choice.description %></span>
+            </td>
+            <td class="<%= cell %> text-sm text-muted max-sm:hidden"><%= choice.description %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="text-muted"><%= member.full_name %> holds no roles.</p>
+  <% end %>
+</section>

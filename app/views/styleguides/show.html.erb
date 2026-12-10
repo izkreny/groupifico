@@ -267,6 +267,10 @@
     <% end %>
   <% end %>
 
+  <%= render layout: "styleguides/section", locals: { title: "Roles tab, the owner sample's" } do |theme| %>
+    <%= render "members/roles_tab", group: @group, member: @owner, namespace: theme %>
+  <% end %>
+
   <%= render layout: "styleguides/section", locals: { title: "Member's events, as Manages and Created list them" } do |theme| %>
     <%= render "members/events", group: @group, events: [ @ongoing, @next_up ], id: "#{theme}_events", name: "Manages" %>
   <% end %>
