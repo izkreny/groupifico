@@ -1,20 +1,20 @@
 require "rails_helper"
 
-# Only what a browser adds. Which controls the form draws for which reader and what a role box is
-# described by are `spec/requests/members_spec.rb`'s assertions.
-RSpec.describe "The member edit page", type: :system do
+# Only what a browser adds. Who is offered the form and what a role box is described by are
+# `spec/requests/members/roles_spec.rb`'s assertions.
+RSpec.describe "The member roles page", type: :system do
   context "when an owner edits a member's roles" do
     it "revokes every role once every box is unticked" do
       owner  = create(:member, :active, :owner, :with_all_attributes)
       member = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
       sign_in_as owner.user
 
-      visit edit_group_member_path(member.group, member)
+      visit edit_group_member_roles_path(member.group, member)
       uncheck "Administrator"
       uncheck "Events administrator"
-      click_button "Save member"
+      click_button "Save roles"
 
-      expect(page).to have_text "Member was successfully updated."
+      expect(page).to have_text "Roles were successfully updated."
       expect(member.reload.roles).to be_empty
     end
 
@@ -23,10 +23,9 @@ RSpec.describe "The member edit page", type: :system do
       member = create(:member, :active, :events_administrator, group: owner.group)
       sign_in_as owner.user
 
-      visit edit_group_member_path(member.group, member)
+      visit edit_group_member_roles_path(member.group, member)
 
       expect(page).to have_checked_field "Events administrator"
-      expect(page).to paint "[data-dialog-target='trigger'].btn-error"
       expect(page).to be_accessible
     end
 
@@ -37,7 +36,7 @@ RSpec.describe "The member edit page", type: :system do
       member = create(:member, :active, group: owner.group)
       sign_in_as owner.user
 
-      visit edit_group_member_path(member.group, member)
+      visit edit_group_member_roles_path(member.group, member)
       check "Owner"
 
       colour_of = ->(selector) { page.evaluate_script "getComputedStyle(document.querySelector(arguments[0])).color", selector }
@@ -56,11 +55,11 @@ RSpec.describe "The member edit page", type: :system do
       member = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
       sign_in_as owner.user
 
-      visit edit_group_member_path(member.group, member)
+      visit edit_group_member_roles_path(member.group, member)
       expect(page).to have_css "[data-implied]", count: 2
-      click_button "Save member"
+      click_button "Save roles"
 
-      expect(page).to have_text "Member was successfully updated."
+      expect(page).to have_text "Roles were successfully updated."
       expect(member.reload.roles.map(&:name)).to contain_exactly "administrator", "events_administrator"
     end
 
@@ -72,7 +71,7 @@ RSpec.describe "The member edit page", type: :system do
       sign_in_as owner.user
       prefer_colour_scheme :light
 
-      visit edit_group_member_path(member.group, member)
+      visit edit_group_member_roles_path(member.group, member)
 
       expect(rendered_colour_scheme).to eq "light"
       expect(page).to have_css "[data-implied]", count: 2
@@ -85,52 +84,12 @@ RSpec.describe "The member edit page", type: :system do
       sign_in_as owner.user
       prefer_colour_scheme :dark
 
-      visit edit_group_member_path(member.group, member)
+      visit edit_group_member_roles_path(member.group, member)
 
       expect(rendered_colour_scheme).to eq "dark"
       expect(page).to have_css "[data-implied]", count: 2
       expect(page).to be_accessible
     end
-  end
-
-  # WHY: GHI-477; the page of a member whose roles this column may not grant holds the name and the removal alone, a layout no form shares.
-  it "draws the name and Remove alone for a members administrator, with no accessibility violations" do
-    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
-    sign_in_as actor.user
-
-    visit edit_group_member_path(actor.group, target)
-
-    expect(page).to have_button "Remove"
-    expect(page).to have_no_button "Save member"
-    expect(page).to be_accessible
-  end
-
-  it "removes the member through the confirm sheet and lands on the roster" do
-    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
-    sign_in_as actor.user
-
-    visit edit_group_member_path(actor.group, target)
-    click_button "Remove"
-    within("dialog[open]") { click_button "Remove" }
-
-    expect(page).to have_current_path group_members_path(actor.group)
-    expect(page).to have_text "Member was successfully destroyed."
-    expect(Member.exists?(target.id)).to be false
-  end
-
-  # "Remove | Cancel | Save member" fits the 508px row a 540px window leaves, which Edit profile's wider row does not. Three equal shares of 508px less two 8px gaps. The owner's, since only their page holds a form.
-  it "shares one line equally between its three buttons where they fit" do
-    actor  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
-    sign_in_as actor.user
-    resize_to [ 540, 900 ]
-
-    visit edit_group_member_path(actor.group, target)
-
-    expect(page).to have_button "Remove"
-    expect(form_actions_layout).to eq({ "buttons" => [ [ "Remove", 164 ], [ "Cancel", 164 ], [ "Save member", 164 ] ], "lines" => 1 })
   end
 
   # WHY: #368; the heading names the member, so it wraps a long name inside the screen.
@@ -140,9 +99,9 @@ RSpec.describe "The member edit page", type: :system do
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
-    visit edit_group_member_path(owner.group, member)
+    visit edit_group_member_roles_path(owner.group, member)
 
-    expect(page).to have_button "Save member"
+    expect(page).to have_button "Save roles"
     expect(horizontal_overflow).to eq 0
   end
 
@@ -152,9 +111,9 @@ RSpec.describe "The member edit page", type: :system do
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
-    visit edit_group_member_path(owner.group, member)
+    visit edit_group_member_roles_path(owner.group, member)
 
-    expect(page).to have_button "Save member"
+    expect(page).to have_button "Save roles"
     expect(horizontal_overflow).to eq 0
   end
 end

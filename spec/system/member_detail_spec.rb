@@ -108,7 +108,7 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(rendered_colour_scheme).to eq "light"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
-    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
+    expect(page).to paint "section[aria-labelledby=roles_heading] .badge-soft"
   end
 
   # WHY: GHI-594 AC2.
@@ -122,7 +122,7 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(rendered_colour_scheme).to eq "dark"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
-    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
+    expect(page).to paint "section[aria-labelledby=roles_heading] .badge-soft"
   end
 
   # WHY: GHI-594 AC2; the invited and inactive badges take classes no other example paints, and an uncompiled class leaves the markup right and the badge bare; a soft badge paints a default tint without its colour class, so the invited one is matched against the theme's info colour.
@@ -281,7 +281,64 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_field "Start date", with: Date.current.iso8601
   end
 
-  # WHY: #368; the screen wraps a long name and mobile, and keeps the pencil and the copy buttons inside it, a long email included.
+  # WHY: GHI-547 AC2.
+  it "opens the roles form from the Roles section's pencil" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    click_link "Edit roles"
+
+    expect(page).to have_current_path edit_group_member_roles_path(target.group, target)
+    expect(page).to have_checked_field "Events administrator"
+  end
+
+  # WHY: GHI-547 AC1; an owner gets every control the page draws, the Roles pencil and Remove included.
+  it "paints the Roles section and Remove for an owner in light, with no accessibility violations" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page).to paint "[data-dialog-target='trigger'].btn-error"
+    expect(page).to have_link("Edit roles").and be_accessible
+  end
+
+  # WHY: GHI-547 AC1.
+  it "paints the Roles section and Remove for an owner in dark, with no accessibility violations" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page).to paint "[data-dialog-target='trigger'].btn-error"
+    expect(page).to have_text("No roles").and be_accessible
+  end
+
+  it "removes the member through Remove's confirm sheet and lands on the roster" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+
+    visit group_member_path(actor.group, target)
+    click_button "Remove"
+    within("dialog[open]") { click_button "Remove" }
+
+    expect(page).to have_current_path group_members_path(actor.group)
+    expect(page).to have_text "Member was successfully destroyed."
+    expect(Member.exists?(target.id)).to be false
+  end
+
+  # WHY: #368; the screen wraps a long name and mobile, and keeps the Roles pencil and the copy buttons inside it, a long email included.
   it "wraps a long one-word name and mobile inside the screen on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", email: "simpsoncalifragilisticexpialaciousannoyedgruntcious@example.com"))
@@ -291,7 +348,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
+    expect(gap_to_row_end("main a[aria-label='Edit roles']", "main section[aria-labelledby=roles_heading]")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
@@ -318,7 +375,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
+    expect(gap_to_row_end("main a[aria-label='Edit roles']", "main section[aria-labelledby=roles_heading]")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
@@ -368,7 +425,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: the gap between letters is what reads, so Joined's row sits 8px from the name's while the badges sit 12px from Joined's; the pencil is taller than the name's line, so only a browser can tell it does not stretch the name's row.
+  # WHY: the gap between letters is what reads, so Joined's row sits 8px from the name's while the badges sit 12px from Joined's.
   it "spaces the name, Joined and badges rows so their letters sit evenly apart" do
     reader = create(:member, :active, :members_administrator)
     target = create(:member, :active, :events_administrator, group: reader.group)
@@ -404,13 +461,13 @@ RSpec.describe "The member detail page", type: :system do
 
   # WHY: the pencil is a control and each copy button sits on its value's fact line, so the pencil's glyph is the control size and each copy glyph the inline size.
   it "draws its edit icon at 20px and its copy icons at 16px" do
-    reader = create(:member, :active, :members_administrator)
+    reader = create(:member, :active, :owner)
     target = create(:member, :active, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%([ "a[aria-label='Edit']", "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 20, 16, 16 ]
+    expect(page.evaluate_script(%([ "a[aria-label='Edit roles']", "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 20, 16, 16 ]
   end
 
   # WHY: GHI-594 AC4; each copy button sits at its row's right edge, and each value is a link underlined at rest, on a phone.
