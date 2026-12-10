@@ -17,7 +17,7 @@ module MembersHelper
     name.sub("administrator", "admin").tr("_", " ")
   end
 
-  # Each role switch's name, label, description, and the narrower names it greys once switched on, in `Role::NAMES` order.
+  # Each role switch's name, label, description, and the narrower names it locks once switched on, in `Role::NAMES` order.
   def role_choices
     Role::NAMES.map do |name|
       role = Role.new(name:)

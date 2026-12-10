@@ -383,6 +383,36 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_no_css "#roles [data-implied]"
   end
 
+  # WHY: GHI-547 N3. A locked switch shows on and says what includes it, so it is never offered as a change it cannot make; switching the broader role off hands each switch back the member's own state.
+  it "locks the roles Owner includes, on and named, and hands each back its own state once Owner is off" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Owner"
+
+    expect(role_switches).to eq [ [ "owner", true, false, "" ], [ "administrator", true, true, "Included with Owner." ], [ "events_administrator", true, true, "Included with Owner." ], [ "members_administrator", true, true, "Included with Owner." ] ]
+
+    uncheck "Owner"
+
+    expect(role_switches).to eq [ [ "owner", false, false, "" ], [ "administrator", false, false, "" ], [ "events_administrator", true, false, "" ], [ "members_administrator", false, false, "" ] ]
+  end
+
+  # WHY: GHI-547 N3. A locked switch posts the member's own held state rather than what it shows, so a save neither grants what Owner already includes nor revokes what the member holds.
+  it "saves the member's own roles under a locked switch, granting and revoking nothing it shows" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Owner"
+    click_button "Save roles"
+
+    expect(page).to have_text "Roles were successfully updated."
+    expect(target.reload.role_names).to contain_exactly "owner", "events_administrator"
+  end
+
   # WHY: GHI-547 N3. A greyed switch is presentation alone, so what it shows is what the save posts.
   it "keeps a greyed role the member already holds when the roles are saved" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
@@ -408,7 +438,7 @@ RSpec.describe "The member detail page", type: :system do
     click_button "Save roles"
 
     expect(page).to have_text "Roles were successfully updated."
-    expect(page).to have_css "#roles [data-implied]", count: 2
+    expect(page).to have_css "#roles [data-implied] input[role=switch]:disabled:checked", count: 2
   end
 
   # WHY: GHI-547 AC8.
@@ -668,6 +698,13 @@ RSpec.describe "The member detail page", type: :system do
         const head = [...document.querySelectorAll("#roles thead th")].filter((th) => th.offsetParent).map((th) => th.innerText.trim())
         return { head, columns: [...rows[0].cells].filter((cell) => getComputedStyle(cell).display !== "none").length, lines: rows.map((row) => getComputedStyle(row.cells[0]).borderBottomWidth) }
       })()
+    JS
+  end
+
+  # WHY: each switch as the reader sees it: its role, whether it shows on, whether it is locked, and the note naming what includes it.
+  def role_switches
+    page.evaluate_script(<<~JS)
+      [...document.querySelectorAll("#roles input[role=switch]")].map((box) => [ box.value, box.checked, box.disabled, document.getElementById(box.getAttribute("aria-describedby").split(" ")[1]).textContent ])
     JS
   end
 end

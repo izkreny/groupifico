@@ -1269,7 +1269,7 @@ RSpec.describe "Members", type: :request do
         expect(form.at_css("button").text.squish).to eq "Save roles"
       end
 
-      # WHY: GHI-547 AC4; each switch is described by its role's sentence, and each row names the narrower roles it greys.
+      # WHY: GHI-547 AC4; each switch is described by its role's sentence and by a note naming what includes it, empty until a broader role locks it, and each row names the narrower roles it locks.
       it "describes each switch with its role's sentence and names the narrower roles it implies" do
         actor = create(:member, :active, :owner)
         sign_in_as(actor.user)
@@ -1277,9 +1277,9 @@ RSpec.describe "Members", type: :request do
         get group_member_path(actor.group, actor)
 
         html = Nokogiri::HTML(response.body)
-        descriptions = html.css("#roles input[role=switch]").map { html.at_css("##{it["aria-describedby"]}").text }
+        descriptions = html.css("#roles input[role=switch]").map { it["aria-describedby"].split.map { |id| html.at_css("##{id}").text.strip } }
         implied = html.css("#roles [data-role-implications-target=role]").map { JSON.parse(it["data-implies"]) }
-        expect(descriptions).to eq [ "Manages everything, including the group itself and members' roles.", "Manages members and events.", "Manages the group's events.", "Manages the group's members." ]
+        expect(descriptions).to eq [ [ "Manages everything, including the group itself and members' roles.", "" ], [ "Manages members and events.", "" ], [ "Manages the group's events.", "" ], [ "Manages the group's members.", "" ] ]
         expect(implied).to eq [ %w[administrator events_administrator members_administrator], %w[events_administrator members_administrator], [], [] ]
       end
 

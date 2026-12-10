@@ -16,9 +16,9 @@
       <%# WHY: an empty name posted ahead of the switches, so a save with every switch off still says "hold no roles" rather than nothing. %>
       <%= hidden_field_tag "member[roles][]", "", id: nil %>
 
-      <%# WHY: a greyed row is presentation alone: its switch stays enabled and posts what it shows, per `role_implications_controller.js`. %>
-      <%# WHY: the save redirects back here, which Turbo morphs, and a morph sets every attribute back to the server's without reconnecting the controller, so the grey is drawn again after each one. %>
-      <table class="table" data-controller="role-implications" data-action="change->role-implications#grey turbo:morph@window->role-implications#grey">
+      <%# WHY: each row's hidden field carries the member's own held state while a broader role locks its switch, per `role_implications_controller.js`; it starts disabled, so only a locked row posts it. %>
+      <%# WHY: the save redirects back here, which Turbo morphs, and a morph sets every attribute back to the server's without reconnecting the controller, so the locks are drawn again after each one. %>
+      <table class="table" data-controller="role-implications" data-action="change->role-implications#lock turbo:morph@window->role-implications#lock">
         <thead class="max-sm:hidden">
           <tr>
             <th scope="col" class="<%= heading %>">Role</th>
@@ -31,13 +31,17 @@
           <%= form.collection_check_boxes :roles, choices, :name, :label, checked: member.role_names, include_hidden: false do |box| %>
             <% choice = box.object %>
             <% description_id = form.field_id(:roles, box.value, :description) %>
+            <% included_id = form.field_id(:roles, box.value, :included) %>
             <tr class="group" data-role-implications-target="role" data-implies="<%= choice.implied.to_json %>">
               <td class="<%= cell %> pr-4">
                 <%= box.label class: "font-semibold group-data-implied:text-muted" %>
-                <span class="block text-sm text-muted sm:hidden"><%= choice.description %></span>
+                <span class="block text-sm text-muted sm:hidden"><%= choice.description %> <span data-included></span></span>
               </td>
-              <td id="<%= description_id %>" class="<%= cell %> pr-4 text-sm text-muted max-sm:hidden"><%= choice.description %></td>
-              <td class="<%= cell %> text-end"><%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: description_id } %></td>
+              <td id="<%= description_id %>" class="<%= cell %> pr-4 text-sm text-muted max-sm:hidden"><%= choice.description %> <span id="<%= included_id %>" data-included></span></td>
+              <td class="<%= cell %> text-end">
+                <%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: "#{description_id} #{included_id}" } %>
+                <%= hidden_field_tag "member[roles][]", box.value, id: nil, disabled: true %>
+              </td>
             </tr>
           <% end %>
         </tbody>
