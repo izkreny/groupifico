@@ -2709,6 +2709,19 @@ RSpec.describe "Events", type: :request do
         expect { post group_events_path(creator.group), params: { original_id: original.id, event: params } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
         expect(creator.group.events.where.not(id: original.id).sole.registrations.response_requested.pluck(:member_id)).to contain_exactly(creator.id, active.id)
       end
+
+      # WHY: PR #660's RF1. A reserve save posts no email either, and asks nobody, so it keeps the created notice rather than the To do alert.
+      it "lands on the created notice when Reserve is the pick and the switch is off" do
+        creator = create(:member, :active, :events_administrator)
+        create(:member, :active, group: creator.group)
+        sign_in_as(creator.user)
+        params = { name: "Rehearsal", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, list_filling: "reserve" }
+
+        post group_events_path(creator.group), params: { event: params }
+
+        expect(flash[:notice]).to eq "Event was successfully created."
+        expect(flash[:to_do]).to be_nil
+      end
     end
 
     context "when signed in as a paused member" do
