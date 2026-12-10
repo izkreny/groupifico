@@ -2045,6 +2045,33 @@ RSpec.describe "Events", type: :request do
         expect(page_text(html.at_css("dialog").to_html)).to include "Ask 2 members for a response?", "Create and send 2 requests"
         expect(html.at_css("form##{html.at_css("dialog .btn-primary")["form"]}")["action"]).to eq group_events_path(actor.group)
       end
+
+      # WHY: GHI-647 AC1. The switch posts with the event form, which the dialog stands outside.
+      it "puts an Ask them by email switch, on and success green, in the request's confirm sheet" do
+        actor = create(:member, :active, :events_administrator)
+        sign_in_as(actor.user)
+
+        get new_group_event_path(actor.group)
+
+        html = Nokogiri::HTML(response.body)
+        switch = html.at_css("dialog label input[type=checkbox][role=switch][name=email][value='1'][checked].toggle-success")
+        expect(switch.ancestors("label").first.text.squish).to eq "Ask them by email"
+        expect(html.at_css("form##{switch["form"]}")["action"]).to eq group_events_path(actor.group)
+      end
+
+      # WHY: GHI-647 AC2. Both sentences and both labels are drawn, and the sheet starts on email; which pair shows as the switch moves is `spec/system/event_form_spec.rb`'s.
+      it "draws the request's confirm sheet starting on email, with its words for either way" do
+        actor = create(:member, :active, :events_administrator)
+        create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get new_group_event_path(actor.group)
+
+        sheet = Nokogiri::HTML(response.body).at_css("dialog")
+        expect(sheet.at_css("[data-controller=email-switch]")["data-email"]).to eq "true"
+        expect(sheet.text.squish).to include "Creating the event emails every active member, asking for their response.", "Create and send 2 requests",
+          "Creating the event asks every active member for their response, and the event shows on their To do. Nobody gets an email.", "Create and request without email"
+      end
     end
 
     context "when signed in as a member who cannot create events" do
@@ -2153,6 +2180,19 @@ RSpec.describe "Events", type: :request do
         get duplicate_group_event_path(event.group, event)
 
         expect(page_text(Nokogiri::HTML(response.body).at_css("dialog").to_html)).to include "Ask 3 members for a response?", "Create and send 3 requests"
+      end
+
+      # WHY: GHI-647 AC5. The copy opens the same form, so its sheet carries the same switch, posting with the copy's form.
+      it "puts the Ask them by email switch, on, in the copy's request sheet" do
+        actor = create(:member, :active, :events_administrator)
+        event = create(:event, group: actor.group)
+        sign_in_as(actor.user)
+
+        get duplicate_group_event_path(event.group, event)
+
+        html = Nokogiri::HTML(response.body)
+        switch = html.at_css("dialog input[type=checkbox][role=switch][name=email][value='1'][checked]")
+        expect(html.at_css("form##{switch["form"]} input[name=original_id]")["value"]).to eq event.id.to_s
       end
 
       it "states what the copy changed in an info alert" do
@@ -2618,7 +2658,7 @@ RSpec.describe "Events", type: :request do
         sign_in_as(creator.user)
         params = { name: "Rehearsal", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, manager_id: manager.id, list_filling: "request" }
 
-        expect { post group_events_path(creator.group), params: { event: params } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ instance_of(Registration) ]).exactly(2).times
+        expect { post group_events_path(creator.group), params: { event: params, email: "1" } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ instance_of(Registration) ]).exactly(2).times
       end
 
       it "fills nothing when Not now stays picked" do
@@ -2629,6 +2669,70 @@ RSpec.describe "Events", type: :request do
         post group_events_path(creator.group), params: { event: params }
 
         expect(Event.sole.registrations).to be_empty
+      end
+
+      # WHY: GHI-647 AC3. The same active members are asked as with email, the paused one left out, and nobody is emailed.
+      it "requests a response from every active member and emails nobody with the switch off" do
+        creator = create(:member, :active, :events_administrator)
+        active = create(:member, :active, group: creator.group)
+        create(:member, :paused, group: creator.group)
+        sign_in_as(creator.user)
+        params = { name: "Rehearsal", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, list_filling: "request" }
+
+        expect { post group_events_path(creator.group), params: { event: params } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+        expect(Event.sole.registrations.response_requested.pluck(:member_id)).to contain_exactly(creator.id, active.id)
+      end
+
+      # WHY: GHI-647 AC4. The new event's page carries the alert #642 added, so the manager can share the To do link in the group's own chat.
+      it "lands on an info alert offering the To do link after creating with the switch off" do
+        creator = create(:member, :active, :events_administrator)
+        create(:member, :active, group: creator.group)
+        sign_in_as(creator.user)
+        params = { name: "Rehearsal", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, list_filling: "request" }
+
+        post group_events_path(creator.group), params: { event: params }
+        follow_redirect!
+
+        alert = Nokogiri::HTML(response.body).at_css("#to_do")
+        expect(alert.text.squish).to include "2 responses requested. Nobody was emailed, so share the To do link instead.", "Copy the To do link"
+        expect(alert.at_css("[data-clipboard-content-value]")["data-clipboard-content-value"]).to eq "http://www.example.com/groups/#{creator.group.id}/events?scope=to_do"
+      end
+
+      # WHY: GHI-647 AC5. A copy posts the same form, its source named beside it.
+      it "requests a response from every active member and emails nobody when a copy is created with the switch off" do
+        creator = create(:member, :active, :events_administrator)
+        original = create(:event, group: creator.group, creator:, manager: creator)
+        active = create(:member, :active, group: creator.group)
+        sign_in_as(creator.user)
+        params = { name: "Rehearsal", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, list_filling: "request" }
+
+        expect { post group_events_path(creator.group), params: { original_id: original.id, event: params } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
+        expect(creator.group.events.where.not(id: original.id).sole.registrations.response_requested.pluck(:member_id)).to contain_exactly(creator.id, active.id)
+      end
+
+      # WHY: PR #660's RF2. A canceled event is open to no answers, so a request without email asks nobody, and the save says it created the event rather than that nobody was left.
+      it "lands on the created notice when a canceled event is created with the request picked and the switch off" do
+        creator = create(:member, :active, :events_administrator)
+        sign_in_as(creator.user)
+        params = { name: "Rehearsal", status: "canceled", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, list_filling: "request" }
+
+        post group_events_path(creator.group), params: { event: params }
+
+        expect(Event.sole).to be_canceled
+        expect(flash[:notice]).to eq "Event was successfully created."
+      end
+
+      # WHY: PR #660's RF1. A reserve save posts no email either, and asks nobody, so it keeps the created notice rather than the To do alert.
+      it "lands on the created notice when Reserve is the pick and the switch is off" do
+        creator = create(:member, :active, :events_administrator)
+        create(:member, :active, group: creator.group)
+        sign_in_as(creator.user)
+        params = { name: "Rehearsal", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, list_filling: "reserve" }
+
+        post group_events_path(creator.group), params: { event: params }
+
+        expect(flash[:notice]).to eq "Event was successfully created."
+        expect(flash[:to_do]).to be_nil
       end
     end
 
