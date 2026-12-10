@@ -17,7 +17,8 @@
       <%= hidden_field_tag "member[roles][]", "", id: nil %>
 
       <%# WHY: a greyed row is presentation alone: its switch stays enabled and posts what it shows, per `role_implications_controller.js`. %>
-      <table class="table" data-controller="role-implications" data-action="change->role-implications#grey">
+      <%# WHY: the save redirects back here, which Turbo morphs, and a morph sets every attribute back to the server's without reconnecting the controller, so the grey is drawn again after each one. %>
+      <table class="table" data-controller="role-implications" data-action="change->role-implications#grey turbo:morph@window->role-implications#grey">
         <thead class="max-sm:hidden">
           <tr>
             <th scope="col" class="<%= heading %>">Role</th>

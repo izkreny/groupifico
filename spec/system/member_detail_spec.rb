@@ -397,6 +397,20 @@ RSpec.describe "The member detail page", type: :system do
     expect(target.reload.roles.map(&:name)).to contain_exactly "administrator", "events_administrator"
   end
 
+  # WHY: GHI-547 N3. The save redirects back to the page, which Turbo morphs, and a morph sets every attribute back to the server's, so the grey has to survive it.
+  it "keeps the grey on the roles a saved role implies once the page has redrawn" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "events_administrator") ])
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Administrator"
+    click_button "Save roles"
+
+    expect(page).to have_text "Roles were successfully updated."
+    expect(page).to have_css "#roles [data-implied]", count: 2
+  end
+
   # WHY: GHI-547 AC8.
   it "removes the member through Remove's confirm sheet and lands on the roster" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
