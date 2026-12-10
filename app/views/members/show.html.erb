@@ -36,7 +36,6 @@
       <%# WHY: `mt-1` because the name's 30px line keeps room under its baseline and Joined sits low in its own line, so even line gaps read as a wider gap above Joined than below it; 4px more above the badges evens the gaps between the letters. %>
       <div class="mt-1 flex flex-wrap gap-1">
         <%= member_status_badge @member.status %>
-        <%= render "members/roles", member: @member %>
       </div>
     </div>
   </div>
@@ -84,6 +83,27 @@
       <% end %>
     </dl>
   </div>
+
+  <%# WHY: drawn for every member who may see the page, "No roles" included, so the owner's pencil has a place to sit before the member holds a first role. %>
+  <section class="flex flex-col gap-2" aria-labelledby="roles_heading">
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="roles_heading" class="font-semibold">Roles</h3>
+
+      <% if allowed_to?(:manage_roles?, @member) %>
+        <%= link_to edit_group_member_roles_path(@group, @member), class: "btn btn-ghost btn-circle btn-sm text-primary flex-none", aria: { label: "Edit roles" } do %>
+          <%= icon :edit, class: "size-icon-control" %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if @member.role_names.any? %>
+      <div class="flex flex-wrap gap-1">
+        <%= render "members/roles", member: @member %>
+      </div>
+    <% else %>
+      <p class="text-sm text-muted">No roles</p>
+    <% end %>
+  </section>
 
   <% tabs = member_tabs(@group, @member, managed_events: @managed_events, created_events: @created_events, status_changes: @status_changes, open: params[:tab]) %>
   <% if tabs.any? %>

@@ -720,7 +720,7 @@ RSpec.describe "Members", type: :request do
         expect(html.at_css("#status_history")).to be_nil
       end
 
-      it "shows the member's email, mobile, roles and status" do
+      it "shows the member's email, mobile and status" do
         reader = create(:member, :active)
         target = create(:member, :active, :events_administrator, group: reader.group,
           user: create(:user, :with_full_profile), created_at: Time.zone.local(2024, 3, 14))
@@ -730,7 +730,7 @@ RSpec.describe "Members", type: :request do
 
         html = Nokogiri::HTML(response.body)
         expect(html.css("dd").map { it.text.strip }).to eq [ target.email, target.mobile_phone ]
-        expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "active", "events admin" ]
+        expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "active" ]
       end
 
       # WHY: GHI-594 AC1; the avatar beside three rows: the name with its pencil, Joined with its calendar fact icon, then the badges.
@@ -747,8 +747,8 @@ RSpec.describe "Members", type: :request do
         expect(rows[1].at_css("svg.size-icon-inline.text-icon-muted")).to be_present
       end
 
-      # WHY: GHI-594 AC2; the status leads in its own colour, and the roles keep the neutral soft style.
-      it "draws the status badge first, in the success soft style for an active member, before the neutral role badges" do
+      # WHY: GHI-594 AC2; the status in its own colour, the roles having a section of their own.
+      it "draws the status badge alone under the name, in the success soft style for an active member" do
         reader = create(:member, :active)
         target = create(:member, :active, :owner, group: reader.group)
         sign_in_as(reader.user)
@@ -756,7 +756,33 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         badges = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map { [ it.text, it["class"] ] }
-        expect(badges).to eq [ [ "active", "badge badge-sm badge-soft badge-success" ], [ "owner", "badge badge-sm badge-soft" ] ]
+        expect(badges).to eq [ [ "active", "badge badge-sm badge-soft badge-success" ] ]
+      end
+
+      # WHY: GHI-547 AC1, and AC2's member holding no role, who gets no pencil.
+      it "shows the member's roles in a Roles section of their own, by their short names in the neutral soft style" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        section = Nokogiri::HTML(response.body).at_css("section[aria-labelledby=roles_heading]")
+        expect(section.at_css("h3#roles_heading").text).to eq "Roles"
+        expect(section.css(".badge").map { [ it.text, it["class"] ] }).to eq [ [ "admin", "badge badge-sm badge-soft" ], [ "events admin", "badge badge-sm badge-soft" ] ]
+        expect(section.css("a")).to be_empty
+      end
+
+      # WHY: GHI-547 AC1.
+      it "says No roles in the Roles section of a member holding none" do
+        reader = create(:member, :active)
+        target = create(:member, :active, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
+        section = Nokogiri::HTML(response.body).at_css("section[aria-labelledby=roles_heading]")
+        expect(section.text.squish).to eq "Roles No roles"
       end
 
       # WHY: #370 AC1 and AC3; each copy button sits in its value's row, carries the whole value for the clipboard and says whose value it copies.
@@ -1214,6 +1240,47 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         expect(response.body).to include edit_group_member_path(target.group, target)
+      end
+
+      # WHY: GHI-547 AC2.
+      it "offers a pencil on the Roles section, opening the member's roles form" do
+        actor  = create(:member, :active, :owner)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        pencils = Nokogiri::HTML(response.body).css("section[aria-labelledby=roles_heading] a[aria-label='Edit roles']")
+        expect(pencils.map { it["href"] }).to eq [ edit_group_member_roles_path(target.group, target) ]
+      end
+    end
+
+    # WHY: GHI-547 AC2, one example per column the owner's rows leave out; the member holding no role is the Roles section's own example above.
+    { administrator: "an administrator", members_administrator: "a members administrator", events_administrator: "an events administrator" }.each do |role, actor_name|
+      context "when signed in as #{actor_name}, who may not grant a role" do
+        it "draws no pencil on the Roles section" do
+          actor  = create(:member, :active, role)
+          target = create(:member, :active, group: actor.group)
+          sign_in_as(actor.user)
+
+          get group_member_path(target.group, target)
+
+          expect(response.body).not_to include edit_group_member_roles_path(target.group, target)
+        end
+      end
+    end
+
+    context "when signed in as a paused owner" do
+      # WHY: GHI-547 AC2.
+      it "draws no pencil on the Roles section" do
+        actor  = create(:member, :paused, :owner)
+        create(:member, :active, :owner, group: actor.group)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response.body).not_to include edit_group_member_roles_path(target.group, target)
       end
     end
 
