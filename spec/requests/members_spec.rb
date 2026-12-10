@@ -497,6 +497,19 @@ RSpec.describe "Members", type: :request do
 
         expect(Nokogiri::HTML(response.body).css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to eq %w[ Active Paused Invited Inactive ]
       end
+
+      # WHY: resending is inviting again, a write the paused member is refused, so the Invited tab they keep draws no plane.
+      it "offers no resend on an invitee's row while the member is paused" do
+        actor   = create(:member, :paused, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "invited")
+
+        row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(invitee, :row)}")
+        expect(row).to be_present
+        expect(row.css("form[action='#{group_member_invitation_path(actor.group, invitee)}']")).to be_empty
+      end
     end
 
     # The three columns the members table marks for adding, changing and removing a member are
