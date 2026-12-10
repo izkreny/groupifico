@@ -46,6 +46,8 @@ Rails.application.routes.draw do
       resource :invitation, only: :create, module: :members
       # WHY: no `index` or `show`, because the member's own page draws the history, and a change has nothing to show beyond its row there.
       resources :status_changes, only: %i[ new create edit update destroy ], module: :members
+      # WHY: a member holds one set of roles, so a singular resource, and `update` alone because the member page's Roles tab draws them and holds their form.
+      resource :roles, only: :update, module: :members
     end
     # WHY: one link per group, so a singular resource: `create` turns it on or regenerates it, `destroy` turns it off.
     resource :join_link, only: %i[ create destroy ], module: :groups
