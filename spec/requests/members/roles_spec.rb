@@ -77,19 +77,59 @@ RSpec.describe "Members::Roles", type: :request do
       end
     end
 
-    # WHY: GHI-547 AC6, one example per column the owner's rows leave blank.
-    { administrator: "an administrator", members_administrator: "a members administrator", events_administrator: "an events administrator", nil => "a member holding no role" }.each do |role, actor_name|
-      context "when signed in as #{actor_name}" do
-        it "refuses the form with an alert" do
-          actor  = create(:member, :active, *role)
-          member = create(:member, :active, group: actor.group)
-          sign_in_as(actor.user)
+    context "when signed in as an administrator" do
+      # WHY: GHI-547 AC6.
+      it "refuses the form with an alert" do
+        actor  = create(:member, :active, :administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
 
-          get edit_group_member_roles_path(actor.group, member)
+        get edit_group_member_roles_path(actor.group, member)
 
-          expect(response).to redirect_to root_path
-          expect(flash[:alert]).to be_present
-        end
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "when signed in as a members administrator" do
+      # WHY: GHI-547 AC6.
+      it "refuses the form with an alert" do
+        actor  = create(:member, :active, :members_administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(actor.group, member)
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "when signed in as an events administrator" do
+      # WHY: GHI-547 AC6.
+      it "refuses the form with an alert" do
+        actor  = create(:member, :active, :events_administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(actor.group, member)
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "when signed in as a member holding no role" do
+      # WHY: GHI-547 AC6.
+      it "refuses the form with an alert" do
+        actor  = create(:member, :active)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(actor.group, member)
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
       end
     end
 
@@ -260,31 +300,111 @@ RSpec.describe "Members::Roles", type: :request do
       end
     end
 
-    # WHY: GHI-547 AC6, a request sent anyway, one example per column the owner's rows leave blank, granting and revoking.
-    { administrator: "an administrator", members_administrator: "a members administrator", events_administrator: "an events administrator", nil => "a member holding no role" }.each do |role, actor_name|
-      context "when signed in as #{actor_name}" do
-        it "refuses to grant a role" do
-          actor  = create(:member, :active, *role)
-          member = create(:member, :active, group: actor.group)
-          sign_in_as(actor.user)
+    context "when signed in as an administrator" do
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to grant a role" do
+        actor  = create(:member, :active, :administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
 
-          patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "events_administrator" ] } }
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "events_administrator" ] } }
 
-          expect(response).to redirect_to root_path
-          expect(flash[:alert]).to be_present
-          expect(member.reload.roles).to be_empty
-        end
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+        expect(member.reload.roles).to be_empty
+      end
 
-        it "refuses to revoke a role" do
-          actor  = create(:member, :active, *role)
-          member = create(:member, :active, :events_administrator, group: actor.group)
-          sign_in_as(actor.user)
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to revoke a role" do
+        actor  = create(:member, :active, :administrator)
+        member = create(:member, :active, :events_administrator, group: actor.group)
+        sign_in_as(actor.user)
 
-          patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "" ] } }
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "" ] } }
 
-          expect(response).to redirect_to root_path
-          expect(role_names(member)).to eq [ "events_administrator" ]
-        end
+        expect(response).to redirect_to root_path
+        expect(role_names(member)).to eq [ "events_administrator" ]
+      end
+    end
+
+    context "when signed in as a members administrator" do
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to grant a role" do
+        actor  = create(:member, :active, :members_administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "events_administrator" ] } }
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+        expect(member.reload.roles).to be_empty
+      end
+
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to revoke a role" do
+        actor  = create(:member, :active, :members_administrator)
+        member = create(:member, :active, :events_administrator, group: actor.group)
+        sign_in_as(actor.user)
+
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "" ] } }
+
+        expect(response).to redirect_to root_path
+        expect(role_names(member)).to eq [ "events_administrator" ]
+      end
+    end
+
+    context "when signed in as an events administrator" do
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to grant a role" do
+        actor  = create(:member, :active, :events_administrator)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "events_administrator" ] } }
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+        expect(member.reload.roles).to be_empty
+      end
+
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to revoke a role" do
+        actor  = create(:member, :active, :events_administrator)
+        member = create(:member, :active, :events_administrator, group: actor.group)
+        sign_in_as(actor.user)
+
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "" ] } }
+
+        expect(response).to redirect_to root_path
+        expect(role_names(member)).to eq [ "events_administrator" ]
+      end
+    end
+
+    context "when signed in as a member holding no role" do
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to grant a role" do
+        actor  = create(:member, :active)
+        member = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "events_administrator" ] } }
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+        expect(member.reload.roles).to be_empty
+      end
+
+      # WHY: GHI-547 AC6, a request sent anyway.
+      it "refuses to revoke a role" do
+        actor  = create(:member, :active)
+        member = create(:member, :active, :events_administrator, group: actor.group)
+        sign_in_as(actor.user)
+
+        patch group_member_roles_path(actor.group, member), params: { member: { roles: [ "" ] } }
+
+        expect(response).to redirect_to root_path
+        expect(role_names(member)).to eq [ "events_administrator" ]
       end
     end
 

@@ -1262,18 +1262,42 @@ RSpec.describe "Members", type: :request do
       end
     end
 
-    # WHY: GHI-547 AC2, one example per column the owner's rows leave out; the member holding no role is the Roles section's own example above.
-    { administrator: "an administrator", members_administrator: "a members administrator", events_administrator: "an events administrator" }.each do |role, actor_name|
-      context "when signed in as #{actor_name}, who may not grant a role" do
-        it "draws no pencil on the Roles section" do
-          actor  = create(:member, :active, role)
-          target = create(:member, :active, group: actor.group)
-          sign_in_as(actor.user)
+    context "when signed in as an administrator, who may not grant a role" do
+      # WHY: GHI-547 AC2.
+      it "draws no pencil on the Roles section" do
+        actor  = create(:member, :active, :administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
 
-          get group_member_path(target.group, target)
+        get group_member_path(target.group, target)
 
-          expect(response.body).not_to include edit_group_member_roles_path(target.group, target)
-        end
+        expect(response.body).not_to include edit_group_member_roles_path(target.group, target)
+      end
+    end
+
+    context "when signed in as a members administrator, who may not grant a role" do
+      # WHY: GHI-547 AC2.
+      it "draws no pencil on the Roles section" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response.body).not_to include edit_group_member_roles_path(target.group, target)
+      end
+    end
+
+    context "when signed in as an events administrator, who may not grant a role" do
+      # WHY: GHI-547 AC2.
+      it "draws no pencil on the Roles section" do
+        actor  = create(:member, :active, :events_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(response.body).not_to include edit_group_member_roles_path(target.group, target)
       end
     end
 
