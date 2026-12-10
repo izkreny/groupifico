@@ -349,7 +349,7 @@ RSpec.describe "The member detail page", type: :system do
   end
 
   # WHY: GHI-547 AC5, pressed in a browser: the switches post what they show.
-  it "revokes every role once every switch is off and Save roles is pressed" do
+  it "revokes every role once every switch is off and Save changes is pressed" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
     sign_in_as owner.user
@@ -357,7 +357,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
     uncheck "Administrator"
     uncheck "Events administrator"
-    click_button "Save roles"
+    click_button "Save changes"
 
     expect(page).to have_text "Roles were successfully updated."
     expect(page).to have_css "main nav.tabs a[aria-current=page]", text: "Roles (0)"
@@ -407,24 +407,60 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
     check "Owner"
-    click_button "Save roles"
+    click_button "Save changes"
 
     expect(page).to have_text "Roles were successfully updated."
     expect(target.reload.role_names).to contain_exactly "owner", "events_administrator"
   end
 
-  # WHY: GHI-547 N3. A greyed switch is presentation alone, so what it shows is what the save posts.
-  it "keeps a greyed role the member already holds when the roles are saved" do
+  # WHY: GHI-547 N3. Reset and Save changes show only while a save would change something: drawn hidden, shown on a change, hidden again once the switches are back where they were.
+  it "draws no Reset or Save changes while the switches hold what the member holds" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
+    target = create(:member, :active, :administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
     visit group_member_path(target.group, target)
-    expect(page).to have_css "#roles [data-implied]", count: 2
-    click_button "Save roles"
 
-    expect(page).to have_text "Roles were successfully updated."
-    expect(target.reload.roles.map(&:name)).to contain_exactly "administrator", "events_administrator"
+    expect(page).to have_css("#roles [data-implied]", count: 2).and have_no_button("Reset").and have_no_button("Save changes")
+  end
+
+  # WHY: GHI-547 N3.
+  it "shows Reset and Save changes once a switch changes what the save would post" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Members administrator"
+
+    expect(page).to have_button("Reset").and have_button("Save changes")
+  end
+
+  # WHY: GHI-547 N3.
+  it "hides Reset and Save changes again once the switch is turned back by hand" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Members administrator"
+    uncheck "Members administrator"
+
+    expect(page).to have_no_button("Reset").and have_no_button("Save changes")
+  end
+
+  # WHY: GHI-547 N3. Reset hands every switch back what the member holds, the locks included, and the buttons go with it.
+  it "puts every switch back as the member holds it when Reset is pressed" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Owner"
+    click_button "Reset"
+
+    expect(role_switches).to eq [ [ "owner", false, false, "" ], [ "administrator", false, false, "" ], [ "events_administrator", true, false, "" ], [ "members_administrator", false, false, "" ] ]
+    expect(page).to have_no_button("Save changes")
   end
 
   # WHY: GHI-547 N3. The save redirects back to the page, which Turbo morphs, and a morph sets every attribute back to the server's, so the grey has to survive it.
@@ -435,10 +471,25 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
     check "Administrator"
-    click_button "Save roles"
+    click_button "Save changes"
 
     expect(page).to have_text "Roles were successfully updated."
     expect(page).to have_css "#roles [data-implied] input[role=switch]:disabled:checked", count: 2
+  end
+
+  # WHY: GHI-547 N3. After a save the comparison starts from the saved roles, so turning a switch back to what the member held before the save is a change.
+  it "measures changes from the saved roles once a save has redrawn the page" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Members administrator"
+    click_button "Save changes"
+    expect(page).to have_text("Roles were successfully updated.").and have_no_button("Save changes")
+    uncheck "Members administrator"
+
+    expect(page).to have_button "Save changes"
   end
 
   # WHY: GHI-547 AC8.

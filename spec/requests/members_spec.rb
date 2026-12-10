@@ -1255,7 +1255,7 @@ RSpec.describe "Members", type: :request do
 
     context "when signed in as an owner" do
       # WHY: GHI-547 AC4.
-      it "offers a switch per role, on for the roles the member holds, and Save roles" do
+      it "offers a switch per role, on for the roles the member holds, and Reset and Save changes drawn hidden" do
         actor  = create(:member, :active, :owner)
         target = create(:member, :active, :events_administrator, group: actor.group)
         sign_in_as(actor.user)
@@ -1266,7 +1266,7 @@ RSpec.describe "Members", type: :request do
         switches = form.css("input[type=checkbox][role=switch][name='member[roles][]']")
         expect(switches.map { [ it["value"], it["checked"].present? ] }).to eq [ [ "owner", false ], [ "administrator", false ], [ "events_administrator", true ], [ "members_administrator", false ] ]
         expect(form.css("tbody tr td:first-child label").map(&:text)).to eq [ "Owner", "Administrator", "Events administrator", "Members administrator" ]
-        expect(form.at_css("button").text.squish).to eq "Save roles"
+        expect(form.at_css("[data-unsaved-changes-target=actions][hidden]").css("button").map { it.text.squish }).to eq [ "Reset", "Save changes" ]
       end
 
       # WHY: GHI-547 AC4; each switch is described by its role's sentence and by a note naming what includes it, empty until a broader role locks it, and each row names the narrower roles it locks.
