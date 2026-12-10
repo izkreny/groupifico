@@ -97,7 +97,6 @@ RSpec.describe "The members list", type: :system do
     expect(page).to have_text target.email
   end
 
-
   # WHY: #508 AC1. The avatar is no control, so pressing it is pressing the row. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the name's link is the point.
   it "lands on a member's screen from anywhere on their row" do
     actor  = create(:member, :active, :with_all_attributes)
