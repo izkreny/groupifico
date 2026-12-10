@@ -37,7 +37,7 @@
                 <%= box.label class: "font-semibold group-data-implied:text-muted" %>
                 <span class="block text-sm text-muted sm:hidden"><%= choice.description %> <span data-included></span></span>
               </td>
-              <td id="<%= description_id %>" class="<%= cell %> pr-4 text-sm text-muted max-sm:hidden"><%= choice.description %> <span id="<%= included_id %>" data-included></span></td>
+              <td id="<%= description_id %>" class="<%= cell %> pr-4 text-sm max-sm:hidden"><%= choice.description %> <span id="<%= included_id %>" data-included></span></td>
               <td class="<%= cell %> text-end">
                 <%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: "#{description_id} #{included_id}" } %>
                 <%= hidden_field_tag "member[roles][]", box.value, id: nil, disabled: true %>
@@ -65,7 +65,7 @@
               <span class="font-semibold"><%= choice.label %></span>
               <span class="block text-sm text-muted sm:hidden"><%= choice.description %></span>
             </td>
-            <td class="<%= cell %> text-sm text-muted max-sm:hidden"><%= choice.description %></td>
+            <td class="<%= cell %> text-sm max-sm:hidden"><%= choice.description %></td>
           </tr>
         <% end %>
       </tbody>
