@@ -4,10 +4,8 @@ class Members::RolesController < ApplicationController
   # every role the member has and answer with a success.
   rescue_from Role::UnknownName, with: :refuse_unknown_role
 
-  include GroupScoped
+  include MemberScoped
   include OwnerlessGroupRefusal
-
-  before_action :set_member
 
   # WHY: both actions ask `manage_roles?`, the owner's two rows of docs/AUTHORIZATION.md, so a member it refuses gets no form to fill rather than a form whose save it refuses.
   def edit
@@ -25,10 +23,6 @@ class Members::RolesController < ApplicationController
   end
 
   private
-    def set_member
-      @member = @group.members.preloaded.find(params.expect(:member_id))
-    end
-
     # Roles arrive as names and the association writer wants records, so the swap happens here
     # rather than as a second writer on the model that accepts both. Repeats collapse, and an empty
     # list stays an instruction rather than an omission, and it means "hold no roles".
