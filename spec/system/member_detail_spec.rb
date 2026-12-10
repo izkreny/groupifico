@@ -1,11 +1,12 @@
 require "rails_helper"
 
-# Only what a browser adds. Which facts the screen states, and the pencil per reader, are
-# `spec/requests/members_spec.rb`'s assertions. What is left: that the role badge and the contact
-# card paint, that the screen, its description list and tab row included, has no accessibility
-# violations, and where its copy buttons, tabs and timeline land once laid out.
+# Only what a browser adds. Which facts the screen states, and the switches and Remove per reader,
+# are `spec/requests/members_spec.rb`'s assertions. What is left: that the badges, the contact card
+# and the Roles tab paint, that the screen, its description list and tab row included, has no
+# accessibility violations, where its copy buttons, tabs, timeline and role rows land once laid
+# out, and what the switches and Remove do once pressed.
 RSpec.describe "The member detail page", type: :system do
-  # WHY: GHI-594 AC13; a members administrator sees the tab row, and on a phone the Status history tab, the only one drawn here, opens on its timeline.
+  # WHY: GHI-594 AC13; a members administrator sees the tab row, and on a phone the Status history tab opens on its timeline.
   it "paints the member screen in light on a phone, with no accessibility violations" do
     reader = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
@@ -13,7 +14,7 @@ RSpec.describe "The member detail page", type: :system do
     prefer_colour_scheme :light
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(rendered_colour_scheme).to eq "light"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft"
@@ -29,7 +30,7 @@ RSpec.describe "The member detail page", type: :system do
     prefer_colour_scheme :dark
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(rendered_colour_scheme).to eq "dark"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft"
@@ -37,7 +38,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_css("main nav.tabs").and have_css("#status_history .timeline").and be_accessible
   end
 
-  # WHY: GHI-594 AC13; on a desktop the member manages an event, so the Manages tab opens first.
+  # WHY: GHI-594 AC13; on a desktop the member manages an event, and the Manages tab is open.
   it "has no accessibility violations in light on a desktop, the Manages tab open" do
     reader = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
@@ -46,7 +47,7 @@ RSpec.describe "The member detail page", type: :system do
     prefer_colour_scheme :light
     resize_to [ 1280, 800 ]
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "manages")
 
     expect(rendered_colour_scheme).to eq "light"
     expect(page).to have_css("main nav.tabs").and have_css("#manages").and be_accessible
@@ -61,7 +62,7 @@ RSpec.describe "The member detail page", type: :system do
     prefer_colour_scheme :dark
     resize_to [ 1280, 800 ]
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "manages")
 
     expect(rendered_colour_scheme).to eq "dark"
     expect(page).to have_css("main nav.tabs").and have_css("#manages").and be_accessible
@@ -98,7 +99,7 @@ RSpec.describe "The member detail page", type: :system do
   end
 
   # WHY: GHI-594 AC2; the status colour is a class Tailwind has to compile, so only a browser sees it paint.
-  it "paints the status badge in its colour and a role badge neutral, in light" do
+  it "paints the status badge in its colour, in light" do
     reader = create(:member, :active)
     target = create(:member, :paused, :events_administrator, group: reader.group)
     sign_in_as reader.user
@@ -108,11 +109,10 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(rendered_colour_scheme).to eq "light"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
-    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
   end
 
   # WHY: GHI-594 AC2.
-  it "paints the status badge in its colour and a role badge neutral, in dark" do
+  it "paints the status badge in its colour, in dark" do
     reader = create(:member, :active)
     target = create(:member, :paused, :events_administrator, group: reader.group)
     sign_in_as reader.user
@@ -122,7 +122,6 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(rendered_colour_scheme).to eq "dark"
     expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-warning"
-    expect(page).to paint "##{ActionView::RecordIdentifier.dom_id(target)} .badge-soft:not(.badge-warning)"
   end
 
   # WHY: GHI-594 AC2; the invited and inactive badges take classes no other example paints, and an uncompiled class leaves the markup right and the badge bare; a soft badge paints a default tint without its colour class, so the invited one is matched against the theme's info colour.
@@ -147,7 +146,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(page).to have_css "#status_history .timeline"
     expect(page).to have_css "#status_history table", visible: :hidden
@@ -164,7 +163,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), status = row.querySelector(".timeline-end .font-semibold").getBoundingClientRect(); return Math.round((dot.top + dot.height / 2) - (status.top + status.height / 2)) })))).to eq [ 0, 0, 0 ]
   end
@@ -177,7 +176,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline hr") ].map((line) => line.getBoundingClientRect().width)))).to eq [ 2, 2 ]
   end
@@ -191,7 +190,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), above = row.querySelector(":scope > hr:first-child"), below = row.querySelector(":scope > hr:last-child"); return [ above && Math.round(dot.top - above.getBoundingClientRect().bottom), below && Math.round(below.getBoundingClientRect().top - dot.bottom) ] })))).to eq [ [ nil, 3 ], [ 3, 3 ], [ 3, nil ] ]
   end
@@ -203,7 +202,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
     resize_to [ 1280, 800 ]
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(page).to have_css "#status_history table"
     expect(page).to have_css "#status_history .timeline", visible: :hidden
@@ -218,7 +217,7 @@ RSpec.describe "The member detail page", type: :system do
     prefer_colour_scheme :light
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(rendered_colour_scheme).to eq "light"
     expect(page.evaluate_script("[...document.querySelectorAll('#status_history .timeline a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
@@ -233,7 +232,7 @@ RSpec.describe "The member detail page", type: :system do
     prefer_colour_scheme :dark
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(rendered_colour_scheme).to eq "dark"
     expect(page.evaluate_script("[...document.querySelectorAll('#status_history .timeline a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
@@ -247,7 +246,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
     resize_to [ 1280, 800 ]
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
 
     expect(page.evaluate_script("[...document.querySelectorAll('#status_history table a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline ]
     expect(page).to be_accessible
@@ -274,14 +273,146 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
     click_link "Edit active from #{Date.current.strftime("%-d %b %Y")}"
 
     expect(page).to have_current_path edit_group_member_status_change_path(target.group, target, target.status_changes.sole)
     expect(page).to have_field "Start date", with: Date.current.iso8601
   end
 
-  # WHY: #368; the screen wraps a long name and mobile, and keeps the pencil and the copy buttons inside it, a long email included.
+  # WHY: GHI-547 AC4; an owner gets every control the page draws, the switches and Remove included.
+  it "paints the Roles tab's switches and Remove for an owner in light on a phone, with no accessibility violations" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(role_switch_colour("events_administrator")).to eq [ true, true ]
+    expect(page).to paint "[data-dialog-target='trigger'].btn-error"
+    expect(page).to have_checked_field("Events administrator").and be_accessible
+  end
+
+  # WHY: GHI-547 AC4.
+  it "paints the Roles tab's switches and Remove for an owner in dark on a desktop, with no accessibility violations" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_member_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(role_switch_colour("events_administrator")).to eq [ true, true ]
+    expect(page).to have_checked_field("Events administrator").and be_accessible
+  end
+
+  # WHY: GHI-547 AC2 and AC3, as a member who may not edit reads them.
+  it "has no accessibility violations for a member who may not edit, rows or none, in light and dark" do
+    reader = create(:member, :active, :with_all_attributes)
+    holder = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
+    sign_in_as reader.user
+
+    prefer_colour_scheme :light
+    visit group_member_path(holder.group, holder)
+    expect(page).to have_css("#roles tbody tr").and be_accessible
+
+    prefer_colour_scheme :dark
+    visit group_member_path(reader.group, reader)
+    expect(page).to have_text("#{reader.full_name} holds no roles.").and be_accessible
+  end
+
+  # WHY: GHI-547 AC9's phone half: the heading row hides and the description stacks under its role, so the table reads as a list with a line between rows only.
+  it "draws the Roles tab as a list on a phone, a line between rows and none under the last" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    sign_in_as owner.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(owner.group, owner)
+
+    expect(roles_layout).to eq({ "head" => [], "columns" => 2, "lines" => [ "1px", "1px", "1px", "0px" ] })
+  end
+
+  # WHY: GHI-547 AC9's desktop half: the Status history table's shape, Role and Description columns and every line kept.
+  it "draws the Roles tab as a table on a desktop, every line kept" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    sign_in_as owner.user
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_member_path(owner.group, owner)
+
+    expect(roles_layout).to eq({ "head" => [ "ROLE", "DESCRIPTION", "Held" ], "columns" => 3, "lines" => [ "1px", "1px", "1px", "1px" ] })
+  end
+
+  # WHY: GHI-547 AC5, pressed in a browser: the switches post what they show.
+  it "revokes every role once every switch is off and Save roles is pressed" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    uncheck "Administrator"
+    uncheck "Events administrator"
+    click_button "Save roles"
+
+    expect(page).to have_text "Roles were successfully updated."
+    expect(page).to have_css "main nav.tabs a[aria-current=page]", text: "Roles (0)"
+    expect(target.reload.roles).to be_empty
+  end
+
+  # WHY: GHI-547 N3. Which names a role implies is `spec/models/role_spec.rb`'s; that switching one on greys the rows those names belong to, and that the grey lifts again, only happens in a browser.
+  it "greys the narrower roles while Owner is switched on, and lifts the grey once it is not" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    check "Owner"
+
+    colour_of = ->(selector) { page.evaluate_script "getComputedStyle(document.querySelector(arguments[0])).color", selector }
+
+    expect(page).to have_css "#roles [data-implied]", count: 3
+    expect(colour_of["#roles [data-implied] label"]).not_to eq colour_of["#roles [data-role-implications-target=role]:not([data-implied]) label"]
+
+    uncheck "Owner"
+
+    expect(page).to have_no_css "#roles [data-implied]"
+  end
+
+  # WHY: GHI-547 N3. A greyed switch is presentation alone, so what it shows is what the save posts.
+  it "keeps a greyed role the member already holds when the roles are saved" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
+    sign_in_as owner.user
+
+    visit group_member_path(target.group, target)
+    expect(page).to have_css "#roles [data-implied]", count: 2
+    click_button "Save roles"
+
+    expect(page).to have_text "Roles were successfully updated."
+    expect(target.reload.roles.map(&:name)).to contain_exactly "administrator", "events_administrator"
+  end
+
+  # WHY: GHI-547 AC8.
+  it "removes the member through Remove's confirm sheet and lands on the roster" do
+    actor  = create(:member, :active, :members_administrator, :with_all_attributes)
+    target = create(:member, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+
+    visit group_member_path(actor.group, target)
+    click_button "Remove"
+    within("dialog[open]") { click_button "Remove" }
+
+    expect(page).to have_current_path group_members_path(actor.group)
+    expect(page).to have_text "Member was successfully destroyed."
+    expect(Member.exists?(target.id)).to be false
+  end
+
+  # WHY: #368; the screen wraps a long name and mobile, and keeps the copy buttons inside it, a long email included.
   it "wraps a long one-word name and mobile inside the screen on a phone" do
     owner = create(:member, :active, :owner)
     target = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", email: "simpsoncalifragilisticexpialaciousannoyedgruntcious@example.com"))
@@ -291,7 +422,6 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
@@ -318,7 +448,6 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(target)} a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(target)}")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to be >= 0
     expect(gap_to_row_end("main button[aria-label$=' mobile number']", "main .card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
@@ -347,7 +476,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "manages")
 
     expect(page).to have_css "#manages"
     expect(truncated?("#manages li a")).to be true
@@ -361,14 +490,14 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "manages")
 
     expect(page).to have_css "#manages"
     expect(truncated?("#manages li a")).to be true
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: the gap between letters is what reads, so Joined's row sits 8px from the name's while the badges sit 12px from Joined's; the pencil is taller than the name's line, so only a browser can tell it does not stretch the name's row.
+  # WHY: the gap between letters is what reads, so Joined's row sits 8px from the name's while the badges sit 12px from Joined's.
   it "spaces the name, Joined and badges rows so their letters sit evenly apart" do
     reader = create(:member, :active, :members_administrator)
     target = create(:member, :active, :events_administrator, group: reader.group)
@@ -402,15 +531,15 @@ RSpec.describe "The member detail page", type: :system do
     expect(page.evaluate_script(%([ ...document.querySelectorAll("main dd a.link") ].map((link) => { const line = link.getBoundingClientRect(), icon = link.parentElement.querySelector("svg").getBoundingClientRect(); return (icon.top + icon.height / 2) - (line.top + line.height / 2) })))).to eq [ 1, 1 ]
   end
 
-  # WHY: the pencil is a control and each copy button sits on its value's fact line, so the pencil's glyph is the control size and each copy glyph the inline size.
-  it "draws its edit icon at 20px and its copy icons at 16px" do
+  # WHY: each copy button sits on its value's fact line, so each copy glyph is the inline size.
+  it "draws its copy icons at 16px" do
     reader = create(:member, :active, :members_administrator)
     target = create(:member, :active, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%([ "a[aria-label='Edit']", "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 20, 16, 16 ]
+    expect(page.evaluate_script(%([ "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 16, 16 ]
   end
 
   # WHY: GHI-594 AC4; each copy button sits at its row's right edge, and each value is a link underlined at rest, on a phone.
@@ -500,5 +629,31 @@ RSpec.describe "The member detail page", type: :system do
 
       expect(page).to have_css "[role='status']:not(.sr-only)", text: "Couldn't copy. Select the email and copy it yourself."
     end
+  end
+
+  # WHY: a switch paints its knob and edge in its `--input-color`, over the page's own colour, so whether it paints success green is its computed colour against a probe of the theme's token in the same place, as the request sheet's email switch is checked; its transition is waited out first.
+  def role_switch_colour(name)
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      const toggle = document.querySelector(`#roles input[role=switch][value=#{name}]`)
+      Promise.all(toggle.getAnimations().map(animation => animation.finished)).then(() => {
+        const probe = toggle.parentElement.appendChild(document.createElement("span"))
+        probe.style.color = "var(--color-success)"
+        const same = getComputedStyle(probe).color === getComputedStyle(toggle).color
+        probe.remove()
+        done([ toggle.checked, same ])
+      })
+    JS
+  end
+
+  # WHY: the Roles tab as laid out: the heading row's words where it shows, how many cells of a row show, and the line under each row's first cell.
+  def roles_layout
+    page.evaluate_script(<<~JS)
+      (() => {
+        const rows = [...document.querySelectorAll("#roles tbody tr")]
+        const head = [...document.querySelectorAll("#roles thead th")].filter((th) => th.offsetParent).map((th) => th.innerText.trim())
+        return { head, columns: [...rows[0].cells].filter((cell) => getComputedStyle(cell).display !== "none").length, lines: rows.map((row) => getComputedStyle(row.cells[0]).borderBottomWidth) }
+      })()
+    JS
   end
 end
