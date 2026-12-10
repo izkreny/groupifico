@@ -15,8 +15,6 @@ class MemberPolicy < ApplicationPolicy
   def show? = true
 
   def create?  = membership.can_manage?(:members)
-  def edit?    = membership.can_manage?(:members)
-  def update?  = membership.can_manage?(:members)
   def destroy? = membership.can_manage?(:members)
 
   # Seeing who has left the group and who has not signed in yet, for the three columns that add a person. A read, so it stays out of `WRITE_RULES` and a paused members administrator keeps it while losing every write.
@@ -24,11 +22,8 @@ class MemberPolicy < ApplicationPolicy
 
   # Granting or revoking a role, and making another member an owner, are the owner's alone: two
   # rows of the table, one rule, because no mechanism could tell the two apart - the owner role is
-  # granted the same way every other one is.
-  #
-  # It is not an action, and no controller action maps to it. `MembersController` asks it as a
-  # second question on update, whenever the posted roles differ from the ones the member holds, so
-  # an administrator may still change a member's status; an invitation takes no roles at all.
+  # granted the same way every other one is. `Members::RolesController` asks it of its form and its
+  # save alike; an invitation takes no roles at all.
   def manage_roles? = membership.owner?
 
   private

@@ -246,15 +246,13 @@ RSpec.describe "Members", type: :request do
 
       # WHY: GHI-533 AC3. A member who may not add a person still sees no Invited tab.
       # WHY: #484 AC1 and AC2, and #506 AC5. Adding people and overseeing the list are the members columns', so a member holding no role gets neither the + nor the Invited and Inactive tabs.
-      it "offers no +, no edit link, and only the Active and Paused tabs" do
+      it "offers no + and only the Active and Paused tabs" do
         reader = create(:member, :active)
-        other  = create(:member, group: reader.group)
         sign_in_as(reader.user)
 
         get group_members_path(reader.group)
 
         expect(Nokogiri::HTML(response.body).css("[aria-label='Add member'], #add_member_dialog")).to be_empty
-        expect(response.body).not_to include edit_group_member_path(reader.group, other)
         expect(Nokogiri::HTML(response.body).css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to eq %w[ Active Paused ]
       end
     end
@@ -459,15 +457,13 @@ RSpec.describe "Members", type: :request do
       end
 
       # WHY: #484 AC2. Invited and Inactive are the tabs of a member who may add people.
-      it "offers each member's edit form and the Active, Paused, Invited and Inactive tabs" do
+      it "offers the Active, Paused, Invited and Inactive tabs" do
         actor = create(:member, :active, :members_administrator)
-        other = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_members_path(actor.group)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.at_css("a[href='#{edit_group_member_path(actor.group, other)}']")).to be_present
         expect(html.css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to eq %w[ Active Paused Invited Inactive ]
       end
 
@@ -493,14 +489,12 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("[aria-label='Add member']")).to be_empty
       end
 
-      it "keeps the Invited and Inactive tabs and offers no edit link while the member is paused" do
+      it "keeps the Invited and Inactive tabs while the member is paused" do
         actor = create(:member, :paused, :members_administrator)
-        other = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_members_path(actor.group)
 
-        expect(response.body).not_to include edit_group_member_path(actor.group, other)
         expect(Nokogiri::HTML(response.body).css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to eq %w[ Active Paused Invited Inactive ]
       end
     end
@@ -508,15 +502,13 @@ RSpec.describe "Members", type: :request do
     # The three columns the members table marks for adding, changing and removing a member are
     # `owner`, `administrator` and `members_administrator`; the last is proven above.
     context "when signed in as an owner" do
-      it "offers the +, each member's edit form and the Inactive tab" do
+      it "offers the + and the Inactive tab" do
         actor = create(:member, :active, :owner)
-        other = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_members_path(actor.group)
 
         expect(Nokogiri::HTML(response.body).css("[aria-label='Add member']")).to be_present
-        expect(response.body).to include edit_group_member_path(actor.group, other)
         expect(Nokogiri::HTML(response.body).css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to include "Inactive"
       end
 
@@ -600,29 +592,25 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("#join_link_url")["value"]).to eq new_join_request_url(token:)
       end
 
-      it "offers the +, each member's edit form and the Inactive tab" do
+      it "offers the + and the Inactive tab" do
         actor = create(:member, :active, :administrator)
-        other = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_members_path(actor.group)
 
         expect(Nokogiri::HTML(response.body).css("[aria-label='Add member']")).to be_present
-        expect(response.body).to include edit_group_member_path(actor.group, other)
         expect(Nokogiri::HTML(response.body).css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to include "Inactive"
       end
     end
 
     context "when signed in as an events administrator" do
-      it "offers no +, no edit link and no Inactive tab" do
+      it "offers no + and no Inactive tab" do
         actor = create(:member, :active, :events_administrator)
-        other = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_members_path(actor.group)
 
         expect(Nokogiri::HTML(response.body).css("[aria-label='Add member']")).to be_empty
-        expect(response.body).not_to include edit_group_member_path(actor.group, other)
         expect(Nokogiri::HTML(response.body).css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to eq %w[ Active Paused ]
       end
     end
@@ -733,8 +721,8 @@ RSpec.describe "Members", type: :request do
         expect(html.css("##{ActionView::RecordIdentifier.dom_id(target)} .badge").map(&:text)).to eq [ "active" ]
       end
 
-      # WHY: GHI-594 AC1; the avatar beside three rows: the name with its pencil, Joined with its calendar fact icon, then the badges.
-      it "heads the page with the avatar beside the name and its pencil, the joined date, then the badges" do
+      # WHY: GHI-594 AC1; the avatar beside three rows: the name, Joined with its calendar fact icon, then the badges.
+      it "heads the page with the avatar beside the name, the joined date, then the badges" do
         actor  = create(:member, :active, :members_administrator)
         target = create(:member, :active, group: actor.group, created_at: Time.zone.local(2024, 3, 14))
         sign_in_as(actor.user)
@@ -743,7 +731,6 @@ RSpec.describe "Members", type: :request do
 
         rows = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *")
         expect(rows.map { it.text.squish }).to eq [ target.full_name, "Joined 14 Mar 2024", "active" ]
-        expect(rows[0].at_css("a[aria-label='Edit']")["href"]).to eq edit_group_member_path(target.group, target)
         expect(rows[1].at_css("svg.size-icon-inline.text-icon-muted")).to be_present
       end
 
@@ -972,28 +959,48 @@ RSpec.describe "Members", type: :request do
         expect([ html.at_css("#created").present?, html.at_css("#manages") ]).to eq [ true, nil ]
       end
 
-      it "offers no edit link and no removal" do
+      it "offers no removal" do
         reader = create(:member, :active)
         target = create(:member, group: reader.group)
         sign_in_as(reader.user)
 
         get group_member_path(target.group, target)
 
-        expect(response.body).not_to include edit_group_member_path(target.group, target)
+        expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}']")).to be_empty
+      end
+
+      it "offers no removal to an events administrator" do
+        reader = create(:member, :active, :events_administrator)
+        target = create(:member, group: reader.group)
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target)
+
         expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}']")).to be_empty
       end
     end
 
     # The mark belongs to the members list alone, per #208's criterion.
     context "when signed in as a members administrator" do
-      it "offers the edit link and leaves removal to the edit screen" do
+      it "offers Remove at the page's foot, its sheet asking before the member goes" do
         actor  = create(:member, :active, :members_administrator)
         target = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
 
-        expect(response.body).to include edit_group_member_path(target.group, target)
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("form[action='#{group_member_path(target.group, target)}'] button[data-dialog-target=trigger]").map { it.text.strip }).to eq [ "Remove" ]
+        expect(html.at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} h3").text).to eq "Remove this member?"
+      end
+
+      it "offers no removal while the member is paused" do
+        actor  = create(:member, :paused, :members_administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
         expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}']")).to be_empty
       end
 
@@ -1232,14 +1239,14 @@ RSpec.describe "Members", type: :request do
         expect(history_rows(Nokogiri::HTML(response.body)).size).to eq 1
       end
 
-      it "offers the edit link" do
+      it "offers Remove" do
         actor  = create(:member, :active, :owner)
         target = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
 
-        expect(response.body).to include edit_group_member_path(target.group, target)
+        expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}'] button[data-dialog-target=trigger]").map { it.text.strip }).to eq [ "Remove" ]
       end
 
       # WHY: GHI-547 AC2.
@@ -1296,14 +1303,14 @@ RSpec.describe "Members", type: :request do
         expect(history_rows(Nokogiri::HTML(response.body)).size).to eq 1
       end
 
-      it "offers the edit link" do
+      it "offers Remove" do
         actor  = create(:member, :active, :administrator)
         target = create(:member, group: actor.group)
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
 
-        expect(response.body).to include edit_group_member_path(target.group, target)
+        expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(target.group, target)}'] button[data-dialog-target=trigger]").map { it.text.strip }).to eq [ "Remove" ]
       end
     end
 
@@ -1437,167 +1444,6 @@ RSpec.describe "Members", type: :request do
         sign_in_as(member.user)
 
         get new_group_member_path(member.group)
-
-        expect(response).to redirect_to root_path
-      end
-    end
-  end
-
-  describe "GET /groups/:group_id/members/:id/edit" do
-    context "when not signed in" do
-      it "redirects to the sign-in page" do
-        member = create(:member)
-
-        get edit_group_member_path(member.group, member)
-
-        expect(response).to redirect_to new_session_path(return_to: request.fullpath)
-      end
-    end
-
-    context "when signed in as a non-member" do
-      it "returns 404" do
-        member = create(:member)
-        sign_in_as(create(:user))
-
-        get edit_group_member_path(member.group, member)
-
-        expect(response).to have_http_status :not_found
-      end
-    end
-
-    context "when signed in as an owner" do
-      it "offers every role as a checkbox, ticking the ones the member holds" do
-        owner  = create(:member, :active, :owner)
-        member = create(:member, :active, :events_administrator, group: owner.group)
-        sign_in_as(owner.user)
-
-        get edit_group_member_path(member.group, member)
-
-        boxes = Nokogiri::HTML(response.body).css("input[type=checkbox][name='member[roles][]']")
-        expect(boxes.map { it["value"] }).to eq [ "owner", "administrator", "events_administrator", "members_administrator" ]
-        expect(boxes.select { it["checked"] }.map { it["value"] }).to eq [ "events_administrator" ]
-      end
-
-      it "describes each role box with what it grants, and names the narrower ones it implies" do
-        owner = create(:member, :active, :owner)
-        sign_in_as(owner.user)
-
-        get edit_group_member_path(owner.group, owner)
-
-        html  = Nokogiri::HTML(response.body)
-        hints = html.css("input[name='member[roles][]'][type=checkbox]").map { html.at_css("##{it["aria-describedby"]}").text }
-        rows  = html.css("[data-role-implications-target=role]").map { JSON.parse(it["data-implies"]) }
-        expect(hints).to eq [ "everything", "all modules", "events only", "members only" ]
-        expect(rows).to eq [ %w[administrator events_administrator members_administrator], %w[events_administrator members_administrator], [], [] ]
-      end
-
-      it "offers Remove, first in the form's button row" do
-        actor  = create(:member, :active, :owner)
-        target = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(target.group, target)
-
-        trigger = Nokogiri::HTML(response.body).at_css("form[action='#{group_member_path(target.group, target)}'] .btn:first-child[type='submit']")
-        expect([ trigger["form"], trigger.text.strip ]).to eq [ "#{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)}_form", "Remove" ]
-      end
-    end
-
-    context "when signed in as a members administrator" do
-      it "shows the edit member page without an email field, since a membership keeps its user" do
-        member = create(:member, :active, :members_administrator)
-        sign_in_as(member.user)
-
-        get edit_group_member_path(member.group, member)
-
-        expect(response).to have_http_status :ok
-        expect(Nokogiri::HTML(response.body).css("[name='member[email]']")).to be_empty
-      end
-
-      it "offers Remove" do
-        actor  = create(:member, :active, :members_administrator)
-        target = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(target.group, target)
-
-        expect(Nokogiri::HTML(response.body).at_css("form[action='#{group_member_path(target.group, target)}'] button").text.strip).to eq "Remove"
-      end
-
-      # WHY: the roles are the form's only field, and this column may not grant one, so a Save would save nothing.
-      it "draws the member's name and Remove alone, the removal being the page's only write" do
-        actor  = create(:member, :active, :members_administrator)
-        target = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(target.group, target)
-
-        html = Nokogiri::HTML(response.body)
-        expect(html.at_css("main h2").text).to eq target.full_name
-        expect(html.css("main input[name='_method']").map { it["value"] }).to eq [ "delete" ]
-      end
-
-      it "refuses the form while the member is paused" do
-        actor  = create(:member, :paused, :members_administrator)
-        target = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(target.group, target)
-
-        expect(response).to redirect_to root_path
-      end
-
-      it "offers no role checkboxes" do
-        member = create(:member, :active, :members_administrator)
-        sign_in_as(member.user)
-
-        get edit_group_member_path(member.group, member)
-
-        expect(Nokogiri::HTML(response.body).css("[name='member[roles][]']")).to be_empty
-      end
-    end
-
-    context "when signed in as an administrator" do
-      # WHY: the roles are the form's only field, and this column may not grant one, so a Save would save nothing.
-      it "draws the member's name and Remove alone, the removal being the page's only write" do
-        actor  = create(:member, :active, :administrator)
-        target = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(target.group, target)
-
-        html = Nokogiri::HTML(response.body)
-        expect(html.at_css("main h2").text).to eq target.full_name
-        expect(html.css("main input[name='_method']").map { it["value"] }).to eq [ "delete" ]
-      end
-
-      it "offers no role checkboxes, so never an owner box" do
-        actor  = create(:member, :active, :administrator)
-        member = create(:member, :active, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(member.group, member)
-
-        expect(Nokogiri::HTML(response.body).css("[name='member[roles][]']")).to be_empty
-      end
-
-      it "offers Remove" do
-        actor  = create(:member, :active, :administrator)
-        target = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        get edit_group_member_path(target.group, target)
-
-        expect(Nokogiri::HTML(response.body).at_css("form[action='#{group_member_path(target.group, target)}'] button").text.strip).to eq "Remove"
-      end
-    end
-
-    context "when signed in as a member who cannot change anybody" do
-      it "refuses the form" do
-        member = create(:member, :active)
-        sign_in_as(member.user)
-
-        get edit_group_member_path(member.group, member)
 
         expect(response).to redirect_to root_path
       end
@@ -1754,202 +1600,16 @@ RSpec.describe "Members", type: :request do
   end
 
   describe "PATCH /groups/:group_id/members/:id" do
-    context "when not signed in" do
-      it "redirects to the sign-in page" do
-        member = create(:member)
+    context "when signed in as an owner" do
+      # WHY: GHI-547 AC5, the roles change on their own form alone.
+      it "takes no roles through the member, answering 404 and changing nothing" do
+        owner  = create(:member, :active, :owner)
+        member = create(:member, :active, group: owner.group)
+        sign_in_as(owner.user)
 
-        patch group_member_path(member.group, member), params: { member: { roles: [ "administrator" ] } }
-
-        expect(response).to redirect_to new_session_path
-      end
-    end
-
-    context "when signed in as a non-member" do
-      it "returns 404 and leaves the member unchanged" do
-        member = create(:member)
-        sign_in_as(create(:user))
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "administrator" ] } }
+        patch group_member_path(owner.group, member), params: { member: { roles: [ "administrator" ] } }
 
         expect(response).to have_http_status :not_found
-        expect(member.reload.roles).to be_empty
-      end
-    end
-
-    context "when signed in as an owner" do
-      it "grants a member their roles" do
-        owner  = create(:member, :active, :owner)
-        member = create(:member, group: owner.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "administrator", "events_administrator" ] } }
-
-        expect(response).to redirect_to group_member_path(member.group, member)
-        expect(member.reload.roles.map(&:name)).to contain_exactly("administrator", "events_administrator")
-      end
-
-      it "refuses a posted role name outside the vocabulary, leaving the roles alone" do
-        owner  = create(:member, :active, :owner)
-        member = create(:member, :administrator, group: owner.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "bogus" ] } }
-
-        expect(response).to have_http_status :unprocessable_content
-        expect(member.reload.roles.map(&:name)).to eq [ "administrator" ]
-      end
-
-      it "revokes every role when the form posts none" do
-        owner  = create(:member, :active, :owner)
-        member = create(:member, :administrator, group: owner.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "" ] } }
-
-        expect(response).to redirect_to group_member_path(member.group, member)
-        expect(member.reload.roles).to be_empty
-      end
-
-      it "saves their own form posting the roles they already hold, as the group's only owner" do
-        owner = create(:member, :active, :owner)
-        sign_in_as(owner.user)
-
-        patch group_member_path(owner.group, owner), params: { member: { roles: [ "", "owner" ] } }
-
-        expect(flash[:alert]).to be_nil
-        expect(flash[:notice]).to eq "Member was successfully updated."
-      end
-
-      it "grants a role posted twice exactly once" do
-        owner  = create(:member, :active, :owner)
-        member = create(:member, group: owner.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "administrator", "administrator" ] } }
-
-        expect(response).to redirect_to group_member_path(member.group, member)
-        expect(member.reload.roles.map(&:name)).to eq [ "administrator" ]
-      end
-
-      it "makes another member an owner" do
-        owner  = create(:member, :active, :owner)
-        member = create(:member, group: owner.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "owner" ] } }
-
-        expect(member.reload).to be_owner
-      end
-    end
-
-    context "when signed in as a members administrator" do
-      it "ignores a posted group_id, leaving the membership in its own group" do
-        actor  = create(:member, :active, :members_administrator)
-        member = create(:member, group: actor.group)
-        other_group = create(:group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { group_id: other_group.id } }
-
-        expect(member.reload.group).to eq actor.group
-      end
-
-      it "ignores a posted user_id, leaving the membership with the user it had" do
-        actor  = create(:member, :active, :members_administrator)
-        member = create(:member, group: actor.group)
-        original_user = member.user
-        other_user = create(:user)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { user_id: other_user.id } }
-
-        expect(member.reload.user).to eq original_user
-      end
-
-      it "ignores a posted email, leaving the membership with the user it had" do
-        actor  = create(:member, :active, :members_administrator)
-        member = create(:member, group: actor.group)
-        original_user = member.user
-        other_user = create(:user)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { email: other_user.email } }
-
-        expect(member.reload.user).to eq original_user
-      end
-    end
-
-    context "when signed in as an administrator" do
-      it "saves a form posting the roles the member already holds, which grants nothing" do
-        actor  = create(:member, :active, :administrator)
-        member = create(:member, :active, :events_administrator, group: actor.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "events_administrator" ] } }
-
-        expect(response).to redirect_to group_member_path(member.group, member)
-        expect(member.reload.roles.map(&:name)).to eq [ "events_administrator" ]
-      end
-
-      it "cannot grant a role" do
-        actor  = create(:member, :active, :administrator)
-        member = create(:member, group: actor.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "events_administrator" ] } }
-
-        expect(response).to redirect_to root_path
-        expect(member.reload.roles).to be_empty
-      end
-
-      it "cannot revoke a role" do
-        actor  = create(:member, :active, :administrator)
-        member = create(:member, :events_administrator, group: actor.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "" ] } }
-
-        expect(response).to redirect_to root_path
-        expect(member.reload.roles.map(&:name)).to eq [ "events_administrator" ]
-      end
-    end
-
-    context "when revoking the last owner's role" do
-      it "refuses and leaves the role in place" do
-        owner = create(:member, :active, :owner)
-        sign_in_as(owner.user)
-
-        patch group_member_path(owner.group, owner), params: { member: { roles: [ "" ] } }
-
-        expect(response).to redirect_to group_member_path(owner.group, owner)
-        expect(flash[:alert]).to be_present
-        expect(owner.reload).to be_owner
-      end
-    end
-
-    context "when signed in as a member who cannot change anybody" do
-      it "refuses and leaves the member unchanged" do
-        actor  = create(:member, :active)
-        member = create(:member, :active, group: actor.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { status: "paused" } }
-
-        expect(response).to redirect_to root_path
-        expect(member.reload).to be_active
-      end
-    end
-
-    context "when signed in as a paused member" do
-      it "refuses with a redirect carrying an alert, and leaves the member unchanged" do
-        member = create(:member)
-        actor = create(:member, :paused, group: member.group)
-        sign_in_as(actor.user)
-
-        patch group_member_path(member.group, member), params: { member: { roles: [ "administrator" ] } }
-
-        expect(response).to redirect_to root_path
-        expect(flash[:alert]).to be_present
         expect(member.reload.roles).to be_empty
       end
     end
@@ -2051,7 +1711,7 @@ RSpec.describe "Members", type: :request do
     def row_of(member) = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(member, :row)}")
 
     context "when signed in as an owner" do
-      it "lists them on the Invited tab, with no edit link" do
+      it "lists them on the Invited tab" do
         owner   = create(:member, :active, :owner)
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
@@ -2059,7 +1719,6 @@ RSpec.describe "Members", type: :request do
         get group_members_path(owner.group, status: "invited")
 
         expect(row_of(invited)).to be_present
-        expect(response.body).not_to include edit_group_member_path(owner.group, invited)
       end
 
       # WHY: GHI-533 AC1. The invitees' tab reads "Invited" with its count, where "Pending" was.
@@ -2084,35 +1743,15 @@ RSpec.describe "Members", type: :request do
         expect(response.body).to include invited.email
       end
 
-      it "draws no edit link on their page" do
+      it "draws no roles pencil and no Remove on their page" do
         owner   = create(:member, :active, :owner)
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
         get group_member_path(owner.group, invited)
 
-        expect(response.body).not_to include edit_group_member_path(owner.group, invited)
-      end
-
-      it "refuses their edit form" do
-        owner   = create(:member, :active, :owner)
-        invited = create(:member, :invited, group: owner.group)
-        sign_in_as(owner.user)
-
-        get edit_group_member_path(owner.group, invited)
-
-        expect(response).to redirect_to root_path
-      end
-
-      it "refuses to change them, leaving them invited" do
-        owner   = create(:member, :active, :owner)
-        invited = create(:member, :invited, group: owner.group)
-        sign_in_as(owner.user)
-
-        patch group_member_path(owner.group, invited), params: { member: { status: "active" } }
-
-        expect(response).to redirect_to root_path
-        expect(invited.reload).to be_invited
+        expect(response.body).not_to include edit_group_member_roles_path(owner.group, invited)
+        expect(Nokogiri::HTML(response.body).css("form[action='#{group_member_path(owner.group, invited)}']")).to be_empty
       end
 
       it "refuses to remove them" do
@@ -2128,7 +1767,7 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as a members administrator" do
-      it "lists them on the Invited tab, with no edit link" do
+      it "lists them on the Invited tab" do
         actor   = create(:member, :active, :members_administrator)
         invited = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
@@ -2136,7 +1775,6 @@ RSpec.describe "Members", type: :request do
         get group_members_path(actor.group, status: "invited")
 
         expect(row_of(invited)).to be_present
-        expect(response.body).not_to include edit_group_member_path(actor.group, invited)
       end
 
       it "shows their page" do
@@ -2149,15 +1787,13 @@ RSpec.describe "Members", type: :request do
         expect(response.body).to include invited.email
       end
 
-      it "refuses to change or remove them, leaving them invited" do
+      it "refuses to remove them, leaving them invited" do
         actor   = create(:member, :active, :members_administrator)
         invited = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
-        patch group_member_path(actor.group, invited), params: { member: { status: "active" } }
-        expect(response).to redirect_to root_path
-
         delete group_member_path(actor.group, invited)
+
         expect(response).to redirect_to root_path
         expect(invited.reload).to be_invited
       end

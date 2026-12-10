@@ -85,24 +85,6 @@ RSpec.describe "The styleguide", type: :request do
         expect(html.css("button[aria-label='Yes for Marija Babić']")).to be_empty
       end
 
-      it "draws the member rows' Edit pencils for the owner" do
-        plant_styleguide_group(manager: "Ana Horvat")
-        sign_in_as(planted_member("Ana Horvat").user)
-
-        get "/styleguide"
-
-        expect(Nokogiri::HTML(response.body).css("a[aria-label='Edit Luka Marić']")).not_to be_empty
-      end
-
-      it "draws no Edit pencil on the member rows for a member who may not manage members" do
-        plant_styleguide_group(waiting: "Ivan Kovačević")
-        sign_in_as(planted_member("Ivan Kovačević").user)
-
-        get "/styleguide"
-
-        expect(Nokogiri::HTML(response.body).css("a[aria-label^='Edit Ana'], a[aria-label^='Edit Luka']")).to be_empty
-      end
-
       # The paused member has never signed in, so a member who oversees the list sees the mark on that row; the owner's own row has none, since signing in stamps their first sign-in.
       it "marks the member rows not signed in yet for the owner" do
         plant_styleguide_group(manager: "Ana Horvat")

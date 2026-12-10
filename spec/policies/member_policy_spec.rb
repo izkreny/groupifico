@@ -47,31 +47,6 @@ RSpec.describe MemberPolicy, type: :policy do
     end
   end
 
-  describe_rule :update? do
-    let(:group)   { create(:group) }
-    let(:actor)   { create(:member, group:) }
-    let(:record)  { create(:member, group:) }
-    let(:context) { { user: actor.user } }
-
-    failed "for a member holding no role, who may not change another member's status"
-
-    succeed "for an owner" do
-      let(:actor) { create(:member, :owner, group:) }
-    end
-
-    succeed "for an administrator" do
-      let(:actor) { create(:member, :administrator, group:) }
-    end
-
-    succeed "for a members administrator" do
-      let(:actor) { create(:member, :members_administrator, group:) }
-    end
-
-    failed "for an events administrator" do
-      let(:actor) { create(:member, :events_administrator, group:) }
-    end
-  end
-
   describe_rule :destroy? do
     let(:group)   { create(:group) }
     let(:actor)   { create(:member, group:) }
@@ -242,20 +217,6 @@ RSpec.describe MemberPolicy, type: :policy do
       end
     end
 
-    describe_rule :update? do
-      failed "for an owner, who may not change an invited member through the member form" do
-        let(:actor) { create(:member, :owner, group:) }
-      end
-
-      failed "for a members administrator" do
-        let(:actor) { create(:member, :members_administrator, group:) }
-      end
-
-      failed "for an administrator" do
-        let(:actor) { create(:member, :administrator, group:) }
-      end
-    end
-
     describe_rule :destroy? do
       failed "for an owner, who may not remove an invited member through the member form" do
         let(:actor) { create(:member, :owner, group:) }
@@ -266,20 +227,6 @@ RSpec.describe MemberPolicy, type: :policy do
       end
 
       failed "for an administrator" do
-        let(:actor) { create(:member, :administrator, group:) }
-      end
-    end
-
-    describe_rule :edit? do
-      failed "for an owner, who is offered no edit form for an invited member" do
-        let(:actor) { create(:member, :owner, group:) }
-      end
-
-      failed "for a members administrator, who may not open an invited member's edit form" do
-        let(:actor) { create(:member, :members_administrator, group:) }
-      end
-
-      failed "for an administrator, who may not open an invited member's edit form" do
         let(:actor) { create(:member, :administrator, group:) }
       end
     end
@@ -369,13 +316,6 @@ RSpec.describe MemberPolicy, type: :policy do
       # WHY: GHI-568 AC2.
       succeed "for a paused members administrator, because seeing an inactive member is a read" do
         let(:actor) { create(:member, :paused, :members_administrator, group:) }
-      end
-    end
-
-    describe_rule :update? do
-      # WHY: GHI-568 AC2.
-      succeed "for a members administrator, who may bring the member back" do
-        let(:actor) { create(:member, :members_administrator, group:) }
       end
     end
 

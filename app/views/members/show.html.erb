@@ -4,11 +4,11 @@
 
 <%#
   One screen for every reader, per frame 3c: the members table lets every column see each member's
-  details. Only the pencil varies, asked of `edit?`, the rule the edit screen authorizes; removing
-  a member happens there.
+  details. Only the controls vary: the Roles pencil, asked of `manage_roles?`, and Remove at the
+  page's foot, asked of `destroy?`.
 %>
 <% name = @member.full_name %>
-<%# WHY: `wrap-anywhere` on the whole screen, which every line inherits, because a long one-word name or mobile would otherwise push the pencil and the copy button off a phone; the email trims instead, since its copy button puts the whole of it a tap away. %>
+<%# WHY: `wrap-anywhere` on the whole screen, which every line inherits, because a long one-word name or mobile would otherwise push the copy button off a phone; the email trims instead, since its copy button puts the whole of it a tap away. %>
 <div class="flex flex-col gap-4 w-full wrap-anywhere">
   <div id="<%= dom_id @member %>" class="flex items-center gap-4">
     <div class="avatar avatar-placeholder flex-none">
@@ -18,16 +18,7 @@
     </div>
 
     <div class="flex flex-col gap-2 grow min-w-0">
-      <div class="flex items-start justify-between gap-2">
-        <h2 class="text-record wrap-anywhere"><%= name %></h2>
-
-        <% if allowed_to?(:edit?, @member) %>
-          <%# WHY: `-my-[0.0625rem]` lets the 32px pencil overhang the name's 30px line, so the name row is the name's height rather than the pencil's. %>
-          <%= link_to edit_group_member_path(@group, @member), class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-primary flex-none", aria: { label: "Edit" } do %>
-            <%= icon :edit, class: "size-icon-control" %>
-          <% end %>
-        <% end %>
-      </div>
+      <h2 class="text-record wrap-anywhere"><%= name %></h2>
 
       <p class="flex items-center gap-icon-text text-sm">
         <%= icon :when, class: "size-icon-inline flex-none text-icon-muted" %>Joined <%= member_joined_on @member %>
@@ -120,5 +111,11 @@
         <%= render "members/status_history", group: @group, member: @member, changes: @status_changes %>
       <% end %>
     </div>
+  <% end %>
+
+  <%# WHY: at the page's foot, below everything the removal takes with it, the way a member's detail screen ends on its removal. %>
+  <% if allowed_to?(:destroy?, @member) %>
+    <%= render "shared/confirm_sheet", id: dom_id(@member, :confirm_delete), url: group_member_path(@group, @member), confirm: "Remove",
+          title: "Remove this member?", body: "They lose access to the group, and every registration they made goes with them. This can't be undone.", dismiss: "Keep member" %>
   <% end %>
 </div>
