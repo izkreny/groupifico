@@ -39,7 +39,7 @@ class Role < ApplicationRecord
   NAMES = [ OWNER, "administrator", "events_administrator", "members_administrator" ].freeze
 
   # Raised where a name outside the vocabulary has to stop the work rather than fail a validation:
-  # `MembersController` refuses the request with it, because dropping the name instead would read
+  # `Members::RolesController` refuses the request with it, because dropping the name instead would read
   # as "hold no roles" and revoke the ones the member has.
   UnknownName = Class.new(StandardError)
 

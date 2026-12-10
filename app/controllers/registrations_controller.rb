@@ -29,8 +29,7 @@ class RegistrationsController < ApplicationController
     # `update?` is decided against the record as loaded, so a permitted member_id would let a member
     # holding no role move their own registration onto somebody else and answer for them - two rows
     # the events table gives the three roles and the manager - and lose their own registration,
-    # which `destroy?` refuses them. The same split, for the same reason, as `MembersController`
-    # keeping user_id off update.
+    # which `destroy?` refuses them.
     def registration_params
       params.expect(registration: [ :status ])
     end
