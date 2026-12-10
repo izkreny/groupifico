@@ -69,6 +69,15 @@ module PointerHelper
     [ at_rest, pointed_at, face(selector) ]
   end
 
+  # The label's contrast on its face pointed at, then pressed with the pointer still on it. Each `face` read waits out the element's transitions, so the label is read on the settled tint. The press is held, so release it with `let_go_elsewhere`.
+  def tinted_label_contrasts(selector)
+    point_at selector
+    face(selector)
+    pointed_at = label_contrast(selector)
+    face_pressed(selector)
+    [ pointed_at, label_contrast(selector) ]
+  end
+
   # The face under a press that is held, so release it with `lift` or `let_go_elsewhere`.
   def face_pressed(selector)
     hold_down selector

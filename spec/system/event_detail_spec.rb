@@ -1415,6 +1415,128 @@ RSpec.describe "The event detail", type: :system do
     expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
   end
 
+  # WHY: GHI-646 AC1. daisyUI fills a pointed-at outline button and paints its edge in that fill, so the rim at rest is what the pointed-at rim is held to. The face is base-content at 8% over the card's base-200, blended by hand from the theme's hexes.
+  it "tints a pointed-at outline button's face and keeps its outline, in light" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    at_rest = rim(reserve_every_active_member(event))
+    point_at reserve_every_active_member(event)
+
+    expect(face(reserve_every_active_member(event))).to match [ be_within(1).of(219), be_within(1).of(206), be_within(1).of(184), 255 ]
+    expect(rim(reserve_every_active_member(event))).to eq at_rest
+  end
+
+  # WHY: GHI-646 AC1.
+  it "tints a pointed-at outline button's face and keeps its outline, in dark" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+    at_rest = rim(reserve_every_active_member(event))
+    point_at reserve_every_active_member(event)
+
+    expect(face(reserve_every_active_member(event))).to match [ be_within(1).of(85), be_within(1).of(80), be_within(1).of(70), 255 ]
+    expect(rim(reserve_every_active_member(event))).to eq at_rest
+  end
+
+  # WHY: GHI-646 AC2. Pressed with the pointer still on it, so the press has to win over the hover it also matches.
+  it "deepens a pressed outline button's tint and keeps its outline, in light" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    at_rest = rim(reserve_every_active_member(event))
+
+    expect(face_pressed(reserve_every_active_member(event))).to match [ be_within(1).of(211), be_within(1).of(198), be_within(1).of(177), 255 ]
+    expect(rim(reserve_every_active_member(event))).to eq at_rest
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-646 AC2.
+  it "deepens a pressed outline button's tint and keeps its outline, in dark" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+    at_rest = rim(reserve_every_active_member(event))
+
+    expect(face_pressed(reserve_every_active_member(event))).to match [ be_within(1).of(92), be_within(1).of(87), be_within(1).of(78), 255 ]
+    expect(rim(reserve_every_active_member(event))).to eq at_rest
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-646 AC2. Under a finger, where nothing hovers.
+  it "deepens an outline button's tint while a finger is on it and keeps its outline" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    at_rest = rim(reserve_every_active_member(event))
+
+    expect(face_pressed(reserve_every_active_member(event))).to match [ be_within(1).of(211), be_within(1).of(198), be_within(1).of(177), 255 ]
+    expect(rim(reserve_every_active_member(event))).to eq at_rest
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-646 AC3. Side by side, a pointed-at button whose edge melts into its fill reads as another kind of button than its neighbour.
+  it "keeps both list filling buttons outlined alike while one is pointed at" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+    at_rest = rim(request_every_reserved_spot(event))
+    point_at reserve_every_active_member(event)
+
+    expect([ rim(reserve_every_active_member(event)), rim(request_every_reserved_spot(event)) ]).to eq [ at_rest, at_rest ]
+  end
+
+  # WHY: GHI-646 AC4, on the card's base-200.
+  it "keeps a pointed-at and a pressed outline button's label at AA, in light" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_label_contrasts(reserve_every_active_member(event))).to all be >= ContrastHelper::WCAG_AA
+    let_go_elsewhere
+  end
+
+  # WHY: GHI-646 AC4.
+  it "keeps a pointed-at and a pressed outline button's label at AA, in dark" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(tinted_label_contrasts(reserve_every_active_member(event))).to all be >= ContrastHelper::WCAG_AA
+    let_go_elsewhere
+  end
+
   # Pointed at, so the glyph is read on the face the tint gives it.
   def tinted_glyph_contrast(button)
     point_at button
@@ -1562,6 +1684,11 @@ RSpec.describe "The event detail", type: :system do
 
   def request_from_all_active_members(event)
     "form[action='#{group_event_list_filling_path(event.group, event)}'] .btn"
+  end
+
+  def reserve_every_active_member(event)
+    reserve, = list_filling_buttons(event)
+    reserve
   end
 
   def request_every_reserved_spot(event)
