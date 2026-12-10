@@ -2710,6 +2710,18 @@ RSpec.describe "Events", type: :request do
         expect(creator.group.events.where.not(id: original.id).sole.registrations.response_requested.pluck(:member_id)).to contain_exactly(creator.id, active.id)
       end
 
+      # WHY: PR #660's RF2. A canceled event is open to no answers, so a request without email asks nobody, and the save says it created the event rather than that nobody was left.
+      it "lands on the created notice when a canceled event is created with the request picked and the switch off" do
+        creator = create(:member, :active, :events_administrator)
+        sign_in_as(creator.user)
+        params = { name: "Rehearsal", status: "canceled", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour, list_filling: "request" }
+
+        post group_events_path(creator.group), params: { event: params }
+
+        expect(Event.sole).to be_canceled
+        expect(flash[:notice]).to eq "Event was successfully created."
+      end
+
       # WHY: PR #660's RF1. A reserve save posts no email either, and asks nobody, so it keeps the created notice rather than the To do alert.
       it "lands on the created notice when Reserve is the pick and the switch is off" do
         creator = create(:member, :active, :events_administrator)
