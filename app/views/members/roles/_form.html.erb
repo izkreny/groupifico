@@ -1,0 +1,43 @@
+<%# locals: (group:, member:, namespace: nil) %>
+<%# The owner's roles form, which the Roles tab's Edit roles opens: all four roles with a switch each, in the tab's table. %>
+<%= form_with model: member, url: group_member_roles_path(group, member), method: :patch, namespace:, class: "flex flex-col gap-4",
+      data: { controller: "role-implications unsaved-changes", action: "change->role-implications#lock change->unsaved-changes#compare" } do |form| %>
+  <%# WHY: an empty name posted ahead of the switches, so a save with every switch off still says "hold no roles" rather than nothing. %>
+  <%= hidden_field_tag "member[roles][]", "", id: nil %>
+
+  <table class="table">
+    <thead class="max-sm:hidden">
+      <tr>
+        <th scope="col" class="<%= role_table_class(:heading) %> <%= role_table_class(:role) %>">Role</th>
+        <th scope="col" class="<%= role_table_class(:heading) %>">Description</th>
+        <th scope="col" class="px-0"><span class="sr-only">Held</span></th>
+      </tr>
+    </thead>
+
+    <tbody class="<%= role_table_class(:body) %>">
+      <%= form.collection_check_boxes :roles, role_choices, :name, :label, checked: member.role_names, include_hidden: false do |box| %>
+        <% choice = box.object %>
+        <% description_id = form.field_id(:roles, box.value, :description) %>
+        <tr class="group" data-role-implications-target="role" data-implies="<%= choice.implied.to_json %>">
+          <td class="<%= role_table_class(:cell) %> pr-4">
+            <%= box.label class: "font-semibold" %>
+            <span class="block text-sm text-muted sm:hidden"><%= choice.description %> <span class="italic" data-included></span></span>
+          </td>
+          <td id="<%= description_id %>" class="<%= role_table_class(:cell) %> pr-4 text-sm max-sm:hidden"><%= choice.description %> <span class="italic" data-included></span></td>
+          <td class="<%= role_table_class(:cell) %> text-end">
+            <%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: description_id } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <%= render layout: "shared/form_actions", locals: { fits_at: 29 } do %>
+    <%= link_to group_member_path(group, member), class: "btn btn-ghost" do %><%= icon :cancel, class: "size-icon-control" %>Cancel<% end %>
+    <%# WHY: drawn disabled and saying why, and enabled by `unsaved_changes_controller.js` only once a switch changes what the save would post. %>
+    <%= form.button class: "btn btn-primary", disabled: true, data: { unsaved_changes_target: "save" } do %>
+      <span class="contents" data-unsaved-changes-target="clean"><%= icon :nothing_to_save, class: "size-icon-control" %>No changes to save</span>
+      <span class="contents" hidden data-unsaved-changes-target="dirty"><%= icon :save, class: "size-icon-control" %>Save changes</span>
+    <% end %>
+  <% end %>
+<% end %>

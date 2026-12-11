@@ -1,9 +1,9 @@
 require "rails_helper"
 
-# Only what a browser adds. Who sees the "not signed in yet" mark, the +, the pencil and which
-# tabs and filters, which members are listed and in what order, are `spec/requests/members_spec.rb`'s
+# Only what a browser adds. Who sees the "not signed in yet" mark, the + and which tabs and
+# filters, which members are listed and in what order, are `spec/requests/members_spec.rb`'s
 # assertions. What is left: that the tags and the buttons paint, that the roster stays readable,
-# which axe-core measures here, and that the name and the pencil land where they say.
+# which axe-core measures here, and that the name lands where it says.
 RSpec.describe "The members list", type: :system do
   it "paints the mark on a member who has never signed in, with no accessibility violations" do
     actor = create(:member, :active, :members_administrator, :with_all_attributes)
@@ -23,7 +23,7 @@ RSpec.describe "The members list", type: :system do
     sign_in_as actor.user
 
     visit group_members_path(actor.group, status: "invited")
-    click_button "Resend invitation to Casey Moreno"
+    open_sheet { click_button "Resend invitation to Casey Moreno" }
 
     expect(page).to have_css "dialog[open]", text: "Send Casey Moreno the invitation again?"
     expect(page).to be_accessible
@@ -35,7 +35,7 @@ RSpec.describe "The members list", type: :system do
     sign_in_as actor.user
 
     visit group_members_path(actor.group, status: "invited")
-    click_button "Resend invitation to Casey Moreno"
+    open_sheet { click_button "Resend invitation to Casey Moreno" }
     within("dialog[open]") { click_button "Send again" }
 
     expect(page).to have_text "Invitation sent again."
@@ -97,18 +97,6 @@ RSpec.describe "The members list", type: :system do
     expect(page).to have_text target.email
   end
 
-  it "lands on a member's edit form from the pencil" do
-    actor  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
-    sign_in_as actor.user
-
-    visit group_members_path(actor.group)
-    click_link "Edit #{target.full_name}"
-
-    expect(page).to have_current_path edit_group_member_path(actor.group, target)
-    expect(page).to have_button "Save member"
-  end
-
   # WHY: #508 AC1. The avatar is no control, so pressing it is pressing the row. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the name's link is the point.
   it "lands on a member's screen from anywhere on their row" do
     actor  = create(:member, :active, :with_all_attributes)
@@ -134,10 +122,10 @@ RSpec.describe "The members list", type: :system do
     topmost = find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].slice(1).map(control => (box => [ control.getAttribute("aria-label"), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
-    expect(topmost).to eq [ [ "Call Ana Horvat", true ], [ "Email Ana Horvat", true ], [ "Edit Ana Horvat", true ] ]
+    expect(topmost).to eq [ [ "Call Ana Horvat", true ], [ "Email Ana Horvat", true ] ]
   end
 
-  # WHY: #368; daisyUI's `list-row` breaks a long word, so a row wraps a long name and keeps Call, Email and the pencil inside it.
+  # WHY: #368; daisyUI's `list-row` breaks a long word, so a row wraps a long name and keeps Call and Email inside it.
   it "wraps a long one-word name inside its row on a phone" do
     owner = create(:member, :active, :owner)
     member = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
@@ -146,7 +134,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(owner.group)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
+    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Email ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -158,7 +146,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(owner.group)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
+    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Email ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -190,7 +178,7 @@ RSpec.describe "The members list", type: :system do
   # WHY: the invitation and the join link live in the Add member dialog the owner opens from the + on this page. Which state draws which control, and for whom, is `spec/requests/members_spec.rb`'s; what is left is where focus lands on opening, that an invitation lands where the member form's does, that the dialog stays open through each action, that Copy puts the link on the clipboard, and that Regenerate and Delete ask first.
   context "with the Add member dialog" do
     def open_add_member
-      click_on "Add member"
+      open_sheet { click_on "Add member" }
       expect(page).to have_css "dialog#add_member_dialog[open]"
     end
 
@@ -318,7 +306,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Regenerate link"
+      open_sheet { click_on "Regenerate link" }
       within("dialog#join_link_regenerate") { click_on "Regenerate" }
 
       expect(page).to have_no_field "join_link_url", with: new_join_request_url(token:)
@@ -334,7 +322,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Delete link"
+      open_sheet { click_on "Delete link" }
       within("dialog#join_link_delete") { click_on "Delete link" }
 
       expect(page).to have_css "#add_member_dialog button:focus", exact_text: "Create new join link"
@@ -364,7 +352,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Regenerate link"
+      open_sheet { click_on "Regenerate link" }
       within("dialog#join_link_regenerate") { click_on "Cancel" }
 
       expect(page).to have_no_css "dialog#join_link_regenerate[open]"
@@ -379,7 +367,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Delete link"
+      open_sheet { click_on "Delete link" }
       within("dialog#join_link_delete") { click_on "Cancel" }
 
       expect(page).to have_no_css "dialog#join_link_delete[open]"
@@ -405,7 +393,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Delete link"
+      open_sheet { click_on "Delete link" }
       within("dialog#join_link_delete") { click_on "Close" }
 
       expect(page).to have_no_css "dialog#join_link_delete[open]"
@@ -576,7 +564,7 @@ RSpec.describe "The members list", type: :system do
       prefer_colour_scheme :light
 
       visit group_members_path(owner.group)
-      click_button "Filter members"
+      open_sheet { click_button "Filter members" }
 
       expect(page).to have_css("dialog#member_filter_dialog[open]").and be_accessible
     end
@@ -588,7 +576,7 @@ RSpec.describe "The members list", type: :system do
       prefer_colour_scheme :dark
 
       visit group_members_path(owner.group)
-      click_button "Filter members"
+      open_sheet { click_button "Filter members" }
 
       expect(page).to have_css("dialog#member_filter_dialog[open]").and be_accessible
     end
@@ -669,7 +657,7 @@ RSpec.describe "The members list", type: :system do
       resize_to ViewportHelper::MOBILE
 
       visit group_members_path(owner.group)
-      click_button "Filter members"
+      open_sheet { click_button "Filter members" }
       clear, show = sheet_buttons
       resize_to [ 260, 700 ]
       narrow_clear, narrow_show = sheet_buttons

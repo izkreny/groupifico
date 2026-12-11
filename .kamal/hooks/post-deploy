@@ -1,4 +1,4 @@
 #!/bin/sh
 
 # WHY: Kamal runs this after the old container has stopped, so a member the old container wrote after the new one's boot re-key gets a fresh key too.
-exec bin/kamal app exec --reuse "bin/rails members:rekey"
+exec bin/kamal app exec ${KAMAL_DESTINATION:+-d "$KAMAL_DESTINATION"} --reuse "bin/rails members:rekey"

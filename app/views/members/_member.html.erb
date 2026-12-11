@@ -2,7 +2,7 @@
 <%#
   One roster row. A member carries no status tag, since the open tab already names it. Call and Email are every reader's; Call only where the member has a mobile, since every member
   has an address and not every one a number. The detail is every reader's too, so the name links
-  there, and only the pencil opens the edit form.
+  there.
 
   The "not signed in yet" mark is the roster's alone, never the member screen's, and only for a member who oversees the list: they are the ones who added this person and would chase them, and seeing that is a read a paused one keeps.
 %>
@@ -14,7 +14,7 @@
     </div>
   </div>
 
-  <%# WHY: the name's link is stretched over the whole row, daisyUI's `list-row` being its positioned container, so pressing anywhere on it opens the member while a screen reader still meets one link; the plane, Call, Email and the pencil are each lifted above that overlay with `relative z-1`, so the gaps between them still open the member. %>
+  <%# WHY: the name's link is stretched over the whole row, daisyUI's `list-row` being its positioned container, so pressing anywhere on it opens the member while a screen reader still meets one link; the plane, Call and Email are each lifted above that overlay with `relative z-1`, so the gaps between them still open the member. %>
   <div id="<%= dom_id member %>" class="flex flex-col gap-1">
     <%= link_to name, group_member_path(member.group, member), class: "link link-hover after:absolute after:inset-0" %>
 
@@ -40,12 +40,6 @@
 
     <%= mail_to member.email, class: "btn btn-ghost btn-circle btn-sm relative z-1", aria: { label: "Email #{name}" } do %>
       <%= icon :email, class: "size-icon-control" %>
-    <% end %>
-
-    <% if manages && !member.invited? %>
-      <%= link_to edit_group_member_path(member.group, member), class: "btn btn-ghost btn-circle btn-sm relative z-1 text-primary", aria: { label: "Edit #{name}" } do %>
-        <%= icon :edit, class: "size-icon-control" %>
-      <% end %>
     <% end %>
   </div>
 </li>

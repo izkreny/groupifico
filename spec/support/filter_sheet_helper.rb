@@ -4,7 +4,7 @@ module FilterSheetHelper
   SHEET  = "dialog[id$='_filter_dialog']".freeze
 
   def pick_in_sheet(*labels)
-    find(FUNNEL).click
+    open_sheet { find(FUNNEL).click }
     labels.each { find(SHEET).find("input[aria-label='#{it}']").click }
   end
 

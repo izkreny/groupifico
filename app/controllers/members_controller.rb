@@ -1,17 +1,8 @@
 class MembersController < ApplicationController
-  # A posted role name outside `Role::NAMES` is refused rather than dropped: an all-unknown list
-  # would filter to nothing, and `roles=` reads nothing as "hold no roles", which would revoke
-  # every role the member has and answer with a success.
-  rescue_from Role::UnknownName, with: :refuse_unknown_role
-  # A group must keep an owner, which Member and Role enforce with `throw :abort`. It surfaces here
-  # as RecordNotDestroyed from either end - removing the last owner, or revoking their role, which
-  # destroys the row without the member being touched - and it is a refusal the acting member can
-  # act on rather than a fault, so it gets a message instead of a 500.
-  rescue_from ActiveRecord::RecordNotDestroyed, with: :refuse_ownerless_group
-
   include GroupScoped
+  include OwnerlessGroupRefusal
 
-  before_action :set_member, only: %i[ show edit update destroy ]
+  before_action :set_member, only: %i[ show destroy ]
 
   def index
     authorize! @group, to: :show?
@@ -38,11 +29,7 @@ class MembersController < ApplicationController
     authorize! @member
   end
 
-  def edit
-    authorize! @member
-  end
-
-  # WHY: invited and holding no role whatever the form posts, because an invitation asks for an address and nothing else and the invitee is let in by their own Join; any status or role is set on the edit form once they have joined.
+  # WHY: invited and holding no role whatever the form posts, because an invitation asks for an address and nothing else and the invitee is let in by their own Join; a role is granted on their Roles tab once they have joined, and a status changes on their history.
   def create
     @member = @group.members.new(email: params.expect(member: [ :email ])[:email], status: :invited)
 
@@ -61,21 +48,6 @@ class MembersController < ApplicationController
     end
   end
 
-  def update
-    authorize! @member
-
-    attributes = member_params
-    authorize! @member, to: :manage_roles? if granting_roles?(attributes)
-
-    if @member.update(attributes)
-      redirect_to group_member_path(@group, @member),
-        notice: "Member was successfully updated.",
-        status: :see_other
-    else
-      render :edit, status: :unprocessable_content
-    end
-  end
-
   def destroy
     authorize! @member
 
@@ -89,50 +61,5 @@ class MembersController < ApplicationController
   private
     def set_member
       @member = @group.members.preloaded.find(params.expect(:id))
-    end
-
-    # Used on update: the address stays out, so an existing membership cannot be handed to a
-    # different user. Who may set a role is `MemberPolicy#manage_roles?`, asked above.
-    # WHY: the roles alone, because a status changes on the member's history, through `Members::StatusChangesController`.
-    def member_params
-      role_records params.expect(member: [ roles: [] ]), held: @member.roles
-    end
-
-    # A posted `roles` key that changes nothing is not a grant. The member form draws its role
-    # checkboxes only for an acting user who may grant roles, but a form loaded while they could
-    # and submitted after they no longer can still carries the unchanged list, and refusing the save
-    # over it would be a defect in this check rather than a rule doing its job. Names are already
-    # unique here, so sorting compares the sets.
-    def granting_roles?(attributes)
-      return false unless attributes.key?(:roles)
-
-      attributes[:roles].map(&:name).sort != @member.roles.map(&:name).sort
-    end
-
-    # Roles arrive as names and the association writer wants records, so the swap happens here
-    # rather than as a second writer on the model that accepts both. Repeats collapse, and an empty
-    # list stays an instruction rather than an omission, and it means "hold no roles".
-    #
-    # WHY: a name the member already holds keeps its row. Swapping it for a fresh record destroys
-    # the old row first, and `Role`'s owner guard refuses that for the group's last owner even
-    # though the role stays, so the only owner could not save their own form at all.
-    def role_records(permitted, held:)
-      return permitted unless permitted.key?(:roles)
-
-      role_names = permitted[:roles].compact_blank.uniq
-      raise Role::UnknownName if role_names.difference(Role::NAMES).any?
-
-      held_by_name = held.index_by(&:name)
-      permitted.merge(roles: role_names.map { held_by_name[it] || Role.new(name: it) })
-    end
-
-    def refuse_unknown_role
-      head :unprocessable_content
-    end
-
-    def refuse_ownerless_group
-      redirect_to group_member_path(@group, @member),
-        alert: "A group must always have an owner.",
-        status: :see_other
     end
 end

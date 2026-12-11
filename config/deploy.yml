@@ -4,6 +4,9 @@ service: groupifico
 # Name of the container image (use your-user/app-name on external registries).
 image: izkreny/groupifico
 
+# WHY: production is a destination of its own, so a command that names none fails before it reaches a server instead of running against production.
+require_destination: true
+
 # Deploy to these servers.
 servers:
   web:
@@ -41,7 +44,7 @@ registry:
   password:
     - KAMAL_REGISTRY_PASSWORD
 
-# Inject ENV variables into containers (secrets come from .kamal/secrets).
+# Inject ENV variables into containers (secrets come from .kamal/secrets-common and .kamal/secrets.<destination>).
 env:
   secret:
     - RAILS_MASTER_KEY
@@ -64,7 +67,7 @@ env:
     # RAILS_LOG_LEVEL: debug
 
 # Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
-# "bin/kamal logs -r job" will tail logs from the first server in the job section.
+# "bin/kamal logs -r job -d production" will tail logs from the first server in the job section.
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
   shell: app exec --interactive --reuse "bash"
@@ -97,25 +100,3 @@ builder:
 # Use a different ssh user than root
 ssh:
   user: kamal
-
-# Use accessory services (secrets come from .kamal/secrets).
-accessories:
-  litestream:
-    image: litestream/litestream:0.5.19
-    roles:
-      - web
-    cmd: replicate -config /etc/litestream.yml -restore-if-db-not-exists
-    files:
-      - config/litestream.yml:/etc/litestream.yml
-    volumes:
-      - "groupifico_storage:/rails/storage"
-    options:
-      # WHY: the image runs as root, and files it creates beside the database would then be unwritable for the application, which runs as 1000:1000.
-      user: "1000:1000"
-    env:
-      secret:
-        - LITESTREAM_R2_ACCOUNT_ID
-        - LITESTREAM_BUCKET
-        - LITESTREAM_ACCESS_KEY_ID
-        - LITESTREAM_SECRET_ACCESS_KEY
-        - LITESTREAM_HEARTBEAT_URL

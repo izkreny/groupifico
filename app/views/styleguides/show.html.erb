@@ -28,7 +28,7 @@
 
   newcomer = Member.new(group: @group)
   # The member rows ask what `members#index` asks, of a member not yet in the list.
-  manages  = allowed_to?(:edit?, newcomer)
+  manages  = allowed_to?(:create?, newcomer)
   oversees = allowed_to?(:oversee?, newcomer)
 %>
 
@@ -272,6 +272,14 @@
     <%= render layout: "styleguides/section", locals: { title: "Invite by email" } do |theme| %>
       <%= render "members/invite_by_email", group: @group, member: newcomer, namespace: theme %>
     <% end %>
+  <% end %>
+
+  <%= render layout: "styleguides/section", locals: { title: "Roles tab, the owner sample's" } do |theme| %>
+    <%= render "members/roles_tab", group: @group, member: @owner, namespace: theme %>
+  <% end %>
+
+  <%= render layout: "styleguides/section", locals: { title: "Roles form, the owner sample's" } do |theme| %>
+    <%= render "members/roles/form", group: @group, member: @owner, namespace: "#{theme}_roles" %>
   <% end %>
 
   <%= render layout: "styleguides/section", locals: { title: "Member's events, as Manages and Created list them" } do |theme| %>
