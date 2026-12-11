@@ -17,7 +17,7 @@
       <% end %>
 
       <%# WHY: after the list rather than inside it, so the list holds only its rows; never `loading="lazy"`, which would turn "Load more" into infinite scroll. `events/next_page` answers it with the next rows and the next link. %>
-      <%= turbo_frame_tag EventsController::NEXT_PAGE, class: "flex justify-center" do %>
+      <%= turbo_frame_tag EventsController::NEXT_PAGE, class: "flex justify-center", data: { controller: "load-more", action: "turbo:before-stream-render->load-more#focus" } do %>
         <% if @page.more? %>
           <%= render "events/load_more", path: group_events_path(@group, @filter.params_with.merge(after: @page.next_cursor)) %>
         <% end %>

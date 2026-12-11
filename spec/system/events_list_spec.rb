@@ -612,6 +612,171 @@ RSpec.describe "The events list", type: :system do
     expect(page.all("nav[aria-label='Event lists'] a").map(&:text)).to eq [ "Upcoming (1)", "Past (0)", "To do (0)", "Canceled (0)" ]
   end
 
+  # WHY: GHI-608 AC2. "Load more" appends the next events below the ones shown, in the same list, and goes once the last is shown.
+  it "appends the next events to the list and drops Load more once the last is shown" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..15)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+
+    expect(page).to have_css("#events_list > li", count: 15)
+    expect([ row_names, page.has_no_link?("Load more") ]).to eq [ (1..15).map { "Day #{it}" }, true ]
+  end
+
+  # WHY: GHI-608 AC3. Answering on To do takes an event off it at once, and the next page still starts after the last event shown rather than 10 rows down.
+  it "skips no event on To do when events answered there leave it before Load more" do
+    member = create(:member, :active)
+    days = upcoming_days(member, 1..15, asked: true)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, scope: "to_do")
+    answer_yes days[0]
+    answer_yes days[1]
+    answer_yes days[2]
+    click_link "Load more"
+
+    expect(page).to have_css("#events_list > li", count: 12)
+    expect(row_names).to eq (4..15).map { "Day #{it}" }
+  end
+
+  # WHY: GHI-608 AC3. "Not answered" drops an answered event from any tab, Upcoming included.
+  it "skips no event on Upcoming with Not answered on when events answered there leave it before Load more" do
+    member = create(:member, :active)
+    days = upcoming_days(member, 1..15, asked: true)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, answer: %w[ not_answered ])
+    answer_yes days[0]
+    answer_yes days[1]
+    answer_yes days[2]
+    click_link "Load more"
+
+    expect(page).to have_css("#events_list > li", count: 12)
+    expect(row_names).to eq (4..15).map { "Day #{it}" }
+  end
+
+  # WHY: GHI-608 AC3. The cursor is a position, so answering the last event of the first page after "Load more" keeps every other loaded row through the refresh that follows.
+  it "keeps every loaded event on To do when the event the cursor names is answered after Load more" do
+    member = create(:member, :active)
+    days = upcoming_days(member, 1..15, asked: true)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, scope: "to_do")
+    click_link "Load more"
+    expect(page).to have_css("#events_list > li", count: 15)
+    answer_yes days[9]
+
+    expect(page).to have_css("#events_list > li", count: 14)
+    expect(row_names).to eq ((1..9).to_a + (11..15).to_a).map { "Day #{it}" }
+  end
+
+  # WHY: GHI-608 AC5. "Load more" leaves its cursor in the URL, so a reload draws the rows the reader had loaded.
+  it "keeps the loaded events through a reload" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..25)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+    expect(page).to have_css("#events_list > li", count: 20)
+    refresh
+
+    expect(page).to have_css("#events_list > li", count: 20)
+    expect(page).to have_link "Load more"
+  end
+
+  # WHY: GHI-608 AC5. Back from an event lands on the list as it was loaded, the page being exempt from Turbo's cache and drawn again from its URL.
+  it "keeps the loaded events on Back from an event" do
+    member = create(:member, :active)
+    days = upcoming_days(member, 1..25)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+    click_link "Day 15"
+    expect(page).to have_current_path group_event_path(member.group, days[14])
+    go_back
+
+    expect(page).to have_css("#events_list > li", count: 20)
+  end
+
+  # WHY: GHI-608 AC7. While a page loads the link stays focusable, says it is busy, shows its spinner and starts no second load, so the page's request is held and never answered. daisyUI already takes pointer events off a busy button, so the second press is Enter on the link still focused.
+  it "marks Load more busy with a spinner while its page loads, and ignores a second press" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..25)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    hold_next_pages
+    click_link "Load more"
+    expect(page).to have_css("a[aria-disabled=true] .loading-spinner", visible: :visible)
+    find_link("Load more").send_keys(:enter)
+
+    expect(page.evaluate_script(%([ window.heldPages.length, document.querySelector("a[aria-disabled=true]").tabIndex ]))).to eq [ 1, 0 ]
+  end
+
+  # WHY: GHI-608 AC7. The link pressed is gone once its page loads, so focus lands on the first new row's name, and the status region says what loaded.
+  it "moves focus to the first new event's name and says what loaded" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..15)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+
+    expect(page).to have_css("#events_status", text: "5 more events loaded", visible: :all)
+    expect(page.evaluate_script("document.activeElement.textContent")).to eq "Day 11"
+  end
+
+  # WHY: GHI-608 AC7. The appended rows, the next link and the status region pass axe, in each theme.
+  it "passes axe after Load more, in organic" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..25)
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+
+    expect(page).to have_css("#events_list > li", count: 20).and be_accessible
+  end
+
+  it "passes axe after Load more, in organic-dark" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..25)
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+
+    expect(page).to have_css("#events_list > li", count: 20).and be_accessible
+  end
+
+  # Events on fixed days ahead, named by their day, so a page's rows read in order; `asked:` puts the member's question under each.
+  def upcoming_days(member, days, asked: false)
+    days.map do |day|
+      create(:event, group: member.group, creator: member, name: "Day #{day}", status: :confirmed, starts_at: Time.utc(2030, 1, day, 18), ends_at: Time.utc(2030, 1, day, 19)).tap do |event|
+        create(:registration, event:, member:, status: :response_requested) if asked
+      end
+    end
+  end
+
+  def row_names = all("#events_list > li div.min-w-0 > a").map(&:text)
+
+  # Answered in place, and waited for until the refresh has taken the row off the list.
+  def answer_yes(event)
+    within("##{ActionView::RecordIdentifier.dom_id(event)}") { click_button "Yes" }
+    expect(page).to have_no_css "##{ActionView::RecordIdentifier.dom_id(event)}"
+  end
+
+  # WHY: every fetch for a next page is held in the page, never answered, and counted in `window.heldPages`. It is held at the browser's network boundary because Cuprite continues an intercepted request itself; Turbo fetches through the global `fetch`, so wrapping it holds the frame's request.
+  def hold_next_pages
+    page.execute_script(%(window.heldPages = []; const fetch = window.fetch; window.fetch = (input, init) => String(input.url || input).includes("after=") ? new Promise(() => window.heldPages.push(input)) : fetch(input, init)))
+  end
+
   # A Turbo visit away and Back, the way a member leaves the list and returns, where a `visit` would be a full page load.
   def leave_for_a_new_event_and_come_back(group)
     click_link "New event"
