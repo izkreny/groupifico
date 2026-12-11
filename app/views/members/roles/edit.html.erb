@@ -5,7 +5,7 @@
 <%= render "shared/page_header", title: "Edit roles", back: group_member_path(@group, @member) %>
 
 <div class="flex flex-col gap-4 w-full">
-  <%= render "members/unverified_address", member: @member %>
+  <%= render "members/unverified_email_address", member: @member %>
 
   <h2 class="text-record wrap-anywhere"><%= @member.full_name %></h2>
 

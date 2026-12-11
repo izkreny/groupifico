@@ -6,7 +6,7 @@
 <% removable = allowed_to?(:destroy?, @status_change) && @status_change.removable? %>
 <% id = dom_id(@status_change, :confirm_delete) %>
 <%= render layout: "shared/confirm_scope", locals: { enabled: removable, classes: "flex flex-col gap-4 w-full" } do %>
-  <%= render "members/unverified_address", member: @member %>
+  <%= render "members/unverified_email_address", member: @member %>
 
   <h2 class="text-record wrap-anywhere"><%= @member.full_name %></h2>
 
