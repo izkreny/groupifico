@@ -15,4 +15,6 @@ Rails.application.configure do
   # WHY: a header rather than a `robots.txt` rule, which stays open, because a crawler kept out there never fetches the page that says not to index it; merged so Rails' own default headers stay.
   config.action_dispatch.default_headers = config.action_dispatch.default_headers.merge("x-robots-tag" => "noindex, nofollow")
   config.public_file_server.headers = config.public_file_server.headers.merge("x-robots-tag" => "noindex, nofollow")
+
+  config.x.demo_banner = true
 end

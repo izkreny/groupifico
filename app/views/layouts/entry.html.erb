@@ -10,6 +10,8 @@
         change shape. Tailwind 4 has no named `max-w-*` at 40rem, which is why it is an arbitrary
         value here as it is there. %>
     <div class="w-full max-w-[40rem] mx-auto min-h-dvh flex flex-col">
+      <%= render "layouts/demo_banner" %>
+
       <%# A `p` rather than a heading: every screen inside carries its own `h1`, and a masthead
           that competed with it would leave the page with two. %>
       <header class="px-4 py-3 text-center">
