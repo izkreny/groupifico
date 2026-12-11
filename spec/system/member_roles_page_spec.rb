@@ -76,6 +76,21 @@ RSpec.describe "The member roles page", type: :system do
     expect(target.reload.roles).to be_empty
   end
 
+  # WHY: #586 AC1 and AC3, pressed in a browser: the owner sets an invitee's roles before their Join, under the warning that the address is unproven.
+  it "saves an invited member's roles under the warning that their address is not confirmed" do
+    owner   = create(:member, :active, :owner, :with_all_attributes)
+    invitee = create(:member, :invited, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit group_member_path(invitee.group, invitee)
+    click_link "Edit roles"
+    expect(page).to paint(".alert-warning").and be_accessible
+    check "Owner"
+    click_button "Save changes"
+
+    expect(page).to have_text("Roles were successfully updated.").and have_css("main nav.tabs a[aria-current=page]", text: "Roles (1)")
+  end
+
   # WHY: GHI-547 N3. A locked switch shows on and says what includes it, so it is never offered as a change it cannot make; switching the broader role off hands each switch back the member's own state.
   it "locks the roles Owner includes, on and named, and hands each back its own state once Owner is off" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
