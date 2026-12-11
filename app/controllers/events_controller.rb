@@ -27,7 +27,7 @@ class EventsController < ApplicationController
     @page = Event::Page.new(@filter.apply(events.preloaded), after: params[:after], descending: @filter.descending?)
 
     # WHY: keyed on the frame's own id rather than on `turbo_frame_request?`, because the filter sheet's count is a frame on this same URL and needs the whole list's response to find its own frame in.
-    if request.headers["Turbo-Frame"] == NEXT_PAGE
+    if turbo_frame_request_id == NEXT_PAGE
       render :next_page
     else
       @counts = @filter.counts(events)
