@@ -10,9 +10,13 @@ class Groups::InvitationsController < ApplicationController
   before_action :set_member, only: :show
   before_action :set_invited_member, only: %i[ update destroy ]
 
-  # WHY: the link join page's own template, so an invitee and a link joiner end on one screen; it reads `@group` and `@member`, and a member of any status gets the answer that page gives them.
+  # WHY: the link join page's own template, so an invitee and a link joiner end on one screen; it reads `@group` and `@member`. A member who belongs, whom a manager moved out of invited before their Join, opens the group their invitation was for instead, and one who left gets the answer that page gives them.
   def show
-    render "join_requests/new"
+    if @member.active? || @member.paused?
+      redirect_to group_path(@group)
+    else
+      render "join_requests/new"
+    end
   end
 
   def update

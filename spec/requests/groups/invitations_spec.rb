@@ -37,14 +37,37 @@ RSpec.describe "Groups::Invitations", type: :request do
       end
     end
 
+    # WHY: #586 AC6, an invitee whose status a manager changed before their Join, opening the link they were sent.
     context "when signed in as an active member" do
-      it "tells them they are already in the group, offering no Join" do
+      it "opens the group" do
         member = create(:member, :active)
         sign_in_as member.user
 
         get group_invitation_path(member.group)
 
-        expect(page_text(response.body)).to include("You are already in this group.")
+        expect(response).to redirect_to group_path(member.group)
+      end
+    end
+
+    context "when signed in as a paused member" do
+      it "opens the group (#586 AC6)" do
+        member = create(:member, :paused)
+        sign_in_as member.user
+
+        get group_invitation_path(member.group)
+
+        expect(response).to redirect_to group_path(member.group)
+      end
+    end
+
+    context "when signed in as a member who left" do
+      it "tells them they left, offering no Join" do
+        member = create(:member, :inactive)
+        sign_in_as member.user
+
+        get group_invitation_path(member.group)
+
+        expect(page_text(response.body)).to include("You left this group.")
         expect(response.body).not_to include(%(value="patch"))
       end
     end
