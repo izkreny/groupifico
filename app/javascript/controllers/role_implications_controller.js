@@ -30,15 +30,6 @@ export default class extends Controller {
     })
   }
 
-  // WHY: a form reset returns each switch to the state it was drawn with but leaves the locks' disabled flags behind, so every row is unlocked before the locks are drawn again.
-  restart() {
-    this.roleTargets.forEach((row) => {
-      this.box(row).disabled = false
-      this.held(row).disabled = true
-    })
-    this.lock()
-  }
-
   box(row) {
     return row.querySelector("input[type=checkbox]")
   }

@@ -3,6 +3,15 @@ module MembersHelper
 
   RoleChoice = Data.define(:name, :label, :description, :implied)
 
+  # The Roles tab's table and the roles form's, styled as one. WHY the body's classes: the last row keeps its divider from `sm` up, written as daisyUI mixes it, as the Status history table does; on a phone the list ends on its last row.
+  ROLE_TABLE = {
+    heading: "px-0 text-xs font-semibold uppercase tracking-wider text-muted",
+    cell: "px-0 py-3 align-top",
+    body: "sm:[&>tr:last-child>td]:border-b sm:[&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]"
+  }.freeze
+
+  def role_table_class(part) = ROLE_TABLE.fetch(part)
+
   # WHY: whole class names rather than a `badge-#{…}` built from the status, because Tailwind compiles only the names it finds written out.
   STATUS_BADGE_CLASSES = { "invited" => "badge-soft badge-info", "active" => "badge-soft badge-success", "paused" => "badge-soft badge-warning", "inactive" => "badge-ghost" }.freeze
 

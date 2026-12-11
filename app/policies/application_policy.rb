@@ -19,7 +19,7 @@ class ApplicationPolicy < ActionPolicy::Base
   # nobody may say about themselves are writes like any other, and a rule absent from this list is
   # read: a paused member would keep it while losing `update?`, which is the one combination either
   # must never allow. `Members::RolesController` and the member page's Roles tab ask
-  # `manage_roles?` directly, so its entry is what refuses a paused owner both; `manage_answers?` is
+  # `manage_roles?` directly, so its entry is what refuses a paused owner Edit roles, the form and the save; `manage_answers?` is
   # asked only after `update?`, whose refusal comes first.
   WRITE_RULES = %i[ create? edit? update? destroy? manage_roles? manage_answers? ].freeze
 

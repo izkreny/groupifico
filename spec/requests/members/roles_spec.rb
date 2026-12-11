@@ -3,6 +3,72 @@ require "rails_helper"
 RSpec.describe "Members::Roles", type: :request do
   def role_names(member) = member.reload.roles.map(&:name).sort
 
+  describe "GET /groups/:group_id/members/:member_id/roles/edit" do
+    context "when not signed in" do
+      it "redirects to the sign-in page" do
+        member = create(:member, :active)
+
+        get edit_group_member_roles_path(member.group, member)
+
+        expect(response).to redirect_to new_session_path(return_to: request.fullpath)
+      end
+    end
+
+    context "when signed in as an owner" do
+      # WHY: GHI-547 AC4.
+      it "offers a switch per role, on for the roles the member holds, Cancel, and No changes to save drawn disabled" do
+        actor  = create(:member, :active, :owner)
+        target = create(:member, :active, :events_administrator, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(target.group, target)
+
+        form = Nokogiri::HTML(response.body).at_css("main form[action='#{group_member_roles_path(target.group, target)}']")
+        switches = form.css("input[type=checkbox][role=switch][name='member[roles][]']")
+        expect(switches.map { [ it["value"], it["checked"].present? ] }).to eq [ [ "owner", false ], [ "administrator", false ], [ "events_administrator", true ], [ "members_administrator", false ] ]
+        expect(form.css("tbody tr td:first-child label").map(&:text)).to eq [ "Owner", "Administrator", "Events administrator", "Members administrator" ]
+        save = form.at_css("button[type=submit]")
+        expect([ form.css("a.btn").map { it.text.squish }, save["disabled"].present?, save.at_css("[data-unsaved-changes-target=clean]:not([hidden])").text, save.at_css("[data-unsaved-changes-target=dirty][hidden]").text ]).to eq [ [ "Cancel" ], true, "No changes to save", "Save changes" ]
+      end
+
+      # WHY: GHI-547 AC4; each switch is described by its role's sentence and by a note naming what includes it, empty until a broader role locks it, and each row names the narrower roles it locks.
+      it "describes each switch with its role's sentence and names the narrower roles it implies" do
+        actor = create(:member, :active, :owner)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(actor.group, actor)
+
+        html = Nokogiri::HTML(response.body)
+        descriptions = html.css("main input[role=switch]").map { it["aria-describedby"].split.map { |id| html.at_css("##{id}").text.strip } }
+        implied = html.css("main [data-role-implications-target=role]").map { JSON.parse(it["data-implies"]) }
+        expect(descriptions).to eq [ [ "Manages everything, including the group itself and members' roles.", "" ], [ "Manages members and events.", "" ], [ "Manages the group's events.", "" ], [ "Manages the group's members.", "" ] ]
+        expect(implied).to eq [ %w[administrator events_administrator members_administrator], %w[events_administrator members_administrator], [], [] ]
+      end
+    end
+
+    # WHY: GHI-547 AC7; every column but the owner's, and a paused owner, is refused the form, so nobody is offered switches whose save is refused.
+    {
+      "an administrator" => [ :active, :administrator ],
+      "a members administrator" => [ :active, :members_administrator ],
+      "an events administrator" => [ :active, :events_administrator ],
+      "a member holding no role" => [ :active ],
+      "a paused owner" => [ :paused, :owner ]
+    }.each do |reader, traits|
+      context "when signed in as #{reader}" do
+        it "refuses the form" do
+          actor  = create(:member, *traits)
+          target = create(:member, :active, group: actor.group)
+          sign_in_as(actor.user)
+
+          get edit_group_member_roles_path(target.group, target)
+
+          expect(response).to redirect_to root_path
+          expect(flash[:alert]).to be_present
+        end
+      end
+    end
+  end
+
   describe "PATCH /groups/:group_id/members/:member_id/roles" do
     context "when not signed in" do
       it "redirects to the sign-in page and changes nothing" do

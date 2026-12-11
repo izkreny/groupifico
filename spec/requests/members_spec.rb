@@ -900,7 +900,7 @@ RSpec.describe "Members", type: :request do
         html = Nokogiri::HTML(response.body)
         rows = html.css("#roles tbody tr").map { |row| row.css("td").map { it.text.squish } }
         expect(rows).to eq [ [ "Events administrator Manages the group's events.", "Manages the group's events." ], [ "Members administrator Manages the group's members.", "Manages the group's members." ] ]
-        expect(html.css("#roles input, #roles form")).to be_empty
+        expect(html.css("#roles a, #roles input, #roles form")).to be_empty
       end
 
       # WHY: GHI-547 AC3.
@@ -1003,7 +1003,7 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).css("#roles input, #roles form")).to be_empty
+        expect(Nokogiri::HTML(response.body).css("#roles a, #roles input, #roles form")).to be_empty
       end
 
       # WHY: GHI-547 AC8.
@@ -1254,33 +1254,18 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when signed in as an owner" do
-      # WHY: GHI-547 AC4.
-      it "offers a switch per role, on for the roles the member holds, and Reset and Save changes drawn hidden" do
+      # WHY: GHI-547 AC4; the tab draws the held roles as every reader sees them, and Edit roles opens the switches on their own page.
+      it "offers Edit roles above the roles the member holds" do
         actor  = create(:member, :active, :owner)
         target = create(:member, :active, :events_administrator, group: actor.group)
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
 
-        form = Nokogiri::HTML(response.body).at_css("#roles form[action='#{group_member_roles_path(target.group, target)}']")
-        switches = form.css("input[type=checkbox][role=switch][name='member[roles][]']")
-        expect(switches.map { [ it["value"], it["checked"].present? ] }).to eq [ [ "owner", false ], [ "administrator", false ], [ "events_administrator", true ], [ "members_administrator", false ] ]
-        expect(form.css("tbody tr td:first-child label").map(&:text)).to eq [ "Owner", "Administrator", "Events administrator", "Members administrator" ]
-        expect(form.at_css("[data-unsaved-changes-target=actions][hidden]").css("button").map { it.text.squish }).to eq [ "Reset", "Save changes" ]
-      end
-
-      # WHY: GHI-547 AC4; each switch is described by its role's sentence and by a note naming what includes it, empty until a broader role locks it, and each row names the narrower roles it locks.
-      it "describes each switch with its role's sentence and names the narrower roles it implies" do
-        actor = create(:member, :active, :owner)
-        sign_in_as(actor.user)
-
-        get group_member_path(actor.group, actor)
-
         html = Nokogiri::HTML(response.body)
-        descriptions = html.css("#roles input[role=switch]").map { it["aria-describedby"].split.map { |id| html.at_css("##{id}").text.strip } }
-        implied = html.css("#roles [data-role-implications-target=role]").map { JSON.parse(it["data-implies"]) }
-        expect(descriptions).to eq [ [ "Manages everything, including the group itself and members' roles.", "" ], [ "Manages members and events.", "" ], [ "Manages the group's events.", "" ], [ "Manages the group's members.", "" ] ]
-        expect(implied).to eq [ %w[administrator events_administrator members_administrator], %w[events_administrator members_administrator], [], [] ]
+        expect(html.css("#roles a").map { [ it.text.squish, it["href"] ] }).to eq [ [ "Edit roles", edit_group_member_roles_path(target.group, target) ] ]
+        expect(html.css("#roles tbody tr td:first-child span.font-semibold").map(&:text)).to eq [ "Events administrator" ]
+        expect(html.css("#roles input, #roles form")).to be_empty
       end
 
       # WHY: GHI-477 AC2.
@@ -1315,7 +1300,7 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).css("#roles input, #roles form")).to be_empty
+        expect(Nokogiri::HTML(response.body).css("#roles a, #roles input, #roles form")).to be_empty
       end
 
       # WHY: GHI-477 AC2.
@@ -1350,7 +1335,7 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(target.group, target)
 
-        expect(Nokogiri::HTML(response.body).css("#roles input, #roles form")).to be_empty
+        expect(Nokogiri::HTML(response.body).css("#roles a, #roles input, #roles form")).to be_empty
       end
     end
 
@@ -1365,7 +1350,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("#roles input, #roles form")).to be_empty
+        expect(html.css("#roles a, #roles input, #roles form")).to be_empty
         expect(html.css("#roles tbody tr td:first-child span.font-semibold").map(&:text)).to eq [ "Events administrator" ]
       end
     end
@@ -1822,7 +1807,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(owner.group, invited)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("#roles input, #roles form")).to be_empty
+        expect(html.css("#roles a, #roles input, #roles form")).to be_empty
         expect(html.css("form[action='#{group_member_path(owner.group, invited)}']")).to be_empty
       end
 

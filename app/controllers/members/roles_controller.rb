@@ -7,8 +7,12 @@ class Members::RolesController < ApplicationController
   include MemberScoped
   include OwnerlessGroupRefusal
 
-  # WHY: `manage_roles?` asked directly, the owner's two rows of docs/AUTHORIZATION.md, so a save from anyone it refuses is refused whatever it carries, unchanged roles included.
-  # WHY: `update!`, because the save is the roles alone and the one refusal it can meet, the last owner's, raises `RecordNotDestroyed`, which `OwnerlessGroupRefusal` answers; the member page holds the form, so there is no form here to render an error on.
+  # WHY: both actions ask `manage_roles?` directly, the owner's two rows of docs/AUTHORIZATION.md, so a member it refuses gets no form to fill, and a save from anyone it refuses is refused whatever it carries, unchanged roles included.
+  def edit
+    authorize! @member, to: :manage_roles?
+  end
+
+  # WHY: `update!`, because the save is the roles alone and the one refusal it can meet, the last owner's, raises `RecordNotDestroyed`, which `OwnerlessGroupRefusal` answers on the member page with its alert.
   def update
     authorize! @member, to: :manage_roles?
 

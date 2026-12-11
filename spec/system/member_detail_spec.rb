@@ -280,8 +280,8 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_field "Start date", with: Date.current.iso8601
   end
 
-  # WHY: GHI-547 AC4; an owner gets every control the page draws, the switches and the bin included.
-  it "paints the Roles tab's switches and the bin for an owner in light on a phone, with no accessibility violations" do
+  # WHY: GHI-547 AC4; an owner gets every control the member page draws, Edit roles and the bin included, and Edit roles opens the switches.
+  it "offers an owner Edit roles and the bin on a phone, with no accessibility violations" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
@@ -291,20 +291,37 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(rendered_colour_scheme).to eq "light"
+    expect(page).to have_css("##{ActionView::RecordIdentifier.dom_id(target)} button[aria-label='Remove #{target.full_name}']").and have_link("Edit roles").and be_accessible
+
+    click_link "Edit roles"
+
+    expect(page).to have_current_path edit_group_member_roles_path(target.group, target)
+  end
+
+  # WHY: GHI-547 AC4.
+  it "paints the roles form's switches in light on a phone, with no accessibility violations" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit edit_group_member_roles_path(target.group, target)
+
+    expect(rendered_colour_scheme).to eq "light"
     expect(role_switch_colour("events_administrator")).to eq [ true, true ]
-    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(target)} button[aria-label='Remove #{target.full_name}']"
     expect(page).to have_checked_field("Events administrator").and be_accessible
   end
 
   # WHY: GHI-547 AC4.
-  it "paints the Roles tab's switches and the bin for an owner in dark on a desktop, with no accessibility violations" do
+  it "paints the roles form's switches in dark on a desktop, with no accessibility violations" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
     prefer_colour_scheme :dark
     resize_to ViewportHelper::DESKTOP
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
 
     expect(rendered_colour_scheme).to eq "dark"
     expect(role_switch_colour("events_administrator")).to eq [ true, true ]
@@ -329,38 +346,51 @@ RSpec.describe "The member detail page", type: :system do
   # WHY: GHI-547 AC9's phone half: the heading row hides and the description stacks under its role, so the table reads as a list with a line between rows only.
   it "draws the Roles tab as a list on a phone, a line between rows and none under the last" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
-    visit group_member_path(owner.group, owner)
+    visit group_member_path(target.group, target)
 
-    expect(roles_layout).to eq({ "head" => [], "columns" => 2, "lines" => [ "1px", "1px", "1px", "0px" ] })
+    expect(roles_layout("#roles table")).to eq({ "head" => [], "columns" => 1, "lines" => [ "1px", "1px", "0px" ] })
   end
 
   # WHY: GHI-547 AC9's desktop half: the Status history table's shape, Role and Description columns and every line kept.
   it "draws the Roles tab as a table on a desktop, every line kept" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :with_all_attributes, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
     sign_in_as owner.user
     resize_to ViewportHelper::DESKTOP
 
-    visit group_member_path(owner.group, owner)
+    visit group_member_path(target.group, target)
 
-    expect(roles_layout).to eq({ "head" => [ "ROLE", "DESCRIPTION", "Held" ], "columns" => 3, "lines" => [ "1px", "1px", "1px", "1px" ] })
+    expect(roles_layout("#roles table")).to eq({ "head" => [ "ROLE", "DESCRIPTION" ], "columns" => 2, "lines" => [ "1px", "1px", "1px" ] })
   end
 
-  # WHY: GHI-547 AC5, pressed in a browser: the switches post what they show.
+  # WHY: GHI-547 AC9, the roles form drawn as the Roles tab's table, a column more for the switches.
+  it "draws the roles form as the Roles tab's table on a desktop, a column more for the switches" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    sign_in_as owner.user
+    resize_to ViewportHelper::DESKTOP
+
+    visit edit_group_member_roles_path(owner.group, owner)
+
+    expect(roles_layout("main form table")).to eq({ "head" => [ "ROLE", "DESCRIPTION", "Held" ], "columns" => 3, "lines" => [ "1px", "1px", "1px", "1px" ] })
+  end
+
+  # WHY: GHI-547 AC5, pressed in a browser: the switches post what they show, and the save lands back on the member's Roles tab.
   it "revokes every role once every switch is off and Save changes is pressed" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
     sign_in_as owner.user
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
     uncheck "Administrator"
     uncheck "Events administrator"
     click_button "Save changes"
 
-    expect(page).to have_text "Roles were successfully updated."
-    expect(page).to have_css "main nav.tabs a[aria-current=page]", text: "Roles (0)"
+    expect(page).to have_current_path group_member_path(target.group, target)
+    expect(page).to have_text("Roles were successfully updated.").and have_css("main nav.tabs a[aria-current=page]", text: "Roles (0)")
     expect(target.reload.roles).to be_empty
   end
 
@@ -370,17 +400,17 @@ RSpec.describe "The member detail page", type: :system do
     target = create(:member, :active, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
     check "Owner"
 
     colour_of = ->(selector) { page.evaluate_script "getComputedStyle(document.querySelector(arguments[0])).color", selector }
 
-    expect(page).to have_css "#roles [data-implied]", count: 3
-    expect(colour_of["#roles [data-implied] label"]).not_to eq colour_of["#roles [data-role-implications-target=role]:not([data-implied]) label"]
+    expect(page).to have_css "main [data-implied]", count: 3
+    expect(colour_of["main [data-implied] label"]).not_to eq colour_of["main [data-role-implications-target=role]:not([data-implied]) label"]
 
     uncheck "Owner"
 
-    expect(page).to have_no_css "#roles [data-implied]"
+    expect(page).to have_no_css "main [data-implied]"
   end
 
   # WHY: GHI-547 N3. A locked switch shows on and says what includes it, so it is never offered as a change it cannot make; switching the broader role off hands each switch back the member's own state.
@@ -389,7 +419,7 @@ RSpec.describe "The member detail page", type: :system do
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
     check "Owner"
 
     expect(role_switches).to eq [ [ "owner", true, false, "" ], [ "administrator", true, true, "Included with Owner." ], [ "events_administrator", true, true, "Included with Owner." ], [ "members_administrator", true, true, "Included with Owner." ] ]
@@ -405,7 +435,7 @@ RSpec.describe "The member detail page", type: :system do
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
     check "Owner"
     click_button "Save changes"
 
@@ -413,83 +443,40 @@ RSpec.describe "The member detail page", type: :system do
     expect(target.reload.role_names).to contain_exactly "owner", "events_administrator"
   end
 
-  # WHY: GHI-547 N3. Reset and Save changes show only while a save would change something: drawn hidden, shown on a change, hidden again once the switches are back where they were.
-  it "draws no Reset or Save changes while the switches hold what the member holds" do
+  # WHY: GHI-547 N3. The save says whether there is anything to save: No changes to save, disabled, until a switch changes what it would post, and again once the switches are back where they were.
+  it "offers No changes to save, disabled, while the switches hold what the member holds" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
 
-    expect(page).to have_css("#roles [data-implied]", count: 2).and have_no_button("Reset").and have_no_button("Save changes")
+    expect(page).to have_css("main [data-implied]", count: 2).and have_button("No changes to save", disabled: true)
   end
 
   # WHY: GHI-547 N3.
-  it "shows Reset and Save changes once a switch changes what the save would post" do
+  it "offers Save changes once a switch changes what the save would post" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
     check "Members administrator"
 
-    expect(page).to have_button("Reset").and have_button("Save changes")
+    expect(page).to have_button("Save changes", disabled: false).and have_no_text("No changes to save")
   end
 
   # WHY: GHI-547 N3.
-  it "hides Reset and Save changes again once the switch is turned back by hand" do
+  it "goes back to No changes to save once the switch is turned back by hand" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
-    visit group_member_path(target.group, target)
+    visit edit_group_member_roles_path(target.group, target)
     check "Members administrator"
     uncheck "Members administrator"
 
-    expect(page).to have_no_button("Reset").and have_no_button("Save changes")
-  end
-
-  # WHY: GHI-547 N3. Reset hands every switch back what the member holds, the locks included, and the buttons go with it.
-  it "puts every switch back as the member holds it when Reset is pressed" do
-    owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
-    sign_in_as owner.user
-
-    visit group_member_path(target.group, target)
-    check "Owner"
-    click_button "Reset"
-
-    expect(role_switches).to eq [ [ "owner", false, false, "" ], [ "administrator", false, false, "" ], [ "events_administrator", true, false, "" ], [ "members_administrator", false, false, "" ] ]
-    expect(page).to have_no_button("Save changes")
-  end
-
-  # WHY: GHI-547 N3. The save redirects back to the page, which Turbo morphs, and a morph sets every attribute back to the server's, so the grey has to survive it.
-  it "keeps the grey on the roles a saved role implies once the page has redrawn" do
-    owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "events_administrator") ])
-    sign_in_as owner.user
-
-    visit group_member_path(target.group, target)
-    check "Administrator"
-    click_button "Save changes"
-
-    expect(page).to have_text "Roles were successfully updated."
-    expect(page).to have_css "#roles [data-implied] input[role=switch]:disabled:checked", count: 2
-  end
-
-  # WHY: GHI-547 N3. After a save the comparison starts from the saved roles, so turning a switch back to what the member held before the save is a change.
-  it "measures changes from the saved roles once a save has redrawn the page" do
-    owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, :with_all_attributes, group: owner.group)
-    sign_in_as owner.user
-
-    visit group_member_path(target.group, target)
-    check "Members administrator"
-    click_button "Save changes"
-    expect(page).to have_text("Roles were successfully updated.").and have_no_button("Save changes")
-    uncheck "Members administrator"
-
-    expect(page).to have_button "Save changes"
+    expect(page).to have_button("No changes to save", disabled: true)
   end
 
   # WHY: GHI-547 AC8.
@@ -730,7 +717,7 @@ RSpec.describe "The member detail page", type: :system do
   def role_switch_colour(name)
     page.evaluate_async_script(<<~JS)
       const done = arguments[0]
-      const toggle = document.querySelector(`#roles input[role=switch][value=#{name}]`)
+      const toggle = document.querySelector(`main input[role=switch][value=#{name}]`)
       Promise.all(toggle.getAnimations().map(animation => animation.finished)).then(() => {
         const probe = toggle.parentElement.appendChild(document.createElement("span"))
         probe.style.color = "var(--color-success)"
@@ -741,12 +728,12 @@ RSpec.describe "The member detail page", type: :system do
     JS
   end
 
-  # WHY: the Roles tab as laid out: the heading row's words where it shows, how many cells of a row show, and the line under each row's first cell.
-  def roles_layout
+  # WHY: a roles table as laid out: the heading row's words where it shows, how many cells of a row show, and the line under each row's first cell.
+  def roles_layout(table)
     page.evaluate_script(<<~JS)
       (() => {
-        const rows = [...document.querySelectorAll("#roles tbody tr")]
-        const head = [...document.querySelectorAll("#roles thead th")].filter((th) => th.offsetParent).map((th) => th.innerText.trim())
+        const rows = [...document.querySelectorAll("#{table} tbody tr")]
+        const head = [...document.querySelectorAll("#{table} thead th")].filter((th) => th.offsetParent).map((th) => th.innerText.trim())
         return { head, columns: [...rows[0].cells].filter((cell) => getComputedStyle(cell).display !== "none").length, lines: rows.map((row) => getComputedStyle(row.cells[0]).borderBottomWidth) }
       })()
     JS
@@ -755,7 +742,7 @@ RSpec.describe "The member detail page", type: :system do
   # WHY: each switch as the reader sees it: its role, whether it shows on, whether it is locked, and the note naming what includes it.
   def role_switches
     page.evaluate_script(<<~JS)
-      [...document.querySelectorAll("#roles input[role=switch]")].map((box) => [ box.value, box.checked, box.disabled, document.getElementById(box.getAttribute("aria-describedby").split(" ")[1]).textContent ])
+      [...document.querySelectorAll("main input[role=switch]")].map((box) => [ box.value, box.checked, box.disabled, document.getElementById(box.getAttribute("aria-describedby").split(" ")[1]).textContent ])
     JS
   end
 end

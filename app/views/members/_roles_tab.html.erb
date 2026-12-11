@@ -1,79 +1,34 @@
 <%# locals: (group:, member:, namespace: nil) %>
 <%#
-  The member's roles, the member page's first tab. Every reader sees the roles held, each with its description; the owner, whom `manage_roles?` admits, sees all four with a switch each instead, and saves them here.
+  The member's roles, the member page's first tab. Every reader sees the roles held, each with its description; the owner, whom `manage_roles?` admits, also gets Edit roles, which opens them as switches on their own page, as Add status change opens its form.
   One table at every width: on a phone its heading row hides and each description stacks under its role, so it reads as a list with a line between rows only; from `sm` up it is the Status history tab's table, every line kept.
 %>
 <%# WHY: `namespace` prefixes the ids, because the styleguide draws the tab once per theme on one page. %>
-<% may_edit = allowed_to?(:manage_roles?, member) %>
-<% choices = may_edit ? role_choices : role_choices.select { member.role_names.include?(it.name) } %>
-<% heading = "px-0 text-xs font-semibold uppercase tracking-wider text-muted" %>
-<% cell = "px-0 py-3 align-top" %>
-<%# WHY: the last row keeps its divider from `sm` up, written as daisyUI mixes it, as the Status history table does; on a phone the list ends on its last row. %>
-<% body = "sm:[&>tr:last-child>td]:border-b sm:[&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]" %>
+<% choices = role_choices.select { member.role_names.include?(it.name) } %>
 <section id="<%= [ namespace, "roles" ].compact.join("_") %>" class="flex flex-col gap-3" aria-label="Roles">
-  <% if may_edit %>
-    <%# WHY: the save redirects back here, which Turbo morphs, and a morph sets every attribute back to the server's without reconnecting either controller, so the locks are drawn again and the posted fields read afresh after each one. %>
-    <%= form_with model: member, url: group_member_roles_path(group, member), method: :patch, namespace:, class: "flex flex-col gap-3",
-          data: { controller: "role-implications unsaved-changes",
-                  action: "change->role-implications#lock change->unsaved-changes#compare unsaved-changes:reset->role-implications#restart turbo:morph@window->role-implications#lock turbo:morph@window->unsaved-changes#snapshot" } do |form| %>
-      <%# WHY: an empty name posted ahead of the switches, so a save with every switch off still says "hold no roles" rather than nothing. %>
-      <%= hidden_field_tag "member[roles][]", "", id: nil %>
-
-      <%# WHY: each row's hidden field carries the member's own held state while a broader role locks its switch, per `role_implications_controller.js`; it starts disabled, so only a locked row posts it. %>
-      <table class="table">
-        <thead class="max-sm:hidden">
-          <tr>
-            <th scope="col" class="<%= heading %>">Role</th>
-            <th scope="col" class="<%= heading %>">Description</th>
-            <th scope="col" class="px-0"><span class="sr-only">Held</span></th>
-          </tr>
-        </thead>
-
-        <tbody class="<%= body %>">
-          <%= form.collection_check_boxes :roles, choices, :name, :label, checked: member.role_names, include_hidden: false do |box| %>
-            <% choice = box.object %>
-            <% description_id = form.field_id(:roles, box.value, :description) %>
-            <% included_id = form.field_id(:roles, box.value, :included) %>
-            <tr class="group" data-role-implications-target="role" data-implies="<%= choice.implied.to_json %>">
-              <td class="<%= cell %> pr-4">
-                <%= box.label class: "font-semibold group-data-implied:text-muted" %>
-                <span class="block text-sm text-muted sm:hidden"><%= choice.description %> <span data-included></span></span>
-              </td>
-              <td id="<%= description_id %>" class="<%= cell %> pr-4 text-sm max-sm:hidden"><%= choice.description %> <span id="<%= included_id %>" data-included></span></td>
-              <td class="<%= cell %> text-end">
-                <%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: "#{description_id} #{included_id}" } %>
-                <%= hidden_field_tag "member[roles][]", box.value, id: nil, disabled: true %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-
-      <%# WHY: drawn hidden, and shown by `unsaved_changes_controller.js` only once a switch changes what the save would post. %>
-      <div hidden data-unsaved-changes-target="actions">
-        <%= render layout: "shared/form_actions", locals: { fits_at: 19, classes: "sm:ms-auto sm:w-80" } do %>
-          <%= tag.button type: "button", class: "btn btn-ghost", data: { action: "unsaved-changes#reset" } do %><%= icon :cancel, class: "size-icon-control" %>Reset<% end %>
-          <%= form.button class: "btn btn-primary" do %><%= icon :save, class: "size-icon-control" %>Save changes<% end %>
-        <% end %>
-      </div>
+  <% if allowed_to?(:manage_roles?, member) %>
+    <%= link_to edit_group_member_roles_path(group, member), class: "btn btn-ghost btn-sm text-primary self-start" do %>
+      <%= icon :edit, class: "size-icon-control" %>Edit roles
     <% end %>
-  <% elsif choices.any? %>
+  <% end %>
+
+  <% if choices.any? %>
     <table class="table">
       <thead class="max-sm:hidden">
         <tr>
-          <th scope="col" class="<%= heading %>">Role</th>
-          <th scope="col" class="<%= heading %>">Description</th>
+          <th scope="col" class="<%= role_table_class(:heading) %>">Role</th>
+          <th scope="col" class="<%= role_table_class(:heading) %>">Description</th>
         </tr>
       </thead>
 
-      <tbody class="<%= body %>">
+      <tbody class="<%= role_table_class(:body) %>">
         <% choices.each do |choice| %>
           <tr>
-            <td class="<%= cell %> pr-4">
+            <td class="<%= role_table_class(:cell) %> pr-4">
               <span class="font-semibold"><%= choice.label %></span>
               <span class="block text-sm text-muted sm:hidden"><%= choice.description %></span>
             </td>
-            <td class="<%= cell %> text-sm max-sm:hidden"><%= choice.description %></td>
+            <td class="<%= role_table_class(:cell) %> text-sm max-sm:hidden"><%= choice.description %></td>
           </tr>
         <% end %>
       </tbody>

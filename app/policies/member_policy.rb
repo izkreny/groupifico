@@ -22,8 +22,8 @@ class MemberPolicy < ApplicationPolicy
 
   # Granting or revoking a role, and making another member an owner, are the owner's alone: two
   # rows of the table, one rule, because no mechanism could tell the two apart - the owner role is
-  # granted the same way every other one is. The member page's Roles tab asks it before drawing the
-  # switches, and `Members::RolesController` asks it of the save; an invitation takes no roles at all.
+  # granted the same way every other one is. The member page's Roles tab asks it before drawing Edit
+  # roles, and `Members::RolesController` asks it of the form and of the save; an invitation takes no roles at all.
   def manage_roles? = membership.owner?
 
   private
