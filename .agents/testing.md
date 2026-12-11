@@ -102,7 +102,7 @@ Authorization tests assert the negative space: forbidden access returns the redi
 ## Determinism
 
 - **No `sleep`, ever.** Explicit waits. In Capybara: semantic selectors first (`:label`, `:button`, `:link`, `:field`) and never OR-chained `has_css?` calls. **Never a negation matcher directly after `visit`**, which can be satisfied before the navigation resolves; assert the positive instead. `rubocop-capybara` enforces that last one.
-- **A sheet or dialog is opened through `open_sheet` from `spec/support/pointer_helper.rb` before anything presses or types inside it**: `open_sheet { click_button "Remove" }`. A sheet slides or scales in after `showModal()`, and a press sent while it moves lands on whatever is under the pointer at that moment, so the press is lost in some runs and not others. A sheet that is only read needs no wait, unless the assertion reads its colours or its geometry.
+- **Every sheet or dialog a spec opens is opened through `open_sheet` from `spec/support/pointer_helper.rb`**: `open_sheet { click_button "Remove" }`. A sheet slides and fades in after `showModal()`, so a press sent while it moves lands on whatever is under the pointer, and a colour or layout read measures a sheet that is half-faded or still moving; either passes in some runs and fails in others. The rule has no exception for a sheet that is only read, because an exception is a judgement each new spec has to get right, and a missed one fails only some of the time.
 - **No test interdependencies**: the suite passes under any order.
 - Cover the edges deliberately: nil, empty collections, boundaries.
 - Keep the output clean: a suite where anything new is immediately visible. When silencing noise, the fix may change how a test runs, never what it covers.
