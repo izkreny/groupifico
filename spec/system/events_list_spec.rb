@@ -717,6 +717,21 @@ RSpec.describe "The events list", type: :system do
     expect(page.evaluate_script(%([ window.heldPages.length, document.querySelector("a[aria-disabled=true]").tabIndex ]))).to eq [ 1, 0 ]
   end
 
+  # WHY: GHI-608 AC7. A load that never reaches the server leaves no page loading, so the link drops its busy mark and the next press loads.
+  it "frees Load more for another press when its page fails to load" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..25)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    fail_the_next_page_once
+    click_link "Load more"
+    expect(page).to have_css("a.btn:not([aria-disabled])", text: "Load more")
+    click_link "Load more"
+
+    expect(page).to have_css("#events_list > li", count: 20)
+  end
+
   # WHY: GHI-608 AC7. The link pressed is gone once its page loads, so focus lands on the first new row's name, and the status region says what loaded.
   it "moves focus to the first new event's name and says what loaded" do
     member = create(:member, :active)
@@ -775,6 +790,11 @@ RSpec.describe "The events list", type: :system do
   # WHY: every fetch for a next page is held in the page, never answered, and counted in `window.heldPages`. It is held at the browser's network boundary because Cuprite continues an intercepted request itself; Turbo fetches through the global `fetch`, so wrapping it holds the frame's request.
   def hold_next_pages
     page.execute_script(%(window.heldPages = []; const fetch = window.fetch; window.fetch = (input, init) => String(input.url || input).includes("after=") ? new Promise(() => window.heldPages.push(input)) : fetch(input, init)))
+  end
+
+  # WHY: the first fetch for a next page fails as a dropped connection does, before any response, and every fetch after it goes through.
+  def fail_the_next_page_once
+    page.execute_script(%(const fetch = window.fetch; let failed = false; window.fetch = (input, init) => !failed && String(input.url || input).includes("after=") ? (failed = true, Promise.reject(new TypeError("Failed to fetch"))) : fetch(input, init)))
   end
 
   # A Turbo visit away and Back, the way a member leaves the list and returns, where a `visit` would be a full page load.

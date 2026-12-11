@@ -13,6 +13,11 @@ export default class extends Controller {
     }
   }
 
+  // WHY: a load that never reached the server, such as a dropped connection, leaves the frame as it was, so the link is freed for the next press rather than claiming forever that a load is in flight.
+  release() {
+    this.element.querySelector("a[aria-disabled=true]")?.removeAttribute("aria-disabled")
+  }
+
   // WHY: the rows land through a stream the frame's response carries, after the frame has rendered, so focus waits for that stream's own render and then moves to the first new row's name link, the first link every row starts with.
   focus(event) {
     const stream = event.target
