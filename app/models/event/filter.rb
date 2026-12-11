@@ -10,6 +10,8 @@ class Event::Filter
   ANSWERS = { "yes" => "Yes", "maybe" => "Maybe", "no" => "No", "not_answered" => "Not answered" }.freeze
   # WHY: "Created by me" leads "Managed by me", as the owner settled on PR #636, in the sheet and its chips alike.
   MISCELLANEOUS = { "created" => "Created by me", "managed" => "Managed by me" }.freeze
+  # WHY: the tabs that read newest first, looking back rather than ahead.
+  DESCENDING = %w[ past canceled ].freeze
 
   # WHY: "Not answered" is a place on the event's list with no answer yet, so an event the reader is not listed on has no answer of theirs to match.
   STATUSES = Registration::ANSWERS.index_with { [ it ] }.merge("not_answered" => Registration.statuses.keys - Registration::ANSWERS).freeze
@@ -46,6 +48,8 @@ class Event::Filter
 
   def created? = @created
 
+  def descending? = DESCENDING.include?(scope)
+
   # WHY: only To do, and only for a member who may edit the group's events, carries each event's Who's coming line under its row, since they are the ones who confirm or conclude what it lists and the line is what they judge that by.
   def whos_coming? = scope == "to_do" && may_edit?
 
@@ -79,14 +83,16 @@ class Event::Filter
   end
 
   private
-    # WHY: ordered here because the list had no order of its own: the rows were whatever the database happened to return, which is the same list in a different sequence on a different day.
+    # WHY: ordered here because the list had no order of its own: the rows were whatever the database happened to return, which is the same list in a different sequence on a different day. `id` breaks a tie on `starts_at` in the same direction, so `Event::Page`'s cursor cuts a tab at exactly one place.
     def on_tab(events, tab)
+      direction = DESCENDING.include?(tab) ? :desc : :asc
+
       case tab
-      when "past" then events.past.order(starts_at: :desc)
-      when "to_do" then waiting_on_member(events).order(:starts_at)
-      when "canceled" then events.canceled.order(starts_at: :desc)
-      else events.current_and_upcoming.order(:starts_at)
-      end
+      when "past" then events.past
+      when "to_do" then waiting_on_member(events)
+      when "canceled" then events.canceled
+      else events.current_and_upcoming
+      end.order(starts_at: direction, id: direction)
     end
 
     # WHY: every reason an event waits on this member, joined in one list so an event two reasons put there is listed once: the question their own row asks, which a paused member has none of since they may not answer, and the events waiting on whoever runs them, every one of the group's for a member who may edit the group's events, and otherwise the ones they manage. The events they manage are among the group's, so they are asked for only when the group's are not.
