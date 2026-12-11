@@ -41,3 +41,6 @@ None.
 ## Settled
 
 - ::Q1:: Should an invitee a manager moved to active or paused be redirected from their invitation to the group, as AC6 first read? No: every way in keeps a step the person clicks, so they land on the join page's "You are already in this group." with Open, as on `main`, and AC6 on #586 now says so.
+- ::Q2:: RF1, whether a manager may deactivate an invitee: no, the state machine refuses invited to inactive and neither status form offers it, since an invitee who never joined has nothing to leave.
+- ::Q3:: RF2, whether the warning outlives a move out of invited: no, it stays keyed on an invited member who has never signed in, and #673 refuses the move that would end it early.
+- ::Q4:: RF3, which pages warn: every page that changes an invited member who has never signed in, Edit roles, New status change and the edit page of the invitation's own change, and AC2 and AC3 on #586 now say so.
