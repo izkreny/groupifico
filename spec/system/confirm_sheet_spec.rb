@@ -67,7 +67,7 @@ RSpec.describe "The confirm sheet", type: :system do
       sign_in_as member.user
 
       visit edit_group_path(group)
-      find("button[form='#{dom_id(group, :confirm_delete)}_form']").click
+      open_sheet { find("button[form='#{dom_id(group, :confirm_delete)}_form']").click }
     end
 
     # `.btn-error` rather than `.modal-box`, for the reason `spec/system/groups_index_spec.rb`

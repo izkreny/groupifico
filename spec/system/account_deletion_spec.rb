@@ -26,7 +26,7 @@ RSpec.describe "Deleting my account", type: :system do
       sign_in_as user
 
       visit edit_user_profile_path
-      find("button[form='#{dom_id(user, :confirm_delete)}_form']").click
+      open_sheet { find("button[form='#{dom_id(user, :confirm_delete)}_form']").click }
     end
 
     # WHY: waited until the box's fade-in finishes, because axe measures the colours it sees, and halfway through the fade the block's soft error text reads 3.95:1 against a blend of the sheet and the page behind it.
@@ -113,7 +113,7 @@ RSpec.describe "Deleting my account", type: :system do
       sign_in_as member.user
 
       visit edit_user_profile_path
-      find("button[form='#{dom_id(member.user, :confirm_delete)}_form']").click
+      open_sheet { find("button[form='#{dom_id(member.user, :confirm_delete)}_form']").click }
     end
 
     it "paints the block and keeps the primary disabled whatever is typed" do
@@ -175,7 +175,7 @@ RSpec.describe "Deleting my account", type: :system do
     co_owner = create(:member, :owner, group: member.group)
     sign_in_as member.user
     visit edit_user_profile_path
-    find("button[form='#{dom_id(member.user, :confirm_delete)}_form']").click
+    open_sheet { find("button[form='#{dom_id(member.user, :confirm_delete)}_form']").click }
     fill_in "Type DELETE to confirm", with: "DELETE"
 
     co_owner.inactive!
