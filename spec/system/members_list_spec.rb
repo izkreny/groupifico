@@ -23,7 +23,7 @@ RSpec.describe "The members list", type: :system do
     sign_in_as actor.user
 
     visit group_members_path(actor.group, status: "invited")
-    click_button "Resend invitation to Casey Moreno"
+    open_sheet { click_button "Resend invitation to Casey Moreno" }
 
     expect(page).to have_css "dialog[open]", text: "Send Casey Moreno the invitation again?"
     expect(page).to be_accessible
@@ -576,7 +576,7 @@ RSpec.describe "The members list", type: :system do
       prefer_colour_scheme :light
 
       visit group_members_path(owner.group)
-      click_button "Filter members"
+      open_sheet { click_button "Filter members" }
 
       expect(page).to have_css("dialog#member_filter_dialog[open]").and be_accessible
     end
@@ -588,7 +588,7 @@ RSpec.describe "The members list", type: :system do
       prefer_colour_scheme :dark
 
       visit group_members_path(owner.group)
-      click_button "Filter members"
+      open_sheet { click_button "Filter members" }
 
       expect(page).to have_css("dialog#member_filter_dialog[open]").and be_accessible
     end
@@ -669,7 +669,7 @@ RSpec.describe "The members list", type: :system do
       resize_to ViewportHelper::MOBILE
 
       visit group_members_path(owner.group)
-      click_button "Filter members"
+      open_sheet { click_button "Filter members" }
       clear, show = sheet_buttons
       resize_to [ 260, 700 ]
       narrow_clear, narrow_show = sheet_buttons

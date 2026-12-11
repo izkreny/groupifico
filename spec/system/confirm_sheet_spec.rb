@@ -49,7 +49,7 @@ RSpec.describe "The confirm sheet", type: :system do
     sign_in_as member.user
     visit group_path(member.group)
     click_link "Edit group"
-    find("button[form='#{dom_id(member.group, :confirm_delete)}_form']").click
+    open_sheet { find("button[form='#{dom_id(member.group, :confirm_delete)}_form']").click }
     expect(page).to have_css "dialog[open]"
     record_what_gets_cached
 

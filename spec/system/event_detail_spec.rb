@@ -421,7 +421,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
     open_roster
-    click_button "Response requested from #{long.full_name}"
+    open_sheet { click_button "Response requested from #{long.full_name}" }
 
     expect(page).to have_css "dialog[open] .modal-box", style: { opacity: "1" }
     expect(page.evaluate_script("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
@@ -436,7 +436,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
     open_roster
-    click_button "Response requested from #{long.full_name}"
+    open_sheet { click_button "Response requested from #{long.full_name}" }
 
     expect(page).to have_css "dialog[open] .modal-box", style: { opacity: "1" }
     expect(page.evaluate_script("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
@@ -722,7 +722,7 @@ RSpec.describe "The event detail", type: :system do
 
       expect(page).to have_text "Carla Duke's response was requested again."
       expect(page).to have_current_path group_event_path(event.group, event)
-      click_button "Response requested from Carla Duke"
+      open_sheet { click_button "Response requested from Carla Duke" }
       expect(page).to have_css "dialog[open]", text: "The last request went out less than a minute ago (2 Dec)."
     end
   end
@@ -735,7 +735,7 @@ RSpec.describe "The event detail", type: :system do
     open_roster
     page.execute_script record_turbo_submissions
 
-    click_button "Request response for every reserved spot"
+    open_sheet { click_button "Request response for every reserved spot" }
 
     expect(page).to have_css "dialog[open]", text: "Ask 1 member for a response?"
     expect(page.evaluate_script("window.submitted")).to eq []
@@ -1104,7 +1104,7 @@ RSpec.describe "The event detail", type: :system do
     open_roster
     page.execute_script record_turbo_submissions
 
-    click_button "Request response from all active members"
+    open_sheet { click_button "Request response from all active members" }
 
     expect(page).to have_css "dialog[open]", text: "Ask 2 members for a response?"
     expect(page.evaluate_script("window.submitted")).to eq []

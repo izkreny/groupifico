@@ -333,7 +333,7 @@ RSpec.describe "The event form", type: :system do
     choose "Request response from all active members"
     record_turbo_submissions
 
-    click_button "Create event"
+    open_sheet { click_button "Create event" }
 
     expect(page).to have_css "dialog[open]", text: "Ask 1 member for a response?"
     expect(page.evaluate_script("window.submitted")).to eq []
@@ -349,7 +349,7 @@ RSpec.describe "The event form", type: :system do
     choose "Request response from all active members"
     record_turbo_submissions
 
-    click_button "Create copy"
+    open_sheet { click_button "Create copy" }
 
     expect(page).to have_css "dialog[open]", text: "Ask 2 members for a response?"
     expect(page.evaluate_script("window.submitted")).to eq []
