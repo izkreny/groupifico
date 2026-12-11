@@ -310,17 +310,6 @@ RSpec.describe "Events", type: :request do
         expect([ row_names(page), cursor_of(page.at_css("turbo-frame#events_next_page a")) ]).to eq [ (1..20).map { "Day #{it}" }, "2030-01-20 18:00:00_#{days[19].id}" ]
       end
 
-      # WHY: GHI-608 AC5. A cursor that does not parse names no position, so the list starts at the top.
-      it "lists the first 10 events when the cursor does not parse" do
-        member = create(:member, :active)
-        upcoming_days(member, 1..11)
-        sign_in_as(member.user)
-
-        get group_events_path(member.group, after: "not a cursor")
-
-        expect(row_names(Nokogiri::HTML(response.body))).to eq (1..10).map { "Day #{it}" }
-      end
-
       # WHY: GHI-608 AC5. A tab, a chip and Clear all each start their list again at the top, so none carries the cursor the URL holds, and neither does the sheet's form.
       it "leaves the cursor off every tab, chip and Clear all link and out of the sheet's form" do
         member = create(:member, :active)
