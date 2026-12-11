@@ -1,5 +1,5 @@
 namespace :groups do
-  desc %(Check a group import file on standard input against its schema, writing nothing; in production: kamal app exec --interactive --reuse "bin/rails groups:check" < group.json)
+  desc %(Check a group import file on standard input against its schema, writing nothing; in production: kamal app exec -d production --interactive --reuse "bin/rails groups:check" < group.json)
   task check: :environment do
     file = Group::ImportFile.new($stdin.read)
 
@@ -11,7 +11,7 @@ namespace :groups do
     end
   end
 
-  desc %(Create a group with its members from an import file on standard input, mailing nobody; in production: kamal app exec --interactive --reuse "bin/rails groups:import" < group.json)
+  desc %(Create a group with its members from an import file on standard input, mailing nobody; in production: kamal app exec -d production --interactive --reuse "bin/rails groups:import" < group.json)
   task import: :environment do
     import = Group::Import.new($stdin.read)
 

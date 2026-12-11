@@ -1,5 +1,5 @@
 namespace :members do
-  desc %(Add the members in a CSV on standard input to a group, mailing nobody; in production: kamal app exec --interactive --reuse "bin/rails 'members:import[<group id>]'" < members.csv)
+  desc %(Add the members in a CSV on standard input to a group, mailing nobody; in production: kamal app exec -d production --interactive --reuse "bin/rails 'members:import[<group id>]'" < members.csv)
   task :import, [ :group_id ] => :environment do |_task, args|
     group = Group.find_by(id: args[:group_id])
     abort "No group with id #{args[:group_id].inspect}." unless group
