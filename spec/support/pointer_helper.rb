@@ -48,6 +48,13 @@ module PointerHelper
     page.driver.browser.mouse.move(x:, y:).down
   end
 
+  # WHY: a sheet slides or scales in after `showModal()`, and a press sent mid-slide lands on whatever is under the pointer at that moment, so the block's press opens the sheet and the page goes still before anything presses inside it. Every sheet opens through here rather than each opener waiting on its own, because an opener written without the wait raced again.
+  def open_sheet
+    yield
+    find("dialog[open]", match: :first)
+    page.evaluate_async_script(STILL)
+  end
+
   # Released where the press began, which is a click.
   def lift
     page.driver.browser.mouse.up
