@@ -5,7 +5,6 @@
   <%# WHY: an empty name posted ahead of the switches, so a save with every switch off still says "hold no roles" rather than nothing. %>
   <%= hidden_field_tag "member[roles][]", "", id: nil %>
 
-  <%# WHY: each row's hidden field carries the member's own held state while a broader role locks its switch, per `role_implications_controller.js`; it starts disabled, so only a locked row posts it. %>
   <table class="table">
     <thead class="max-sm:hidden">
       <tr>
@@ -28,7 +27,6 @@
           <td id="<%= description_id %>" class="<%= role_table_class(:cell) %> pr-4 text-sm max-sm:hidden"><%= choice.description %> <span id="<%= included_id %>" data-included></span></td>
           <td class="<%= role_table_class(:cell) %> text-end">
             <%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: "#{description_id} #{included_id}" } %>
-            <%= hidden_field_tag "member[roles][]", box.value, id: nil, disabled: true %>
           </td>
         </tr>
       <% end %>

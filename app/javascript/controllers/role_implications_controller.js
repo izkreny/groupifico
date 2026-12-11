@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Locks the roles a switched-on broader role already grants, per `Role#implies?`, whose answers the
 // server renders onto each row: a locked switch shows on and names the role that includes it.
-// WHY: a disabled switch is not posted, so each locked row keeps the member's own held state in its hidden field, which posts in its place; a save made while a role is locked never revokes it, and switching the broader role off hands each row back what it held.
+// WHY: a locked switch is disabled, so it posts nothing and a save stores the broader role alone; the switch keeps its own state in `data-held` while locked, so switching the broader role off before the save hands it back.
 export default class extends Controller {
   static targets = ["role"]
 
@@ -12,16 +12,15 @@ export default class extends Controller {
 
   lock() {
     const rows = this.roleTargets
-    const explicit = new Map(rows.map((row) => [row, this.box(row).disabled ? this.held(row).disabled === false : this.box(row).checked]))
+    const explicit = new Map(rows.map((row) => [row, this.box(row).disabled ? this.box(row).dataset.held === "true" : this.box(row).checked]))
     const including = (row) => rows.find((other) => other !== row && explicit.get(other) && JSON.parse(other.dataset.implies).includes(this.box(row).value))
 
     rows.forEach((row) => {
       const box = this.box(row)
       const by = including(row)
 
-      if (by && !box.disabled) this.held(row).disabled = !box.checked
-      if (!by && box.disabled) box.checked = !this.held(row).disabled
-      if (!by) this.held(row).disabled = true
+      if (by && !box.disabled) box.dataset.held = box.checked
+      if (!by && box.disabled) box.checked = box.dataset.held === "true"
 
       box.disabled = Boolean(by)
       if (by) box.checked = true
@@ -32,9 +31,5 @@ export default class extends Controller {
 
   box(row) {
     return row.querySelector("input[type=checkbox]")
-  }
-
-  held(row) {
-    return row.querySelector("input[type=hidden]")
   }
 }

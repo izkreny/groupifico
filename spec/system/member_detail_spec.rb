@@ -429,18 +429,18 @@ RSpec.describe "The member detail page", type: :system do
     expect(role_switches).to eq [ [ "owner", false, false, "" ], [ "administrator", false, false, "" ], [ "events_administrator", true, false, "" ], [ "members_administrator", false, false, "" ] ]
   end
 
-  # WHY: GHI-547 N3. A locked switch posts the member's own held state rather than what it shows, so a save neither grants what Owner already includes nor revokes what the member holds.
-  it "saves the member's own roles under a locked switch, granting and revoking nothing it shows" do
+  # WHY: GHI-547 N3. A locked switch posts nothing, so a save stores the broader role alone and drops the narrower one it includes.
+  it "saves the broader role alone, dropping a held role it locks" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
     visit edit_group_member_roles_path(target.group, target)
-    check "Owner"
+    check "Administrator"
     click_button "Save changes"
 
     expect(page).to have_text "Roles were successfully updated."
-    expect(target.reload.role_names).to contain_exactly "owner", "events_administrator"
+    expect(target.reload.role_names).to eq [ "administrator" ]
   end
 
   # WHY: GHI-547 N3. The save says whether there is anything to save: No changes to save, disabled, until a switch changes what it would post, and again once the switches are back where they were.
