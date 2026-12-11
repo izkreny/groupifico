@@ -40,4 +40,4 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Should an invitee a manager moved to active or paused be redirected from their invitation to the group, as AC6 first read? No: every way in keeps a step the person clicks, so they land on the join page's "You are already in this group." with Open, as on `main`, and AC6 on #586 now says so.
