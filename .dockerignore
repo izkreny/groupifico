@@ -46,6 +46,10 @@
 # Ignore development files
 /.devcontainer
 
+# Ignore the specs, but ship the factories demo's seeds build with.
+/spec/*
+!/spec/factories
+
 # Ignore .claude/, whose worktrees would otherwise carry the key and the databases into the build context.
 /.claude/
 
