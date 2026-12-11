@@ -53,6 +53,39 @@ RSpec.describe "Members::StatusChanges", type: :request do
         html = Nokogiri::HTML(response.body)
         expect([ html.at_css("a[aria-label='Back']")["href"], html.at_xpath("//a[normalize-space()='Cancel']")["href"] ]).to eq [ group_member_path(actor.group, member, tab: "status_history") ] * 2
       end
+
+      # WHY: #586 AC3, the warning standing in for a refusal until #673.
+      it "warns that an invited member who has never signed in has not confirmed their address" do
+        actor   = create(:member, :active, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group, user: create(:user, first_signed_in_at: nil))
+        sign_in_as actor.user
+
+        get new_group_member_status_change_path(actor.group, invitee)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so #{invitee.email} is not confirmed yet." ]
+      end
+
+      # WHY: #586 AC4.
+      it "draws no warning for an invited member who has signed in before" do
+        actor   = create(:member, :active, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group, user: create(:user, first_signed_in_at: 1.day.ago))
+        sign_in_as actor.user
+
+        get new_group_member_status_change_path(actor.group, invitee)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning")).to be_empty
+      end
+
+      # WHY: #586 AC4, a joined member who never signed in, as an imported one is.
+      it "draws no warning for a joined member who has never signed in" do
+        actor  = create(:member, :active, :members_administrator)
+        member = create(:member, :active, group: actor.group, user: create(:user, first_signed_in_at: nil))
+        sign_in_as actor.user
+
+        get new_group_member_status_change_path(actor.group, member)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning")).to be_empty
+      end
     end
 
     # WHY: GHI-477 AC12.

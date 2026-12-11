@@ -44,6 +44,39 @@ RSpec.describe "Members::Roles", type: :request do
         expect(descriptions).to eq [ [ "Manages everything, including the group itself and members' roles." ], [ "Manages members and events." ], [ "Manages the group's events." ], [ "Manages the group's members." ] ]
         expect(implied).to eq [ %w[administrator events_administrator members_administrator], %w[events_administrator members_administrator], [], [] ]
       end
+
+      # WHY: #586 AC3, the warning standing in for a refusal until #673.
+      it "warns that an invited member who has never signed in has not confirmed their address" do
+        actor   = create(:member, :active, :owner)
+        invitee = create(:member, :invited, group: actor.group, user: create(:user, first_signed_in_at: nil))
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(actor.group, invitee)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so #{invitee.email} is not confirmed yet." ]
+      end
+
+      # WHY: #586 AC4.
+      it "draws no warning for an invited member who has signed in before" do
+        actor   = create(:member, :active, :owner)
+        invitee = create(:member, :invited, group: actor.group, user: create(:user, first_signed_in_at: 1.day.ago))
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(actor.group, invitee)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning")).to be_empty
+      end
+
+      # WHY: #586 AC4, a joined member who never signed in, as an imported one is.
+      it "draws no warning for a joined member who has never signed in" do
+        actor  = create(:member, :active, :owner)
+        member = create(:member, :active, group: actor.group, user: create(:user, first_signed_in_at: nil))
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(actor.group, member)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning")).to be_empty
+      end
     end
 
     context "when signed in as an administrator" do

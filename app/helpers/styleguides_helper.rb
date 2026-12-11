@@ -43,7 +43,7 @@ module StyleguidesHelper
     copied: "The group's join link or the To do link just copied: Link copied, which Copy link and Copy the To do link turn into for two seconds.",
     success: "A success alert: the flash notice after an action.",
     info: "An info alert: the flash info after a press the row's state already answered, the note atop the duplicate screen saying what the copy changed, the hint atop the feedback form, and the alert after a request without email offering the To do link.",
-    warning: "Not drawn yet: the legend's warning alert.",
+    warning: "A warning alert: atop Edit roles and New status change for an invited member who has never signed in.",
     error: "An error alert: the flash alert, the error summary atop a form, and the block on the account-deletion sheet.",
     signed_out: "Not drawn yet: the legend's signed-out state.",
     resend: "Not drawn yet: the legend's resend action.",
