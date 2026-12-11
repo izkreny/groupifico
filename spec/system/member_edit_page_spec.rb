@@ -112,7 +112,7 @@ RSpec.describe "The member edit page", type: :system do
     sign_in_as actor.user
 
     visit edit_group_member_path(actor.group, target)
-    click_button "Remove"
+    open_sheet { click_button "Remove" }
     within("dialog[open]") { click_button "Remove" }
 
     expect(page).to have_current_path group_members_path(actor.group)
