@@ -6,13 +6,20 @@
     writes the rule against. %>
 <% add_path = new_group_event_path(@group) if allowed_to?(:create?, @group.events.new) %>
 
-<%= render layout: "shared/filter_bar", locals: { group: @group, filter: @filter, counts: @counts, count: @events.load.size, add_label: "New event", add_path: } do %>
-  <% reader = Current.member %>
+<%# WHY: the sheet's "Show N events" counts the open tab's whole list, never the rows loaded so far. %>
+<%= render layout: "shared/filter_bar", locals: { group: @group, filter: @filter, counts: @counts, count: @counts.fetch(@filter.tab), add_label: "New event", add_path: } do %>
   <div id="events">
-    <% if @events.any? %>
-      <%= render layout: "shared/filter_list" do %>
-        <% @events.each do |event| %>
-          <%= render "events/row", event: event, registration: event.registration_for(reader), whos_coming: @filter.whos_coming? %>
+    <% if @page.records.any? %>
+      <%= render layout: "shared/filter_list", locals: { id: "events_list" } do %>
+        <% @page.records.each do |event| %>
+          <%= render "events/row", event: event, registration: event.registration_for(Current.member), whos_coming: @filter.whos_coming? %>
+        <% end %>
+      <% end %>
+
+      <%# WHY: after the list rather than inside it, so the list holds only its rows; never `loading="lazy"`, which would turn "Load more" into infinite scroll. `events/next_page` answers it with the next rows and the next link. %>
+      <%= turbo_frame_tag EventsController::NEXT_PAGE, class: "flex justify-center" do %>
+        <% if @page.more? %>
+          <%= render "events/load_more", path: group_events_path(@group, @filter.params_with.merge(after: @page.next_cursor)) %>
         <% end %>
       <% end %>
     <% elsif @filter.narrowed? %>
@@ -21,4 +28,7 @@
       <p class="text-meta"><%= { "past" => "No past events.", "to_do" => "Nothing to do.", "canceled" => "No canceled events." }.fetch(@filter.scope, "Nothing coming up.") %></p>
     <% end %>
   </div>
+
+  <%# WHY: in the page's first markup and outside every frame a load replaces, so a screen reader is already listening when "Load more" writes what it loaded here. %>
+  <p id="events_status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 <% end %>

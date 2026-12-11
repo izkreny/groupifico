@@ -82,6 +82,11 @@ class Event::Filter
       (managed? ? [ [ MISCELLANEOUS["managed"], params_with(managed: false) ] ] : [])
   end
 
+  # WHY: the open tab and every filter on, as the URL names them, which "Load more" carries beside its cursor; a call naming a value replaces that one, and none of them carries a cursor, so a tab, a chip or Clear all starts again at the top.
+  def params_with(scope: self.scope, categories: self.categories, answers: self.answers, managed: managed?, created: created?)
+    { scope:, category: categories, answer: answers, managed: ("1" if managed), created: ("1" if created) }.compact_blank
+  end
+
   private
     # WHY: ordered here because the list had no order of its own: the rows were whatever the database happened to return, which is the same list in a different sequence on a different day. `id` breaks a tie on `starts_at` in the same direction, so `Event::Page`'s cursor cuts a tab at exactly one place.
     def on_tab(events, tab)
@@ -113,9 +118,5 @@ class Event::Filter
       events = events.where(creator: member) if created?
       events = events.where(id: member.registrations.where(status: answers.flat_map { STATUSES[it] }).select(:event_id)) if answers.any?
       events
-    end
-
-    def params_with(scope: self.scope, categories: self.categories, answers: self.answers, managed: managed?, created: created?)
-      { scope:, category: categories, answer: answers, managed: ("1" if managed), created: ("1" if created) }.compact_blank
     end
 end

@@ -147,6 +147,13 @@
     <%= render "styleguides/app_partials/event_rows", rows: %>
   <% end %>
 
+  <%# WHY: centred under the list as the events list draws it, outside the frame that list loads its next page into. %>
+  <%= render layout: "styleguides/section", locals: { title: "Load more" } do %>
+    <div class="flex justify-center">
+      <%= render "events/load_more", path: group_events_path(@group) %>
+    </div>
+  <% end %>
+
   <%= render layout: "styleguides/section", locals: { title: "Counts" } do %>
     <%= render "events/counts", event: @next_up %>
   <% end %>

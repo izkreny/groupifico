@@ -273,6 +273,120 @@ RSpec.describe "Events", type: :request do
       end
     end
 
+    context "when the open tab holds more than one page" do
+      # WHY: GHI-608 AC1. A tab opens on its first 10 events, in its order, with "Load more" below them while more follow.
+      it "lists the first 10 events with Load more below them when an eleventh follows" do
+        member = create(:member, :active)
+        upcoming_days(member, 1..11)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group)
+
+        page = Nokogiri::HTML(response.body)
+        expect([ row_names(page), page.css("turbo-frame#events_next_page a").map { it.text.squish } ]).to eq [ (1..10).map { "Day #{it}" }, [ "Load more" ] ]
+      end
+
+      # WHY: GHI-608 AC1. With nothing after the last event shown there is no button.
+      it "draws no Load more when the tab holds exactly 10 events" do
+        member = create(:member, :active)
+        upcoming_days(member, 1..10)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group)
+
+        page = Nokogiri::HTML(response.body)
+        expect([ row_names(page).size, page.css("turbo-frame#events_next_page a").size ]).to eq [ 10, 0 ]
+      end
+
+      # WHY: GHI-608 AC5. A full request for the URL a "Load more" left draws every event through its cursor and the 10 after it, so reload and Back show the rows the reader had loaded, and the next link carries on from the last of them.
+      it "lists every event through the cursor and the 10 after it, Load more carrying on from the last" do
+        member = create(:member, :active)
+        days = upcoming_days(member, 1..25)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, after: "2030-01-10 18:00:00_#{days[9].id}")
+
+        page = Nokogiri::HTML(response.body)
+        expect([ row_names(page), cursor_of(page.at_css("turbo-frame#events_next_page a")) ]).to eq [ (1..20).map { "Day #{it}" }, "2030-01-20 18:00:00_#{days[19].id}" ]
+      end
+
+      # WHY: GHI-608 AC5. A cursor that does not parse names no position, so the list starts at the top.
+      it "lists the first 10 events when the cursor does not parse" do
+        member = create(:member, :active)
+        upcoming_days(member, 1..11)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, after: "not a cursor")
+
+        expect(row_names(Nokogiri::HTML(response.body))).to eq (1..10).map { "Day #{it}" }
+      end
+
+      # WHY: GHI-608 AC5. A tab, a chip and Clear all each start their list again at the top, so none carries the cursor the URL holds, and neither does the sheet's form.
+      it "leaves the cursor off every tab, chip and Clear all link and out of the sheet's form" do
+        member = create(:member, :active)
+        days = upcoming_days(member, 1..11)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, category: %w[ other ], after: "2030-01-10 18:00:00_#{days[9].id}")
+
+        page = Nokogiri::HTML(response.body)
+        links = page.css("nav[aria-label='Event lists'] a, a[aria-label^='Remove ']") + page.xpath("//a[normalize-space()='Clear all']")
+        expect([ links.size, links.map { it[:href] }.grep(/after/), page.css("#event_filter_dialog [name=after]").size ]).to eq [ 6, [], 0 ]
+      end
+
+      # WHY: GHI-608 AC2 and AC7. The frame "Load more" loads into gets the 10 events after the cursor as a stream appending them to the list, the status line saying what loaded, and the next link, and nothing of the page around them.
+      it "answers the next page's frame with the events after the cursor, appended to the list, and the next link" do
+        member = create(:member, :active)
+        days = upcoming_days(member, 1..25)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group, after: "2030-01-10 18:00:00_#{days[9].id}"), headers: { "Turbo-Frame" => "events_next_page" }
+
+        frame = Nokogiri::HTML(response.body).at_css("turbo-frame#events_next_page")
+        appended = frame.at_css("turbo-stream[action=append][target=events_list] template")
+        expect([ row_names(appended), frame.at_css("turbo-stream[action=update][target=events_status] template").text.squish, cursor_of(frame.at_xpath("./a")), response.body.include?("Event lists") ]).to eq [ (11..20).map { "Day #{it}" }, "10 more events loaded", "2030-01-20 18:00:00_#{days[19].id}", false ]
+      end
+
+      # WHY: GHI-608 AC6. The filter sheet's count is a frame on the same URL, so its request still gets the whole list, its count among it.
+      it "answers the filter sheet's count frame with the whole list" do
+        member = create(:member, :active)
+        upcoming_days(member, 1..11)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group), headers: { "Turbo-Frame" => "event_filter_count" }
+
+        expect(Nokogiri::HTML(response.body).at_css("turbo-frame#event_filter_count button")&.text&.squish).to eq "Show 11 events"
+      end
+
+      # WHY: GHI-608 AC6. The tab's label and the sheet's "Show N events" count the tab's whole list, never the 10 rows loaded.
+      it "counts the whole tab on its label and on the sheet's button" do
+        member = create(:member, :active)
+        upcoming_days(member, 1..25)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group)
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.at_css("nav[aria-label='Event lists'] a[aria-current=page]").text, page.at_css("dialog#event_filter_dialog button.btn-primary").text.squish ]).to eq [ "Upcoming (25)", "Show 25 events" ]
+      end
+
+      # WHY: GHI-608 AC7. The button's name is its visible text, it replaces the history entry, its frame never loads by itself, and the status region sits in the first markup outside every frame.
+      it "draws Load more named by its text, replacing the history entry, beside a status region outside its frame" do
+        member = create(:member, :active)
+        upcoming_days(member, 1..11)
+        sign_in_as(member.user)
+
+        get group_events_path(member.group)
+
+        page = Nokogiri::HTML(response.body)
+        frame = page.at_css("turbo-frame#events_next_page")
+        link = frame.at_css("a")
+        status = page.at_css("#events_status")
+        expect([ link["aria-label"], link["data-turbo-action"], frame["loading"], frame["src"] ]).to eq [ nil, "replace", nil, nil ]
+        expect([ status["role"], status["aria-live"], status["aria-atomic"], status.ancestors("turbo-frame").size ]).to eq [ "status", "polite", "true", 0 ]
+      end
+    end
+
     # The create row of the events table marks `owner`, `administrator` and `events_administrator`,
     # and leaves `members_administrator` and `manager` blank; the owner and the plain member are
     # proven above.
@@ -3266,6 +3380,14 @@ RSpec.describe "Events", type: :request do
   end
 
   # The examples above need an event with a fixed name, place and offset rather than the factory's random ones, and `status:` is named because the base factory leaves it at the model default, `unconfirmed`.
+  def upcoming_days(member, days)
+    days.map { create(:event, group: member.group, creator: member, name: "Day #{it}", status: :confirmed, starts_at: Time.utc(2030, 1, it, 18), ends_at: Time.utc(2030, 1, it, 19)) }
+  end
+
+  def row_names(node) = node.css("li.list-row div.min-w-0 > a").map(&:text)
+
+  def cursor_of(link) = Rack::Utils.parse_query(URI(link[:href]).query)["after"]
+
   def confirmed_event(member, days:, name: "Autumn concert", category: :other)
     create(:event,
       group: member.group,
