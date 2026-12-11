@@ -5,6 +5,8 @@ export default class extends Controller {
   // WHY: `aria-disabled` rather than removing the link, so it stays focusable while the page loads, shows its spinner, and a second press starts no second load; Turbo skips a click whose default is prevented.
   hold(event) {
     const link = event.currentTarget
+    // WHY: a click with a modifier or another button opens the link elsewhere, and Turbo starts no load here for it, so there is nothing to be busy with.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button != 0) return
 
     if (link.getAttribute("aria-disabled") == "true") {
       event.preventDefault()

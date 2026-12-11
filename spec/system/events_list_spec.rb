@@ -732,6 +732,18 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css("#events_list > li", count: 20)
   end
 
+  # WHY: GHI-608 AC7. A Ctrl-click opens the next page somewhere else and loads nothing here, so the link is not marked busy by it.
+  it "leaves Load more free after a Ctrl-click" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..25)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    find_link("Load more").click(:control)
+
+    expect(find_link("Load more")[:"aria-disabled"]).to be_nil
+  end
+
   # WHY: GHI-608 AC7. The link pressed is gone once its page loads, so focus lands on the first new row's name, and the status region says what loaded.
   it "moves focus to the first new event's name and says what loaded" do
     member = create(:member, :active)
