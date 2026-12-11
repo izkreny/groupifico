@@ -37,4 +37,37 @@ RSpec.describe "config/deploy.yml" do
   it "keeps production's litestream accessory under its destination-free name" do
     expect(load_config("production").accessories.map(&:service_name)).to eq [ "groupifico-litestream" ]
   end
+
+  # WHY: GHI-419 AC7 and N8.
+  it "deploys demo under its own service, image, volume and host" do
+    config = load_config("demo")
+
+    expect([ config.service, config.image, config.volume_args, config.proxy.hosts ]).to eq [ "groupifico-demo", "izkreny/groupifico-demo", [ "--volume", "groupifico_demo_storage:/rails/storage" ], %w[ demo.groupifico.com ] ]
+  end
+
+  # WHY: GHI-419 AC1, the first boot seeding before Puma answers.
+  it "runs demo as the demo environment and gives its first boot time to seed" do
+    config = load_config("demo")
+
+    expect([ config.role(:web).env("server.invalid").clear["RAILS_ENV"], config.deploy_timeout ]).to eq [ "demo", 120 ]
+  end
+
+  # WHY: GHI-419 AC5, Mailbin's assets in the precompile of an image that builds as production.
+  it "builds demo's image with the demo gems in its precompile" do
+    expect(load_config("demo").builder.args).to eq("RAILS_GROUPS" => "demo")
+  end
+
+  it "builds production's image with no build argument" do
+    expect(load_config("production").builder.args).to eq({})
+  end
+
+  # WHY: GHI-419 AC7.
+  it "gives demo no accessory, so it never reaches production's backup" do
+    expect(load_config("demo").accessories).to be_empty
+  end
+
+  # WHY: GHI-419 AC4 and AC13.
+  it "reseeds demo through one alias" do
+    expect(load_config("demo").aliases["reseed"].command).to eq 'app exec --reuse "bin/rails demo:reseed"'
+  end
 end

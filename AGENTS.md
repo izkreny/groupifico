@@ -45,7 +45,7 @@
 
 ## LOCAL SIGN-IN LINKS
 
-Development delivers no mail, so the owner signs in to the local app through a link minted on the spot, for a user read from the development database. Run the command's block below exactly as written, from the checkout's root; a link works once and expires in 15 minutes, and is handed over as a bare URL.
+Development catches its mail at `/mailbin` rather than sending it, and the quickest way for the owner to sign in to the local app is a link minted on the spot, for a user read from the development database. Run the command's block below exactly as written, from the checkout's root; a link works once and expires in 15 minutes, and is handed over as a bare URL.
 
 - **The link signs into the session's own checkout**, the worktree when the session is in one. That checkout must serve port 3000: a server already on the port may be another checkout's (its pid from `ss -ltnp`, its directory from `readlink /proc/<pid>/cwd`), and it would refuse a token minted here. With nothing on the port, start `bin/rails server -p 3000` in the background, since `bin/dev` exits there, after `bin/rails db:prepare` in a new worktree, and wait for `/up` to answer `200`.
 - **A list command runs twice**: without `PICK` it prints the numbered list, and once the owner answers with a number, the same block with `PICK=<number>` mints that row's link, so the number always means the row the owner saw.

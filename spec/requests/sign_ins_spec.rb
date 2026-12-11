@@ -73,6 +73,23 @@ RSpec.describe "SignIns", type: :request do
         expect(response).to redirect_to new_session_path
         expect(flash[:alert]).to eq(SignInsController::INVALID_LINK)
       end
+
+      # WHY: GHI-419 AC12.
+      it "shows a demo's banner, linking to its mailbox" do
+        allow(Rails.configuration.x).to receive(:demo_banner).and_return(true)
+
+        get sign_in_path(token: SignInToken.mint(create(:user)))
+
+        banner = Nokogiri::HTML(response.body).at_css("#demo_banner")
+        expect(banner.text.squish).to eq "This is a demo with sample data. The emails it sends land in its mailbox."
+        expect(banner.at_css("a")["href"]).to eq "/mailbin"
+      end
+
+      it "shows no demo banner anywhere else" do
+        get sign_in_path(token: SignInToken.mint(create(:user)))
+
+        expect(Nokogiri::HTML(response.body).at_css("#demo_banner")).to be_nil
+      end
     end
 
     context "when already signed in" do

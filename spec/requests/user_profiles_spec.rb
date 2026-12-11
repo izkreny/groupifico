@@ -68,6 +68,24 @@ RSpec.describe "UserProfiles", type: :request do
     end
 
     context "when successfully signed in" do
+      # WHY: GHI-419 AC12, the banner drawn by the application layout as well as the sign-in pages' own.
+      it "shows a demo's banner" do
+        allow(Rails.configuration.x).to receive(:demo_banner).and_return(true)
+        sign_in_as(create(:user))
+
+        get edit_user_profile_path
+
+        expect(Nokogiri::HTML(response.body).at_css("#demo_banner a")["href"]).to eq "/mailbin"
+      end
+
+      it "shows no demo banner anywhere else" do
+        sign_in_as(create(:user))
+
+        get edit_user_profile_path
+
+        expect(Nokogiri::HTML(response.body).at_css("#demo_banner")).to be_nil
+      end
+
       # WHY: GHI-556 N3. An account screen belongs to no group, so it reminds of none.
       it "shows no To do reminder" do
         member = create(:member, :active)
