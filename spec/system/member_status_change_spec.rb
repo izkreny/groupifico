@@ -26,7 +26,7 @@ RSpec.describe "Changing a member's status history", type: :system do
     target = member_since_60_days_ago(group: actor.group)
     sign_in_as actor.user
 
-    visit group_member_path(target.group, target)
+    visit group_member_path(target.group, target, tab: "status_history")
     click_link "Add status change"
 
     expect(page).to have_field "Start date", with: Date.current.iso8601

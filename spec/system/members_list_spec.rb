@@ -1,9 +1,9 @@
 require "rails_helper"
 
-# Only what a browser adds. Who sees the "not signed in yet" mark, the +, the pencil and which
-# tabs and filters, which members are listed and in what order, are `spec/requests/members_spec.rb`'s
+# Only what a browser adds. Who sees the "not signed in yet" mark, the + and which tabs and
+# filters, which members are listed and in what order, are `spec/requests/members_spec.rb`'s
 # assertions. What is left: that the tags and the buttons paint, that the roster stays readable,
-# which axe-core measures here, and that the name and the pencil land where they say.
+# which axe-core measures here, and that the name lands where it says.
 RSpec.describe "The members list", type: :system do
   it "paints the mark on a member who has never signed in, with no accessibility violations" do
     actor = create(:member, :active, :members_administrator, :with_all_attributes)
@@ -97,18 +97,6 @@ RSpec.describe "The members list", type: :system do
     expect(page).to have_text target.email
   end
 
-  it "lands on a member's edit form from the pencil" do
-    actor  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
-    sign_in_as actor.user
-
-    visit group_members_path(actor.group)
-    click_link "Edit #{target.full_name}"
-
-    expect(page).to have_current_path edit_group_member_path(actor.group, target)
-    expect(page).to have_button "Save member"
-  end
-
   # WHY: #508 AC1. The avatar is no control, so pressing it is pressing the row. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the name's link is the point.
   it "lands on a member's screen from anywhere on their row" do
     actor  = create(:member, :active, :with_all_attributes)
@@ -134,10 +122,10 @@ RSpec.describe "The members list", type: :system do
     topmost = find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].slice(1).map(control => (box => [ control.getAttribute("aria-label"), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
-    expect(topmost).to eq [ [ "Call Ana Horvat", true ], [ "Email Ana Horvat", true ], [ "Edit Ana Horvat", true ] ]
+    expect(topmost).to eq [ [ "Call Ana Horvat", true ], [ "Email Ana Horvat", true ] ]
   end
 
-  # WHY: #368; daisyUI's `list-row` breaks a long word, so a row wraps a long name and keeps Call, Email and the pencil inside it.
+  # WHY: #368; daisyUI's `list-row` breaks a long word, so a row wraps a long name and keeps Call and Email inside it.
   it "wraps a long one-word name inside its row on a phone" do
     owner = create(:member, :active, :owner)
     member = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
@@ -146,7 +134,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(owner.group)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
+    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Email ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
@@ -158,7 +146,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(owner.group)
 
-    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Edit ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
+    expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(member, :row)} a[aria-label^='Email ']", "##{ActionView::RecordIdentifier.dom_id(member, :row)}")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 

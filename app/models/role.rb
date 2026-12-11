@@ -39,7 +39,7 @@ class Role < ApplicationRecord
   NAMES = [ OWNER, "administrator", "events_administrator", "members_administrator" ].freeze
 
   # Raised where a name outside the vocabulary has to stop the work rather than fail a validation:
-  # `MembersController` refuses the request with it, because dropping the name instead would read
+  # `Members::RolesController` refuses the request with it, because dropping the name instead would read
   # as "hold no roles" and revoke the ones the member has.
   UnknownName = Class.new(StandardError)
 
@@ -66,7 +66,7 @@ class Role < ApplicationRecord
   # alone - editing the group, deleting it, and granting a role.
   def owner? = name == OWNER
 
-  # Whether holding this role already grants the named one, which is what the member form greys.
+  # Whether holding this role already grants the named one, which is what the roles form's switches lock.
   # The owner implies every other name, and only `#owner?` can say so, because `#grants?` admits
   # `administrator` for every module. A module role is implied wherever `#grants?` answers its
   # module, and `administrator` carries no module suffix, so nothing but the owner implies it.
