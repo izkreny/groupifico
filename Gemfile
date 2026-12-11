@@ -89,6 +89,11 @@ group :development, :test, :demo do
   gem "faker"
 end
 
+# Keeps every email the app sends and shows it in a browser at /mailbin [https://github.com/excid3/mailbin]
+group :development, :demo do
+  gem "mailbin"
+end
+
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "annotaterb"

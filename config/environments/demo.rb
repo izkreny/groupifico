@@ -5,5 +5,9 @@ Rails.application.configure do
   config.hosts = %w[ demo.groupifico.com ]
   config.action_mailer.default_url_options = { host: "demo.groupifico.com" }
 
+  # WHY: on the storage volume so caught mail survives a redeploy, and through Mailbin's own accessor, never `config.action_mailer.mailbin_settings`, which Action Mailer would apply before Mailbin's engine defines it, failing boot as `config/application.rb` explains for MailPace.
+  Mailbin.storage_location = Rails.root.join("storage/mailbin")
+  config.action_mailer.delivery_method = :mailbin
+
   config.x.file_feedback = false
 end
