@@ -37,7 +37,7 @@ module MembersHelper
     end
   end
 
-  # WHY: `invited` is no choice a status change offers, because a member enters it only by being invited and leaves it only by their own Join or Decline.
+  # WHY: `invited` is no choice a status change offers, because a member enters it only by being invited.
   def member_status_choices
     Member.statuses.keys.excluding("invited").map { [ it.capitalize, it ] }
   end
@@ -76,9 +76,10 @@ module MembersHelper
     end
   end
 
-  # WHY: the invitation's own change is the one that offers invited, so its form shows the status it holds; no other change may become one.
+  # WHY: the invitation's own change is the one that offers invited, so its form shows the status it holds; no other change may become one. An invited member is offered no inactive, which no transition reaches from invited.
   def status_change_choices(change)
     choices = member_status_choices
+    choices = choices.reject { it.last == "inactive" } if change.member.invited?
     change.invited? ? [ [ "Invited", "invited" ], *choices ] : choices
   end
 

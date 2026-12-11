@@ -32,10 +32,12 @@ module Member::Statuses
         transition invited: :active
       end
 
+      # WHY: from `invited` too, so a manager can set the group up for an invitee before their Join, per docs/AUTHORIZATION.md; to `active` that is `join` itself.
       event :pause do
-        transition %i[ active inactive ] => :paused
+        transition %i[ invited active inactive ] => :paused
       end
 
+      # WHY: never from `invited`, because an invitee who never joined has nothing to leave; withdrawing an invitation is #537's.
       event :deactivate do
         transition %i[ active paused ] => :inactive
       end

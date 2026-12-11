@@ -37,14 +37,29 @@ RSpec.describe "Groups::Invitations", type: :request do
       end
     end
 
+    # WHY: #586 AC6, also an invitee whose status a manager changed before their Join, opening the link they were sent: the page they land on, with Open rather than Join.
     context "when signed in as an active member" do
-      it "tells them they are already in the group, offering no Join" do
-        member = create(:member, :active)
+      it "tells them they are already in the group and offers Open, with no Join" do
+        member = create(:member, :active, group: create(:group, name: "Riverside Choir"))
         sign_in_as member.user
 
         get group_invitation_path(member.group)
 
         expect(page_text(response.body)).to include("You are already in this group.")
+        expect(Nokogiri::HTML(response.body).css("main a.btn").map { [ it.text.squish, it["href"] ] }).to eq [ [ "Open Riverside Choir", group_path(member.group) ] ]
+        expect(response.body).not_to include(%(value="patch"))
+      end
+    end
+
+    context "when signed in as a paused member" do
+      it "tells them they are already in the group and offers Open, with no Join (#586 AC6)" do
+        member = create(:member, :paused, group: create(:group, name: "Riverside Choir"))
+        sign_in_as member.user
+
+        get group_invitation_path(member.group)
+
+        expect(page_text(response.body)).to include("You are already in this group.")
+        expect(Nokogiri::HTML(response.body).css("main a.btn").map { [ it.text.squish, it["href"] ] }).to eq [ [ "Open Riverside Choir", group_path(member.group) ] ]
         expect(response.body).not_to include(%(value="patch"))
       end
     end

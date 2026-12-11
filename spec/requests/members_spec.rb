@@ -1799,7 +1799,8 @@ RSpec.describe "Members", type: :request do
         expect(response.body).to include invited.email
       end
 
-      it "draws no role switch and no Remove on their page" do
+      # WHY: #586 AC1; removing one stays refused until #537.
+      it "draws Edit roles and no Remove on their page" do
         owner   = create(:member, :active, :owner)
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
@@ -1807,7 +1808,7 @@ RSpec.describe "Members", type: :request do
         get group_member_path(owner.group, invited)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("#roles a, #roles input, #roles form")).to be_empty
+        expect(html.css("#roles a").map { it["href"] }).to eq [ edit_group_member_roles_path(owner.group, invited) ]
         expect(html.css("form[action='#{group_member_path(owner.group, invited)}']")).to be_empty
       end
 

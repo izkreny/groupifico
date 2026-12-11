@@ -48,6 +48,22 @@ RSpec.describe "Changing a member's status history", type: :system do
     expect(page).to have_css "#status_history table td", text: "paused"
   end
 
+  # WHY: #586 AC2 and AC3, pressed in a browser: a members administrator moves an invitee to active before their Join, under the warning that the address is unproven.
+  it "moves an invited member to active under the warning that their address is not verified" do
+    actor   = create(:member, :active, :members_administrator, :with_all_attributes)
+    invitee = create(:member, :invited, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+
+    visit group_member_path(invitee.group, invitee, tab: "status_history")
+    click_link "Add status change"
+    expect(page).to paint(".alert-warning").and be_accessible
+    find(".join input[type=radio][value='active']").click
+    click_button "Save change"
+
+    expect(page).to have_text "Status change was successfully added."
+    expect(page).to have_css "#status_history table td", text: "active"
+  end
+
   # WHY: GHI-477 AC11; the browser's own `min` and `max` hold the date to its bounds, so the refusal a browser can reach is the owner's.
   it "draws a refused edit's message on its field" do
     owner = sole_owner_with_three_periods

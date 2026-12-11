@@ -113,9 +113,36 @@ RSpec.describe Member::StatusChangePolicy, type: :policy do
       end
     end
 
-    # WHY: GHI-477 AC12.
+    # WHY: #586 AC2 and AC5, the columns that see an invitee setting their status before their Join, and nobody else.
+    describe_rule :create? do
+      let(:record) { Member::StatusChange.new(member: create(:member, :invited, group:)) }
+
+      failed "for a member holding no role, to whom the invitee does not exist"
+
+      succeed "for an owner" do
+        let(:actor) { create(:member, :owner, group:) }
+      end
+
+      succeed "for an administrator" do
+        let(:actor) { create(:member, :administrator, group:) }
+      end
+
+      succeed "for a members administrator" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+
+      failed "for an events administrator, to whom the invitee does not exist" do
+        let(:actor) { create(:member, :events_administrator, group:) }
+      end
+
+      failed "for a paused members administrator, because adding a change is a write" do
+        let(:actor) { create(:member, :paused, :members_administrator, group:) }
+      end
+    end
+
+    # WHY: #586 AC2.
     describe_rule :update? do
-      failed "for an owner, because leaving invited is the invitee's own Join" do
+      succeed "for an owner" do
         let(:actor) { create(:member, :owner, group:) }
       end
     end

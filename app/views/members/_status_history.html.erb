@@ -1,7 +1,7 @@
 <%# locals: (group:, member:, changes:, namespace: nil) %>
 <%#
   The history for the columns that may change a status, per docs/AUTHORIZATION.md: a timeline on a phone and, from `sm` up, a table shaped like the event roster's, because five columns do not fit a phone and a timeline wastes a desktop's width. Both walk the one preloaded list, and each hides at the other's width.
-  Each entry's one control is its pencil, asked of `edit?` per change, so an invited member's changes draw none; removing a change happens on its edit page.
+  Each entry's one control is its pencil, asked of `edit?` per change; removing a change happens on its edit page.
 %>
 <%# WHY: `namespace` prefixes the ids, because the styleguide draws the history once per theme on one page. %>
 <% id = [ namespace, "status_history" ].compact.join("_") %>
