@@ -702,6 +702,22 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css("#events_list > li", count: 20)
   end
 
+  # WHY: GHI-608 AC5. Turbo restores a history entry's scroll only while every frame page promoted into history carries the page's tracked head; one without it marks the page reloaded for good, and Back lands at the top.
+  it "returns to the same scroll position on Back after Load more" do
+    member = create(:member, :active)
+    days = upcoming_days(member, 1..25)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+    hold_scroll_on "Day 15"
+    click_link "Day 15"
+    expect(page).to have_current_path group_event_path(member.group, days[14])
+    go_back
+
+    expect(page).to have_css("body[data-scroll-drift='0']")
+  end
+
   # WHY: GHI-608 AC7. While a page loads the link stays focusable, says it is busy, shows its spinner and starts no second load, so the page's request is held and never answered. daisyUI already takes pointer events off a busy button, so the second press is Enter on the link still focused.
   it "marks Load more busy with a spinner while its page loads, and ignores a second press" do
     member = create(:member, :active)
@@ -807,6 +823,12 @@ RSpec.describe "The events list", type: :system do
   # WHY: the first fetch for a next page fails as a dropped connection does, before any response, and every fetch after it goes through.
   def fail_the_next_page_once
     page.execute_script(%(const fetch = window.fetch; let failed = false; window.fetch = (input, init) => !failed && String(input.url || input).includes("after=") ? (failed = true, Promise.reject(new TypeError("Failed to fetch"))) : fetch(input, init)))
+  end
+
+  # WHY: Turbo scrolls a page it renders before it fires `turbo:load`, so the drift from the held position is read there and written onto the list's new body, where a matcher can wait for it; a position that never left the top reads "unscrolled" rather than a false 0.
+  def hold_scroll_on(name)
+    page.scroll_to find_link(name), align: :center
+    page.execute_script(%(const held = scrollY; addEventListener("turbo:load", () => { if (location.pathname.endsWith("/events")) document.body.dataset.scrollDrift = held > 0 ? scrollY - held : "unscrolled" })))
   end
 
   # A Turbo visit away and Back, the way a member leaves the list and returns, where a `visit` would be a full page load.

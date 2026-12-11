@@ -28,7 +28,7 @@ class EventsController < ApplicationController
 
     # WHY: keyed on the frame's own id rather than on `turbo_frame_request?`, because the filter sheet's count is a frame on this same URL and needs the whole list's response to find its own frame in.
     if turbo_frame_request_id == NEXT_PAGE
-      render :next_page
+      render :next_page, layout: "promoted_frame"
     else
       @counts = @filter.counts(events)
     end
