@@ -105,10 +105,34 @@ RSpec.describe "Members::StatusChanges", type: :request do
         expect(response).to have_http_status :unprocessable_content
         expect(Nokogiri::HTML(response.body).at_css("#member_status_change_starts_on_error").text).to eq "Start date cannot be after today"
       end
+
+      # WHY: #586 AC2, the group set up for an invitee before their Join.
+      it "moves an invited member to active and returns to the member" do
+        actor   = create(:member, :active, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group)
+        sign_in_as actor.user
+
+        post group_member_status_changes_path(actor.group, invitee), params: { member_status_change: { status: "active", starts_on: Date.current.iso8601 } }
+
+        expect(response).to redirect_to group_member_path(actor.group, invitee, tab: "status_history")
+        expect(invitee.reload.status).to eq "active"
+      end
     end
 
     # WHY: GHI-477 AC12.
     context "when signed in as a member who may not change a status" do
+      # WHY: #586 AC5.
+      it "answers a change sent for an invited member as a missing record, adding nothing" do
+        actor   = create(:member, :active, :events_administrator)
+        invitee = create(:member, :invited, group: actor.group)
+        sign_in_as actor.user
+
+        expect { post group_member_status_changes_path(actor.group, invitee), params: { member_status_change: { status: "active", starts_on: Date.current.iso8601 } } }
+          .not_to change(Member::StatusChange, :count)
+
+        expect([ response, invitee.reload.status ]).to match [ have_http_status(:not_found), "invited" ]
+      end
+
       it "refuses a change sent anyway, adding nothing" do
         actor  = create(:member, :active)
         member = create(:member, :active, group: actor.group)
@@ -270,9 +294,9 @@ RSpec.describe "Members::StatusChanges", type: :request do
       end
     end
 
-    # WHY: GHI-477 AC12.
+    # WHY: #586 AC2.
     context "when signed in as an owner editing an invited member's change" do
-      it "refuses it, since leaving invited is the invitee's own Join" do
+      it "moves the member out of invited" do
         actor   = create(:member, :active, :owner)
         invitee = create(:member, :invited, group: actor.group)
         change  = invitee.status_changes.sole
@@ -280,7 +304,7 @@ RSpec.describe "Members::StatusChanges", type: :request do
 
         patch group_member_status_change_path(actor.group, invitee, change), params: { member_status_change: { status: "active", starts_on: change.starts_on.iso8601 } }
 
-        expect([ response, invitee.reload.status ]).to match [ redirect_to(root_path), "invited" ]
+        expect([ response, invitee.reload.status ]).to match [ redirect_to(group_member_path(actor.group, invitee, tab: "status_history")), "active" ]
       end
     end
   end

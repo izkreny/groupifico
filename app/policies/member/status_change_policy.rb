@@ -11,10 +11,9 @@ class Member::StatusChangePolicy < ApplicationPolicy
   private
     def group_for(record) = record.member.group
 
-    # WHY: the same answer `MemberPolicy` gives about an invited member, a `404` for whoever may not see one, because a refusal here would confirm the invitee exists; and no write for anyone, because leaving `invited` is the invitee's own Join, per docs/AUTHORIZATION.md.
+    # WHY: the same answer `MemberPolicy` gives about an invited member, a `404` for whoever may not see one, because a refusal here would confirm the invitee exists; whoever may see one gets every rule, so the group can be set up before the invitee's Join, per docs/AUTHORIZATION.md.
     def conceal_invited_members!
       return unless record.member.invited?
-      return deny! if membership.can_manage?(:members) && write_rule?
       return if membership.can_manage?(:members)
 
       details[:not_found] = true

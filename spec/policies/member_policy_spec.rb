@@ -168,7 +168,7 @@ RSpec.describe MemberPolicy, type: :policy do
     end
   end
 
-  # The row that gives an invited member's sight to the columns that add a person, and the paragraph that leaves every column without a write on one.
+  # The row that gives an invited member's sight to the columns that add a person, and the paragraph that leaves them roles but no removal of one.
   describe "an invited member" do
     let(:group)   { create(:group) }
     let(:actor)   { create(:member, group:) }
@@ -200,6 +200,29 @@ RSpec.describe MemberPolicy, type: :policy do
 
       failed "for an events administrator, whose column the row leaves blank" do
         let(:actor) { create(:member, :events_administrator, group:) }
+      end
+    end
+
+    # WHY: #586 AC1 and AC5, the owner setting an invitee's roles before their Join, and nobody else.
+    describe_rule :manage_roles? do
+      succeed "for an owner" do
+        let(:actor) { create(:member, :owner, group:) }
+      end
+
+      failed "for an administrator, who sees the invitee but may not grant a role" do
+        let(:actor) { create(:member, :administrator, group:) }
+      end
+
+      failed "for a members administrator, who sees the invitee but may not grant a role" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+
+      failed "for an events administrator, to whom the invitee does not exist" do
+        let(:actor) { create(:member, :events_administrator, group:) }
+      end
+
+      failed "for a paused owner, because granting a role is a write" do
+        let(:actor) { create(:member, :paused, :owner, group:) }
       end
     end
 

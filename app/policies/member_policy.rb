@@ -23,18 +23,18 @@ class MemberPolicy < ApplicationPolicy
   # Granting or revoking a role, and making another member an owner, are the owner's alone: two
   # rows of the table, one rule, because no mechanism could tell the two apart - the owner role is
   # granted the same way every other one is. The member page's Roles tab asks it before drawing Edit
-  # roles, and `Members::RolesController` asks it of the form and of the save; an invitation takes no roles at all.
+  # roles, and `Members::RolesController` asks it of the form and of the save; an invitation takes no roles at all, so an invitee's come from here.
   def manage_roles? = membership.owner?
 
   private
     def group_for(record) = record.group
 
-    # An invited member does not exist for anybody who may not add a person, the `oversee?` columns; those get every read and no write, because leaving `invited` is the invitee joining or declining, never a status written on the member form, per docs/AUTHORIZATION.md. Runs after the inherited pre-checks, so `membership` is already known to be current.
+    # An invited member does not exist for anybody who may not add a person, the `oversee?` columns; those get every read and the owner's `manage_roles?`, so the group can be set up before the invitee's Join, and no other write, since removing one is #537's, per docs/AUTHORIZATION.md. Runs after the inherited pre-checks, so `membership` is already known to be current.
     #
     # WHY: a persisted one only, because the member an invitation is building is invited from the start and hides from nobody until it is saved; `create?` on it is the *Add a person* row like any other.
     def conceal_invited_members!
       return unless record.invited? && record.persisted?
-      return deny! if membership.can_manage?(:members) && write_rule?
+      return deny! if membership.can_manage?(:members) && write_rule? && result.rule != :manage_roles?
       return if membership.can_manage?(:members)
 
       details[:not_found] = true

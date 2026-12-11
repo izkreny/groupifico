@@ -243,16 +243,16 @@ RSpec.describe "Members::Roles", type: :request do
         expect(role_names(member)).to eq [ "administrator" ]
       end
 
-      # WHY: GHI-547 AC7.
-      it "refuses to change an invited member's roles" do
+      # WHY: #586 AC1, the group set up for an invitee before their Join.
+      it "saves an invited member's roles, Owner included" do
         owner   = create(:member, :active, :owner)
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        patch group_member_roles_path(owner.group, invited), params: { member: { roles: [ "administrator" ] } }
+        patch group_member_roles_path(owner.group, invited), params: { member: { roles: %w[ owner administrator ] } }
 
-        expect(response).to redirect_to root_path
-        expect(invited.reload.roles).to be_empty
+        expect(response).to redirect_to group_member_path(owner.group, invited)
+        expect(role_names(invited)).to eq %w[ administrator owner ]
       end
     end
 
@@ -280,6 +280,18 @@ RSpec.describe "Members::Roles", type: :request do
 
         expect(response).to redirect_to root_path
         expect(role_names(member)).to eq [ "events_administrator" ]
+      end
+
+      # WHY: #586 AC5, an invitee's roles still the owner's alone.
+      it "refuses to grant an invited member a role" do
+        actor   = create(:member, :active, :administrator)
+        invited = create(:member, :invited, group: actor.group)
+        sign_in_as(actor.user)
+
+        patch group_member_roles_path(actor.group, invited), params: { member: { roles: [ "events_administrator" ] } }
+
+        expect(response).to redirect_to root_path
+        expect(invited.reload.roles).to be_empty
       end
     end
 
@@ -380,7 +392,7 @@ RSpec.describe "Members::Roles", type: :request do
     end
 
     context "when signed in as a member who may not see an invited member" do
-      # WHY: GHI-547 AC7.
+      # WHY: GHI-547 AC7 and #586 AC5.
       it "returns 404 and changes nothing" do
         actor   = create(:member, :active, :events_administrator)
         invited = create(:member, :invited, group: actor.group)
