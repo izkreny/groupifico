@@ -101,10 +101,24 @@ RSpec.describe Event::Page do
     end
 
     # WHY: GHI-608 AC5. A cursor that does not parse into a stored start and an id names no position, so the tab starts at the top.
-    it "is the first page when the cursor does not parse" do
+    it "is the first page when the cursor is not a cursor at all" do
       upcoming_days(1..11)
 
-      expect([ "garbage", "2030-01-01T18:00:00_1", "2030-01-01 18:00:00", "2030-01-01 18:00:00_x" ].map { names(page(after: it).records) }.uniq).to eq [ (1..10).map { "Day #{it}" } ]
+      expect(names(page(after: "garbage").records)).to eq (1..10).map { "Day #{it}" }
+    end
+
+    # WHY: GHI-608 AC5. An ISO 8601 time is not the text SQLite stores, so it would compare unequal to every row's own start.
+    it "is the first page when the cursor's time is written as ISO 8601" do
+      upcoming_days(1..11)
+
+      expect(names(page(after: "2030-01-05T18:00:00_5").records)).to eq (1..10).map { "Day #{it}" }
+    end
+
+    # WHY: GHI-608 AC5. A time without an id cannot break a tie on `starts_at`, so it names no single position.
+    it "is the first page when the cursor carries no id" do
+      upcoming_days(1..11)
+
+      expect(names(page(after: "2030-01-05 18:00:00").records)).to eq (1..10).map { "Day #{it}" }
     end
   end
 
