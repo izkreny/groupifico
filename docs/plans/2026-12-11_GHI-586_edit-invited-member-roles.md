@@ -44,3 +44,4 @@ None.
 - ::Q2:: RF1, whether a manager may deactivate an invitee: no, the state machine refuses invited to inactive and neither status form offers it, since an invitee who never joined has nothing to leave.
 - ::Q3:: RF2, whether the warning outlives a move out of invited: no, it stays keyed on an invited member who has never signed in, and #673 refuses the move that would end it early.
 - ::Q4:: RF3, which pages warn: every page that changes an invited member who has never signed in, Edit roles, New status change and the edit page of the invitation's own change, and AC2 and AC3 on #586 now say so.
+- ::Q5:: The warning's wording, "confirmed" or "verified": verified, as "{full name} has never signed in, so email address {email} is not verified yet.", since products name this state of an address verified, and its partial is named for it.
