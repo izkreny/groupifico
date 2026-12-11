@@ -319,6 +319,24 @@ RSpec.describe Member, type: :model do
       expect(member.update(status: :invited)).to be false
       expect(member.errors[:status]).to eq [ "cannot be changed to invited" ]
     end
+
+    it "is left for paused when a manager pauses the invited member (#586 AC2)" do
+      owner  = create(:member, :active, :owner)
+      member = create(:member, :invited, group: owner.group)
+
+      member.change_status(:paused, updater: owner)
+
+      expect(member.reload.status).to eq "paused"
+    end
+
+    it "is left for inactive when a manager deactivates the invited member (#586 AC2)" do
+      owner  = create(:member, :active, :owner)
+      member = create(:member, :invited, group: owner.group)
+
+      member.change_status(:inactive, updater: owner)
+
+      expect(member.reload.status).to eq "inactive"
+    end
   end
 
   describe "status changes" do

@@ -227,6 +227,16 @@ RSpec.describe Member::StatusChange, type: :model do
       expect(invitee.reload.status).to eq "active"
     end
 
+    # WHY: #586 AC2, the invitation's own day being the date the form starts an added change on.
+    it "turns the invitation's day into a change added on it, so nothing of the invitation is left" do
+      on(2026, 3, 1)
+      invitee = create(:member, :invited, group: owner.group)
+
+      invitee.status_changes.new(status: :paused, starts_on: Date.new(2026, 3, 1)).add(updater: owner)
+
+      expect([ invitee.reload.status, history(invitee) ]).to eq [ "paused", [ [ Date.new(2026, 3, 1), "paused" ] ] ]
+    end
+
     # WHY: GHI-477 RF1; the history opens on the member's first change, whose own date moves by editing it.
     it "refuses adding a change before the member's first one, changing nothing" do
       added = member.status_changes.new(status: :paused, starts_on: Date.new(2026, 1, 1))
