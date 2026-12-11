@@ -77,7 +77,7 @@ RSpec.describe "The member roles page", type: :system do
   end
 
   # WHY: #586 AC1 and AC3, pressed in a browser: the owner sets an invitee's roles before their Join, under the warning that the address is unproven.
-  it "saves an invited member's roles under the warning that their address is not confirmed" do
+  it "saves an invited member's roles under the warning that their address is not verified" do
     owner   = create(:member, :active, :owner, :with_all_attributes)
     invitee = create(:member, :invited, :with_all_attributes, group: owner.group)
     sign_in_as owner.user

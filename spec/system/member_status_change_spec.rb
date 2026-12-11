@@ -49,7 +49,7 @@ RSpec.describe "Changing a member's status history", type: :system do
   end
 
   # WHY: #586 AC2 and AC3, pressed in a browser: a members administrator moves an invitee to active before their Join, under the warning that the address is unproven.
-  it "moves an invited member to active under the warning that their address is not confirmed" do
+  it "moves an invited member to active under the warning that their address is not verified" do
     actor   = create(:member, :active, :members_administrator, :with_all_attributes)
     invitee = create(:member, :invited, :with_all_attributes, group: actor.group)
     sign_in_as actor.user

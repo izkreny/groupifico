@@ -55,14 +55,14 @@ RSpec.describe "Members::StatusChanges", type: :request do
       end
 
       # WHY: #586 AC3, the warning standing in for a refusal until #673.
-      it "warns that an invited member who has never signed in has not confirmed their address" do
+      it "warns that an invited member who has never signed in has not verified their address" do
         actor   = create(:member, :active, :members_administrator)
         invitee = create(:member, :invited, group: actor.group, user: create(:user, first_signed_in_at: nil))
         sign_in_as actor.user
 
         get new_group_member_status_change_path(actor.group, invitee)
 
-        expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so #{invitee.email} is not confirmed yet." ]
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so email address #{invitee.email} is not verified yet." ]
       end
 
       # WHY: #586 RF1; an invitee who never joined has nothing to leave.
@@ -214,14 +214,14 @@ RSpec.describe "Members::StatusChanges", type: :request do
       end
 
       # WHY: #586 RF3 and AC3, the invitation's own change being a third way out of invited.
-      it "warns on the invitation's own change that an invitee who has never signed in has not confirmed their address" do
+      it "warns on the invitation's own change that an invitee who has never signed in has not verified their address" do
         actor   = create(:member, :active, :members_administrator)
         invitee = create(:member, :invited, group: actor.group, user: create(:user, first_signed_in_at: nil))
         sign_in_as actor.user
 
         get edit_group_member_status_change_path(actor.group, invitee, invitee.status_changes.sole)
 
-        expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so #{invitee.email} is not confirmed yet." ]
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so email address #{invitee.email} is not verified yet." ]
       end
 
       # WHY: #586 AC4.

@@ -2,6 +2,6 @@
 <%# WHY: a warning where a refusal belongs, until #673 refuses these writes for an invitee who never signed in, because nothing yet proves the address belongs to the person it was meant for. %>
 <% if member.invited? && !member.user.first_signed_in_at? %>
   <%= render layout: "shared/alert", locals: { kind: :warning } do %>
-    <span><%= member.full_name %> has never signed in, so <%= member.email %> is not confirmed yet.</span>
+    <span><%= member.full_name %> has never signed in, so email address <%= member.email %> is not verified yet.</span>
   <% end %>
 <% end %>
