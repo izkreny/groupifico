@@ -257,7 +257,7 @@ RSpec.describe "The event form", type: :system do
 
     visit duplicate_group_event_path(event.group, event)
     choose "Request response from all active members"
-    click_button "Create copy"
+    open_sheet { click_button "Create copy" }
     within("dialog[open]") { click_button "Create and send 2 requests" }
 
     expect(page).to have_text "Event was successfully created."
@@ -274,7 +274,7 @@ RSpec.describe "The event form", type: :system do
     fill_in "event_starts_at", with: Time.zone.local(2027, 1, 14, 19)
     fill_in "event_ends_at", with: Time.zone.local(2027, 1, 14, 21)
     choose "Request response from all active members"
-    click_button "Create event"
+    open_sheet { click_button "Create event" }
     within("dialog[open]") { click_button "Create and send 1 request" }
 
     expect(page).to have_text "Event was successfully created."
@@ -333,7 +333,7 @@ RSpec.describe "The event form", type: :system do
     choose "Request response from all active members"
     record_turbo_submissions
 
-    click_button "Create event"
+    open_sheet { click_button "Create event" }
 
     expect(page).to have_css "dialog[open]", text: "Ask 1 member for a response?"
     expect(page.evaluate_script("window.submitted")).to eq []
@@ -349,7 +349,7 @@ RSpec.describe "The event form", type: :system do
     choose "Request response from all active members"
     record_turbo_submissions
 
-    click_button "Create copy"
+    open_sheet { click_button "Create copy" }
 
     expect(page).to have_css "dialog[open]", text: "Ask 2 members for a response?"
     expect(page.evaluate_script("window.submitted")).to eq []
@@ -447,7 +447,7 @@ RSpec.describe "The event form", type: :system do
     visit duplicate_group_event_path(event.group, event)
     fill_in "event_name", with: ""
     choose "Request response from all active members"
-    click_button "Create copy"
+    open_sheet { click_button "Create copy" }
     within("dialog[open]") { click_button "Create and send 2 requests" }
 
     expect(page).to have_css "#event_name_error"
@@ -681,7 +681,7 @@ RSpec.describe "The event form", type: :system do
     sign_in_as actor.user
 
     visit edit_group_event_path(event.group, event)
-    find("button[form='#{dom_id(event, :confirm_delete)}_form']").click
+    open_sheet { find("button[form='#{dom_id(event, :confirm_delete)}_form']").click }
     within("dialog[open]") { click_button "Delete event" }
 
     expect(page).to have_current_path group_events_path(event.group)
@@ -714,9 +714,7 @@ RSpec.describe "The event form", type: :system do
       fill_in "event_starts_at", with: Time.zone.local(2027, 1, 14, 19)
       fill_in "event_ends_at", with: Time.zone.local(2027, 1, 14, 21)
       choose "Request response from all active members"
-      click_button "Create event"
-      expect(page).to have_css "dialog[open]"
-      wait_out_the_sheet
+      open_sheet { click_button "Create event" }
     end
 
     # The copy screen with `named` typed as its name, the request picked and its sheet open.
@@ -727,18 +725,8 @@ RSpec.describe "The event form", type: :system do
       visit duplicate_group_event_path(event.group, event)
       fill_in "event_name", with: named
       choose "Request response from all active members"
-      click_button "Create copy"
-      expect(page).to have_css "dialog[open]"
-      wait_out_the_sheet
+      open_sheet { click_button "Create copy" }
       event
-    end
-
-    # WHY: on a phone the sheet slides up, and a switch pressed mid-slide is missed, so the sheet's own animations run out before any example touches it, as `open_request_all` in `spec/system/event_detail_spec.rb` waits for the roster's.
-    def wait_out_the_sheet
-      find("dialog[open] .modal-box").evaluate_async_script(<<~JS)
-        const done = arguments[0]
-        Promise.all(this.getAnimations().map(animation => animation.finished)).then(() => done(true))
-      JS
     end
 
     # An event with one member on its list and one active member off it, in the actor's group.

@@ -411,7 +411,7 @@ RSpec.describe "The events list", type: :system do
     prefer_colour_scheme :light
 
     visit group_events_path(member.group)
-    click_button "Filter events"
+    open_sheet { click_button "Filter events" }
 
     expect(page).to have_css("dialog#event_filter_dialog[open] input[aria-label='Created by me']").and be_accessible
   end
@@ -424,7 +424,7 @@ RSpec.describe "The events list", type: :system do
     prefer_colour_scheme :dark
 
     visit group_events_path(member.group)
-    click_button "Filter events"
+    open_sheet { click_button "Filter events" }
 
     expect(page).to have_css("dialog#event_filter_dialog[open] input[aria-label='Created by me']").and be_accessible
   end
@@ -492,7 +492,7 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_button "Show 0 events"
     within("#event_filter_dialog") { click_button "Close" }
     leave_for_a_new_event_and_come_back(member.group)
-    click_button "Filter events"
+    open_sheet { click_button "Filter events" }
 
     expect(page).to have_button("Show 1 event").and have_no_css("#event_filter_dialog input:checked")
   end
@@ -578,7 +578,7 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group)
-    click_button "Filter events"
+    open_sheet { click_button "Filter events" }
     member.user.sessions.destroy_all
     find_by_id("event_filter_dialog").find("input[aria-label='Gig']").click
 
@@ -592,7 +592,7 @@ RSpec.describe "The events list", type: :system do
     resize_to ViewportHelper::MOBILE
 
     visit group_events_path(member.group)
-    click_button "Filter events"
+    open_sheet { click_button "Filter events" }
     clear, show = sheet_buttons
     resize_to [ 260, 700 ]
     narrow_clear, narrow_show = sheet_buttons

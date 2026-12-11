@@ -344,7 +344,7 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as actor.user
 
     visit group_member_path(actor.group, target)
-    click_button "Remove #{target.full_name}"
+    open_sheet { click_button "Remove #{target.full_name}" }
     within("dialog[open]") { click_button "Remove" }
 
     expect(page).to have_current_path group_members_path(actor.group)

@@ -68,7 +68,7 @@ RSpec.describe "Changing a member's status history", type: :system do
     sign_in_as actor.user
 
     visit edit_group_member_status_change_path(target.group, target, target.status_changes.find_by!(starts_on: 30.days.ago.to_date))
-    click_button "Remove"
+    open_sheet { click_button "Remove" }
     within("dialog[open]") do
       expect(page).to have_text "the active periods either side of it join into one"
       click_button "Remove"
