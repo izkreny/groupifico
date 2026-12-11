@@ -65,6 +65,17 @@ RSpec.describe "Members::StatusChanges", type: :request do
         expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so #{invitee.email} is not confirmed yet." ]
       end
 
+      # WHY: #586 RF1; an invitee who never joined has nothing to leave.
+      it "offers an invited member Active and Paused but not Inactive" do
+        actor   = create(:member, :active, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group)
+        sign_in_as actor.user
+
+        get new_group_member_status_change_path(actor.group, invitee)
+
+        expect(Nokogiri::HTML(response.body).css("main input[type=radio][name='member_status_change[status]']").map { it["value"] }).to eq %w[ active paused ]
+      end
+
       # WHY: #586 AC4.
       it "draws no warning for an invited member who has signed in before" do
         actor   = create(:member, :active, :members_administrator)
@@ -191,6 +202,28 @@ RSpec.describe "Members::StatusChanges", type: :request do
     end
 
     context "when signed in as a members administrator" do
+      # WHY: #586 RF1.
+      it "offers the invitation's own change Active and Paused but not Inactive" do
+        actor   = create(:member, :active, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group)
+        sign_in_as actor.user
+
+        get edit_group_member_status_change_path(actor.group, invitee, invitee.status_changes.sole)
+
+        expect(Nokogiri::HTML(response.body).css("main input[type=radio][name='member_status_change[status]']").map { it["value"] }).to eq %w[ invited active paused ]
+      end
+
+      # WHY: #586 AC4.
+      it "draws no warning on the change of a joined member who has never signed in" do
+        actor  = create(:member, :active, :members_administrator)
+        member = create(:member, :active, group: actor.group, user: create(:user, first_signed_in_at: nil))
+        sign_in_as actor.user
+
+        get edit_group_member_status_change_path(actor.group, member, member.status_changes.sole)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning")).to be_empty
+      end
+
       it "draws the change's form with the bounds its start date keeps, and a Remove naming the periods that merge" do
         actor  = create(:member, :active, :members_administrator)
         member = three_periods(actor)

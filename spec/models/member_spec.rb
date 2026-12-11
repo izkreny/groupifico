@@ -329,13 +329,13 @@ RSpec.describe Member, type: :model do
       expect(member.reload.status).to eq "paused"
     end
 
-    it "is left for inactive when a manager deactivates the invited member (#586 AC2)" do
+    # WHY: #586 RF1, an invitee who never joined has nothing to leave; withdrawing an invitation is #537's.
+    it "is never left for inactive" do
       owner  = create(:member, :active, :owner)
       member = create(:member, :invited, group: owner.group)
 
-      member.change_status(:inactive, updater: owner)
-
-      expect(member.reload.status).to eq "inactive"
+      expect(member.change_status(:inactive, updater: owner)).to be false
+      expect(member.reload.status).to eq "invited"
     end
   end
 
