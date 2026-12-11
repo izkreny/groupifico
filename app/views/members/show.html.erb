@@ -25,7 +25,7 @@
         <h2 class="text-record wrap-anywhere"><%= name %></h2>
 
         <% if removable %>
-          <%# WHY: `-my-[0.0625rem]` lets the 32px bin overhang the name's 30px line, so the name row is the name's height rather than the bin's; it submits the detached delete form, so with JavaScript off it still removes on the first click, as `shared/confirm_trigger` does. %>
+          <%# WHY: `-my-[0.0625rem]` lets the 32px bin overhang the name's 30px line, so the name row is the name's height rather than the bin's. %>
           <%= tag.button type: "submit", form: "#{remove_id}_form", class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-primary flex-none",
                 aria: { label: "Remove #{name}" }, data: { dialog_target: "trigger" } do %>
             <%= icon :delete, class: "size-icon-control" %>

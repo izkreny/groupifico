@@ -18,6 +18,7 @@
 ### FRONT-END
 - CSS framework: `Tailwind CSS` version 4.x, with `DaisyUI` components
 - Template engine: `ERB` (via standard Rails *partials* and *layouts*)
+- JavaScript is required: build every screen for a browser running it, and never add a JavaScript-off fallback, nor a comment arguing for one.
 
 ### TESTING
 - Framework: `RSpec` with `FactoryBot`
