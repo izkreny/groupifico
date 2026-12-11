@@ -28,6 +28,11 @@ RSpec.describe "config/deploy.yml" do
     expect(config.role(:web).container_prefix).to eq "groupifico-web-production"
   end
 
+  # WHY: GHI-668 N5.
+  it "leaves the accessories out of the base file every destination merges over" do
+    expect(Kamal::Configuration.load_raw_config(config_file: Rails.root.join("config/deploy.yml"))).not_to have_key(:accessories)
+  end
+
   # WHY: GHI-668 AC2.
   it "keeps production's litestream accessory under its destination-free name" do
     expect(load_config("production").accessories.map(&:service_name)).to eq [ "groupifico-litestream" ]
