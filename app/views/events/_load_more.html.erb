@@ -1,6 +1,6 @@
 <%# locals: (path:) %>
 <%# WHY: a link styled as the sheet's own secondary button, never `button_to`, since Turbo sets the native `disabled` on a submitting button and drops its focus. `path` is the open tab and filters plus the cursor of the last row shown, and the link replaces the history entry with it, so reload and Back draw the rows the reader had loaded. `load-more` marks it `aria-disabled` while the page loads, which shows the spinner. %>
-<%= link_to path, class: "group btn mt-3 w-full sm:w-auto", data: { turbo_action: "replace", action: "load-more#hold" } do %>
+<%= link_to path, class: "group btn mt-3 w-full sm:w-auto", data: { turbo_action: "replace", load_more_target: "link", action: "load-more#hold" } do %>
   <span class="loading loading-spinner loading-sm hidden group-aria-disabled:inline-block" aria-hidden="true"></span>
   Load more
 <% end %>
