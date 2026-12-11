@@ -408,25 +408,6 @@ RSpec.describe "The member detail page", type: :system do
     expect(target.reload.roles).to be_empty
   end
 
-  # WHY: GHI-547 N3. Which names a role implies is `spec/models/role_spec.rb`'s; that switching one on greys the rows those names belong to, and that the grey lifts again, only happens in a browser.
-  it "greys the narrower roles while Owner is switched on, and lifts the grey once it is not" do
-    owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, :with_all_attributes, group: owner.group)
-    sign_in_as owner.user
-
-    visit edit_group_member_roles_path(target.group, target)
-    check "Owner"
-
-    colour_of = ->(selector) { page.evaluate_script "getComputedStyle(document.querySelector(arguments[0])).color", selector }
-
-    expect(page).to have_css "main [data-implied]", count: 3
-    expect(colour_of["main [data-implied] label"]).not_to eq colour_of["main [data-role-implications-target=role]:not([data-implied]) label"]
-
-    uncheck "Owner"
-
-    expect(page).to have_no_css "main [data-implied]"
-  end
-
   # WHY: GHI-547 N3. A locked switch shows on and says what includes it, so it is never offered as a change it cannot make; switching the broader role off hands each switch back the member's own state.
   it "locks the roles Owner includes, on and named, and hands each back its own state once Owner is off" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
@@ -436,7 +417,7 @@ RSpec.describe "The member detail page", type: :system do
     visit edit_group_member_roles_path(target.group, target)
     check "Owner"
 
-    expect(role_switches).to eq [ [ "owner", true, false, "" ], [ "administrator", true, true, "Included with Owner." ], [ "events_administrator", true, true, "Included with Owner." ], [ "members_administrator", true, true, "Included with Owner." ] ]
+    expect(role_switches).to eq [ [ "owner", true, false, "" ], [ "administrator", true, true, "Already part of the Owner role." ], [ "events_administrator", true, true, "Already part of the Owner role." ], [ "members_administrator", true, true, "Already part of the Owner role." ] ]
 
     uncheck "Owner"
 

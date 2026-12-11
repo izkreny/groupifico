@@ -28,7 +28,7 @@ RSpec.describe "Members::Roles", type: :request do
         expect(switches.map { [ it["value"], it["checked"].present? ] }).to eq [ [ "owner", false ], [ "administrator", false ], [ "events_administrator", true ], [ "members_administrator", false ] ]
         expect(form.css("tbody tr td:first-child label").map(&:text)).to eq [ "Owner", "Administrator", "Events administrator", "Members administrator" ]
         save = form.at_css("button[type=submit]")
-        expect([ form.css("a.btn").map { it.text.squish }, save["disabled"].present?, save.at_css("[data-unsaved-changes-target=clean]:not([hidden])").text, save.at_css("[data-unsaved-changes-target=dirty][hidden]").text ]).to eq [ [ "Cancel" ], true, "No changes to save", "Save changes" ]
+        expect([ form.css("a.btn").map { it.text.squish }, save["disabled"].present?, save.at_css("[data-unsaved-changes-target=clean]:not([hidden])").text.squish, save.at_css("[data-unsaved-changes-target=dirty][hidden]").text.squish ]).to eq [ [ "Cancel" ], true, "No changes to save", "Save changes" ]
       end
 
       # WHY: GHI-547 AC4; each switch is described by its role's sentence and by a note naming what includes it, empty until a broader role locks it, and each row names the narrower roles it locks.

@@ -26,6 +26,7 @@ module IconsHelper
     duplicate: "document-duplicate",
     delete: "trash",
     save: "check",
+    nothing_to_save: "no-symbol",
     cancel: "x-mark",
     dismiss: "x-mark",
 

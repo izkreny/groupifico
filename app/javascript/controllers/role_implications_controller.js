@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Locks the roles a switched-on broader role already grants, per `Role#implies?`, whose answers the
-// server renders onto each row: a locked switch shows on and names the role that includes it.
+// server renders onto each row: a locked switch shows on and names the role it is already part of.
 // WHY: a locked switch is disabled, so it posts nothing and a save stores the broader role alone; the switch keeps its own state in `data-held` while locked, so switching the broader role off before the save hands it back.
 export default class extends Controller {
   static targets = ["role"]
@@ -25,7 +25,7 @@ export default class extends Controller {
       box.disabled = Boolean(by)
       if (by) box.checked = true
       row.toggleAttribute("data-implied", Boolean(by))
-      row.querySelectorAll("[data-included]").forEach((note) => note.textContent = by ? `Included with ${by.querySelector("label").textContent.trim()}.` : "")
+      row.querySelectorAll("[data-included]").forEach((note) => note.textContent = by ? `Already part of the ${by.querySelector("label").textContent.trim()} role.` : "")
     })
   }
 
