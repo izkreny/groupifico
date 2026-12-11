@@ -50,6 +50,9 @@ COPY . .
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
+# WHY: the precompile runs as production, which loads no demo gem, so demo's build passes RAILS_GROUPS=demo to bring Mailbin's engine and its assets into the manifest.
+ARG RAILS_GROUPS
+
 # Precompiling assets for production without requiring secret RAILS_MASTER_KEY
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
