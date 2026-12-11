@@ -7,10 +7,10 @@ module PointerHelper
     })(arguments[0])
   JAVASCRIPT
 
-  # WHY: a pointer sent while a disclosure is still unfolding lands on whatever is under it mid-animation, so every finite animation on the page runs out first; an endless one, such as a spinner, would never finish. Settled rather than all, because a cancelled animation rejects its `finished` and would otherwise hold the wait until the script times out.
+  # WHY: a pointer sent while a disclosure is still unfolding lands on whatever is under it mid-animation, so every finite animation on the page runs out first; an endless one, such as a spinner, would never finish. Settled rather than all, because a cancelled animation rejects its `finished` and would otherwise hold the wait until the script times out. Only the document's clock is waited on, because a scroll-driven animation, such as the one daisyUI runs on the root while a sheet is open, never finishes.
   STILL = <<~JAVASCRIPT.freeze
     const done = arguments[arguments.length - 1];
-    const finite = document.getAnimations().filter(animation => animation.effect.getComputedTiming().endTime !== Infinity);
+    const finite = document.getAnimations().filter(animation => animation.timeline === document.timeline && animation.effect.getComputedTiming().endTime !== Infinity);
 
     Promise.allSettled(finite.map(animation => animation.finished)).then(() => done(true));
   JAVASCRIPT
