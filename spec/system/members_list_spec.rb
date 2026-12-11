@@ -35,7 +35,7 @@ RSpec.describe "The members list", type: :system do
     sign_in_as actor.user
 
     visit group_members_path(actor.group, status: "invited")
-    click_button "Resend invitation to Casey Moreno"
+    open_sheet { click_button "Resend invitation to Casey Moreno" }
     within("dialog[open]") { click_button "Send again" }
 
     expect(page).to have_text "Invitation sent again."
@@ -190,7 +190,7 @@ RSpec.describe "The members list", type: :system do
   # WHY: the invitation and the join link live in the Add member dialog the owner opens from the + on this page. Which state draws which control, and for whom, is `spec/requests/members_spec.rb`'s; what is left is where focus lands on opening, that an invitation lands where the member form's does, that the dialog stays open through each action, that Copy puts the link on the clipboard, and that Regenerate and Delete ask first.
   context "with the Add member dialog" do
     def open_add_member
-      click_on "Add member"
+      open_sheet { click_on "Add member" }
       expect(page).to have_css "dialog#add_member_dialog[open]"
     end
 
@@ -318,7 +318,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Regenerate link"
+      open_sheet { click_on "Regenerate link" }
       within("dialog#join_link_regenerate") { click_on "Regenerate" }
 
       expect(page).to have_no_field "join_link_url", with: new_join_request_url(token:)
@@ -334,7 +334,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Delete link"
+      open_sheet { click_on "Delete link" }
       within("dialog#join_link_delete") { click_on "Delete link" }
 
       expect(page).to have_css "#add_member_dialog button:focus", exact_text: "Create new join link"
@@ -364,7 +364,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Regenerate link"
+      open_sheet { click_on "Regenerate link" }
       within("dialog#join_link_regenerate") { click_on "Cancel" }
 
       expect(page).to have_no_css "dialog#join_link_regenerate[open]"
@@ -379,7 +379,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Delete link"
+      open_sheet { click_on "Delete link" }
       within("dialog#join_link_delete") { click_on "Cancel" }
 
       expect(page).to have_no_css "dialog#join_link_delete[open]"
@@ -405,7 +405,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(member.group)
       open_add_member
-      click_on "Delete link"
+      open_sheet { click_on "Delete link" }
       within("dialog#join_link_delete") { click_on "Close" }
 
       expect(page).to have_no_css "dialog#join_link_delete[open]"
