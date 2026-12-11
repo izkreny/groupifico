@@ -578,7 +578,7 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group)
-    click_button "Filter events"
+    open_sheet { click_button "Filter events" }
     member.user.sessions.destroy_all
     find_by_id("event_filter_dialog").find("input[aria-label='Gig']").click
 
