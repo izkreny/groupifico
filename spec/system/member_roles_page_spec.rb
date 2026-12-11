@@ -117,6 +117,20 @@ RSpec.describe "The member roles page", type: :system do
     expect(page).to have_css("main [data-implied]", count: 2).and have_button("No changes to save", disabled: true)
   end
 
+  # WHY: GHI-547 AC4. Back after Cancel draws the roles the member holds, never switches moved and left unsaved under a save that says there is nothing to save.
+  it "draws the member's own roles again when Back returns from Cancel" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+
+    visit edit_group_member_roles_path(target.group, target)
+    check "Members administrator"
+    click_link "Cancel"
+    go_back
+
+    expect(page).to have_unchecked_field("Members administrator").and have_button("No changes to save", disabled: true)
+  end
+
   # WHY: GHI-547 N3.
   it "offers Save changes once a switch changes what the save would post" do
     owner  = create(:member, :active, :owner, :with_all_attributes)

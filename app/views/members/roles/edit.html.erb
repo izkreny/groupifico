@@ -1,4 +1,6 @@
 <% content_for :title, "Edit roles" %>
+<%# WHY: never snapshotted, as the members list is not, so Back asks the server for the roles as they stand rather than restoring switches moved and left unsaved under a save that compares against them. %>
+<% turbo_exempts_page_from_cache %>
 
 <%= render "shared/page_header", title: "Edit roles", back: group_member_path(@group, @member) %>
 
