@@ -257,6 +257,10 @@
     <%= render "styleguides/app_partials/member_rows", owner: @owner, paused: @paused, invited: @invited, manages:, oversees: %>
   <% end %>
 
+  <%= render layout: "styleguides/section", locals: { title: "Unconfirmed address, atop Edit roles and New status change" } do %>
+    <%= render "members/unconfirmed_address", member: @invited %>
+  <% end %>
+
   <% if allowed_to?(:new?, newcomer) %>
     <%= render layout: "styleguides/section", locals: { title: "Member form" } do |theme| %>
       <%= render "members/form", group: @group, member: newcomer, submit: "Send invitation", fits_at: 18, cancel: "#", namespace: "#{theme}_member" %>

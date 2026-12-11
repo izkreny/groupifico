@@ -41,8 +41,8 @@ second_group = Current.set(brand: Brand.new("chorifico.com")) { FactoryBot.creat
 create_member(group: second_group, user: co_owner.user, combination: [ [ Role::OWNER ], "active" ])
 create_member(group: second_group, user: owner.user, combination: [ [], "paused" ])
 
-# Four plain members have never signed in, so the member list draws that state for a manager.
-never_signed_in = members.select { it.roles.empty? }.last(4)
+# Four plain members have never signed in, so the member list draws that state for a manager, and neither has any invitee, so the styleguide draws the warning about an unconfirmed address.
+never_signed_in = members.select { it.roles.empty? }.last(4) | members.select(&:invited?)
 sign_in(User.where(id: (members - never_signed_in).map(&:user_id)))
 
 # One event per status, and the one the group is at right now. The names are the ones the styleguide drew before it read the database.
