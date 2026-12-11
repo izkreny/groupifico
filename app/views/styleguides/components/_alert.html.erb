@@ -1,10 +1,11 @@
-<%# locals: (original:, theme:) %>
+<%# locals: (original:, invited:, theme:) %>
 <div class="flex flex-col gap-4">
   <div class="flex flex-col gap-2">
     <h3 class="text-meta">As the app uses it</h3>
 
     <%= render "events/duplicate_notice", original: %>
     <%= render "groups/to_do_reminder", group: original.group, count: 2, id: "to_do_reminder_#{theme}" %>
+    <%= render "members/unconfirmed_address", member: invited %>
     <%= render layout: "shared/alert", locals: { kind: :success, dismissible: true } do %><span>Event was successfully updated.</span><% end %>
     <%= render layout: "shared/alert", locals: { kind: :error, dismissible: true } do %><span>You are not allowed to do that.</span><% end %>
     <%= render layout: "shared/alert", locals: { kind: :error } do %><span>Please fix the highlighted fields.</span><span>Name can't be blank</span><% end %>

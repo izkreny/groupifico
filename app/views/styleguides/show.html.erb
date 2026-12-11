@@ -65,7 +65,7 @@
   <% end %>
 
   <%= render layout: "styleguides/section", locals: { title: "Alert", docs: "https://daisyui.com/components/alert/" } do |theme| %>
-    <%= render "styleguides/components/alert", original: @next_up, theme: %>
+    <%= render "styleguides/components/alert", original: @next_up, invited: @invited, theme: %>
   <% end %>
 
   <%= render layout: "styleguides/section", locals: { title: "Badge", docs: "https://daisyui.com/components/badge/" } do %>
@@ -255,10 +255,6 @@
 
   <%= render layout: "styleguides/section", locals: { title: "Member rows, owner, paused and invited" } do %>
     <%= render "styleguides/app_partials/member_rows", owner: @owner, paused: @paused, invited: @invited, manages:, oversees: %>
-  <% end %>
-
-  <%= render layout: "styleguides/section", locals: { title: "Unconfirmed address, atop Edit roles, New status change and Edit status change" } do %>
-    <%= render "members/unconfirmed_address", member: @invited %>
   <% end %>
 
   <% if allowed_to?(:new?, newcomer) %>
