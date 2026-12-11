@@ -46,25 +46,73 @@ RSpec.describe "Members::Roles", type: :request do
       end
     end
 
-    # WHY: GHI-547 AC7; every column but the owner's, and a paused owner, is refused the form, so nobody is offered switches whose save is refused.
-    {
-      "an administrator" => [ :active, :administrator ],
-      "a members administrator" => [ :active, :members_administrator ],
-      "an events administrator" => [ :active, :events_administrator ],
-      "a member holding no role" => [ :active ],
-      "a paused owner" => [ :paused, :owner ]
-    }.each do |reader, traits|
-      context "when signed in as #{reader}" do
-        it "refuses the form" do
-          actor  = create(:member, *traits)
-          target = create(:member, :active, group: actor.group)
-          sign_in_as(actor.user)
+    context "when signed in as an administrator" do
+      # WHY: GHI-547 AC7; every column but the owner's is refused the form, so nobody is offered switches whose save is refused.
+      it "refuses the form" do
+        actor  = create(:member, :active, :administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
 
-          get edit_group_member_roles_path(target.group, target)
+        get edit_group_member_roles_path(target.group, target)
 
-          expect(response).to redirect_to root_path
-          expect(flash[:alert]).to be_present
-        end
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "when signed in as a members administrator" do
+      # WHY: GHI-547 AC7.
+      it "refuses the form" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(target.group, target)
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "when signed in as an events administrator" do
+      # WHY: GHI-547 AC7.
+      it "refuses the form" do
+        actor  = create(:member, :active, :events_administrator)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(target.group, target)
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "when signed in as a member holding no role" do
+      # WHY: GHI-547 AC7.
+      it "refuses the form" do
+        actor  = create(:member, :active)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(target.group, target)
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "when signed in as a paused owner" do
+      # WHY: GHI-547 AC7.
+      it "refuses the form" do
+        actor  = create(:member, :paused, :owner)
+        target = create(:member, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get edit_group_member_roles_path(target.group, target)
+
+        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to be_present
       end
     end
   end
