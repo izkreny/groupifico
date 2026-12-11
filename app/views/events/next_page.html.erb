@@ -1,13 +1,11 @@
 <%# WHY: the next page alone, for the frame "Load more" loads into. The rows join the list itself through a stream rather than sitting in the frame, so the list holds nothing but its rows and their links keep targeting the page; the stream removes itself once run, leaving the page shaped as a full request for its URL draws it. %>
 <%= turbo_frame_tag EventsController::NEXT_PAGE do %>
   <%= turbo_stream.append "events_list" do %>
-    <% @page.next_records.each do |event| %>
-      <%= render "events/row", event: event, registration: event.registration_for(Current.member), whos_coming: @filter.whos_coming? %>
-    <% end %>
+    <%= event_rows @page.next_records, @filter %>
   <% end %>
   <%= turbo_stream.update "events_status", "#{pluralize(@page.next_records.size, "more event")} loaded" %>
 
   <% if @page.more? %>
-    <%= render "events/load_more", path: group_events_path(@group, @filter.params_with.merge(after: @page.next_cursor)) %>
+    <%= render "events/load_more", path: next_events_page_path(@group, @filter, @page) %>
   <% end %>
 <% end %>

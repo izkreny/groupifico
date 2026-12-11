@@ -11,15 +11,13 @@
   <div id="events">
     <% if @page.records.any? %>
       <%= render layout: "shared/filter_list", locals: { id: "events_list" } do %>
-        <% @page.records.each do |event| %>
-          <%= render "events/row", event: event, registration: event.registration_for(Current.member), whos_coming: @filter.whos_coming? %>
-        <% end %>
+        <%= event_rows @page.records, @filter %>
       <% end %>
 
       <%# WHY: after the list rather than inside it, so the list holds only its rows; never `loading="lazy"`, which would turn "Load more" into infinite scroll. `events/next_page` answers it with the next rows and the next link. %>
       <%= turbo_frame_tag EventsController::NEXT_PAGE, class: "flex justify-center", data: { controller: "load-more", action: "turbo:before-stream-render->load-more#focus turbo:fetch-request-error->load-more#release" } do %>
         <% if @page.more? %>
-          <%= render "events/load_more", path: group_events_path(@group, @filter.params_with.merge(after: @page.next_cursor)) %>
+          <%= render "events/load_more", path: next_events_page_path(@group, @filter, @page) %>
         <% end %>
       <% end %>
     <% elsif @filter.narrowed? %>
