@@ -29,7 +29,7 @@ class MembersController < ApplicationController
     authorize! @member
   end
 
-  # WHY: invited and holding no role whatever the form posts, because an invitation asks for an address and nothing else and the invitee is let in by their own Join; a role is granted on their Roles tab once they have joined, and a status changes on their history.
+  # WHY: invited and holding no role whatever the form posts, because an invitation asks for an address and nothing else; a role is granted on their Roles tab and a status changes on their history, before their Join or after it.
   def create
     @member = @group.members.new(email: params.expect(member: [ :email ])[:email], status: :invited)
 
