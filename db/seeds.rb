@@ -1,4 +1,4 @@
-# Sample data for development and test, written by `bin/rails db:seed` into an empty database and never into production, whose records are people's own. It is idempotent: one transaction seeds everything or nothing, and a run against a seeded database changes nothing.
+# Sample data for development, test and demo, written by `bin/rails db:seed` into an empty database and never into production, whose records are people's own. It is idempotent: one transaction seeds everything or nothing, and a run against a seeded database changes nothing.
 
 require "active_support/testing/time_helpers"
 
@@ -60,9 +60,9 @@ def populate_empty_database
   end
 end
 
-# WHY: `bin/docker-entrypoint` runs `db:prepare`, which seeds a database it creates, and FactoryBot and Faker are not in production's bundle.
-if !Rails.env.local?
-  puts "Sample data is for development and test only, so the '#{Rails.env}' database gets none."
+# WHY: `bin/docker-entrypoint` runs `db:prepare`, which seeds a database it creates, so production would get sample data on its first boot; demo is the one deployed environment that wants it, and FactoryBot and Faker are in its bundle alone.
+if !Rails.env.local? && !Rails.env.demo?
+  puts "Sample data is for development, test and demo only, so the '#{Rails.env}' database gets none."
 elsif empty_database?
   puts "Loading sample data from the 'db/seeds.rb' file..."
   populate_empty_database
