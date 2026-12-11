@@ -1,8 +1,6 @@
-<%# Drawn by both layouts, so every page of a demo says it is one. WHY: a literal `/mailbin` rather than a route helper, because test neither loads nor mounts Mailbin. %>
-<% if Rails.configuration.x.demo_banner %>
-  <div class="px-4 pt-3">
-    <%= render layout: "shared/alert", locals: { kind: :info, id: "demo_banner", role: nil } do %>
-      <p>This is a demo with sample data. The emails it sends land in its <a href="/mailbin" class="link">mailbox</a>.</p>
-    <% end %>
-  </div>
-<% end %>
+<%# Drawn by both layouts where `config.x.demo_banner` is on, so every page of a demo says it is one. WHY: a literal `/mailbin` rather than a route helper, because test neither loads nor mounts Mailbin. %>
+<div class="px-4 pt-3">
+  <%= render layout: "shared/alert", locals: { kind: :info, id: "demo_banner", role: nil } do %>
+    <p>This is a demo with sample data. The emails it sends land in its <a href="/mailbin" class="link">mailbox</a>.</p>
+  <% end %>
+</div>

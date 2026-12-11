@@ -126,6 +126,10 @@
     <%= render "layouts/flash" %>
   <% end %>
 
+  <%= render layout: "styleguides/section", locals: { title: "Demo banner" } do %>
+    <%= render "layouts/demo_banner" %>
+  <% end %>
+
   <%= render layout: "styleguides/section", locals: { title: "Hero card" } do %>
     <%= render "events/next_up", event: @next_up, registration: question %>
   <% end %>
