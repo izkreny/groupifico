@@ -378,6 +378,20 @@ RSpec.describe "The member detail page", type: :system do
     expect(roles_layout("main form table")).to eq({ "head" => [ "ROLE", "DESCRIPTION", "Held" ], "columns" => 3, "lines" => [ "1px", "1px", "1px", "1px" ] })
   end
 
+  # WHY: GHI-547 N4. A table shares its width by what its cells hold, so without a set Role width the descriptions start somewhere else on every screen; the Role column is 12rem on both, wide enough for "Members administrator" on one line.
+  it "starts the descriptions in the same place on the Roles tab and on the roles form, on a desktop" do
+    owner  = create(:member, :active, :owner, :with_all_attributes)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    sign_in_as owner.user
+    resize_to ViewportHelper::DESKTOP
+
+    visit group_member_path(target.group, target)
+    on_tab = description_start("#roles table")
+    visit edit_group_member_roles_path(target.group, target)
+
+    expect([ on_tab, description_start("main form table"), page.evaluate_script("document.querySelector('label[for=member_roles_members_administrator]').getClientRects().length") ]).to eq [ 192, 192, 1 ]
+  end
+
   # WHY: GHI-547 AC5, pressed in a browser: the switches post what they show, and the save lands back on the member's Roles tab.
   it "revokes every role once every switch is off and Save changes is pressed" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
@@ -744,5 +758,10 @@ RSpec.describe "The member detail page", type: :system do
     page.evaluate_script(<<~JS)
       [...document.querySelectorAll("main input[role=switch]")].map((box) => [ box.value, box.checked, box.disabled, document.getElementById(box.getAttribute("aria-describedby").split(" ")[1]).textContent ])
     JS
+  end
+
+  # WHY: how far a roles table's Description column starts from the table's left edge, as laid out.
+  def description_start(table)
+    page.evaluate_script(%((() => { const table = document.querySelector("#{table}"); return table.querySelectorAll("thead th")[1].getBoundingClientRect().left - table.getBoundingClientRect().left })()))
   end
 end

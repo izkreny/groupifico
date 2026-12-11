@@ -6,6 +6,8 @@ module MembersHelper
   # The Roles tab's table and the roles form's, styled as one. WHY the body's classes: the last row keeps its divider from `sm` up, written as daisyUI mixes it, as the Status history table does; on a phone the list ends on its last row.
   ROLE_TABLE = {
     heading: "px-0 text-xs font-semibold uppercase tracking-wider text-muted",
+    # WHY: the Role column is one width on every screen, so the descriptions start in the same place on the tab and on the roles form whatever the rows hold; 12rem keeps "Members administrator" on one line.
+    role: "w-48",
     cell: "px-0 py-3 align-top",
     body: "sm:[&>tr:last-child>td]:border-b sm:[&>tr:last-child>td]:border-[color:color-mix(in_oklch,var(--color-base-content)_5%,transparent)]"
   }.freeze
