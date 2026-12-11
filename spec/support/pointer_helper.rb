@@ -7,12 +7,15 @@ module PointerHelper
     })(arguments[0])
   JAVASCRIPT
 
-  # WHY: a pointer sent while a disclosure is still unfolding lands on whatever is under it mid-animation, so every finite animation on the page runs out first; an endless one, such as a spinner, would never finish. Settled rather than all, because a cancelled animation rejects its `finished` and would otherwise hold the wait until the script times out. Only the document's clock is waited on, because a scroll-driven animation, such as the one daisyUI runs on the root while a sheet is open, never finishes.
+  # WHY: a pointer sent while a disclosure is still unfolding lands on whatever is under it mid-animation, so every finite animation on the page runs out first; an endless one, such as a spinner, would never finish. Only the document's clock is waited on, because a scroll-driven animation, such as the one daisyUI runs on the root while a sheet is open, never finishes. Polled rather than awaited through `finished`, because Chromium was seen leaving a hidden dropdown's finished animation with its promise unresolved, which held the wait until the script timed out; a cancelled or paused animation is not running either.
   STILL = <<~JAVASCRIPT.freeze
     const done = arguments[arguments.length - 1];
     const finite = document.getAnimations().filter(animation => animation.timeline === document.timeline && animation.effect.getComputedTiming().endTime !== Infinity);
 
-    Promise.allSettled(finite.map(animation => animation.finished)).then(() => done(true));
+    (function wait() {
+      if (finite.some(animation => animation.playState === "running")) setTimeout(wait, 20);
+      else done(true);
+    })();
   JAVASCRIPT
 
   # WHY: the CSS transition is waited out through the element's own animations rather than a sleep, and the face is composited on a canvas for the reason `spec/support/contrast.rb` gives.
