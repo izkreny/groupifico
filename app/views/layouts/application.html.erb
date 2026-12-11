@@ -22,7 +22,7 @@
 
   <body data-controller="list-return" data-action="turbo:before-visit@document->list-return#leave turbo:visit@document->list-return#visit turbo:load@document->list-return#arrive">
     <div class="w-full max-w-[40rem] mx-auto min-h-dvh flex flex-col <%= "max-sm:pb-20" if dock %>">
-      <%= render "layouts/demo_banner" %>
+      <%= render "layouts/demo_banner" if Rails.configuration.x.demo_banner %>
 
       <%= render "layouts/header",
             memberships: memberships,
