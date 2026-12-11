@@ -79,10 +79,14 @@ group :development, :test do
   gem "rubocop-thread_safety", require: false
 
   # Testing
-  gem "factory_bot_rails"
-  gem "faker"
   gem "rspec-rails", "~> 8.1.0"
   gem "shoulda-matchers", "~> 8.0"
+end
+
+# WHY: demo seeds its sample data with these, and the image installs every group but development and test.
+group :development, :test, :demo do
+  gem "factory_bot_rails"
+  gem "faker"
 end
 
 group :development do
