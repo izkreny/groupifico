@@ -257,7 +257,7 @@
     <%= render "styleguides/app_partials/member_rows", owner: @owner, paused: @paused, invited: @invited, manages:, oversees: %>
   <% end %>
 
-  <%= render layout: "styleguides/section", locals: { title: "Unconfirmed address, atop Edit roles and New status change" } do %>
+  <%= render layout: "styleguides/section", locals: { title: "Unconfirmed address, atop Edit roles, New status change and Edit status change" } do %>
     <%= render "members/unconfirmed_address", member: @invited %>
   <% end %>
 

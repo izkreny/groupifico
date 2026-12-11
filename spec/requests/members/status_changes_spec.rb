@@ -213,6 +213,17 @@ RSpec.describe "Members::StatusChanges", type: :request do
         expect(Nokogiri::HTML(response.body).css("main input[type=radio][name='member_status_change[status]']").map { it["value"] }).to eq %w[ invited active paused ]
       end
 
+      # WHY: #586 RF3 and AC3, the invitation's own change being a third way out of invited.
+      it "warns on the invitation's own change that an invitee who has never signed in has not confirmed their address" do
+        actor   = create(:member, :active, :members_administrator)
+        invitee = create(:member, :invited, group: actor.group, user: create(:user, first_signed_in_at: nil))
+        sign_in_as actor.user
+
+        get edit_group_member_status_change_path(actor.group, invitee, invitee.status_changes.sole)
+
+        expect(Nokogiri::HTML(response.body).css("main .alert-warning").map { it.text.squish }).to eq [ "#{invitee.full_name} has never signed in, so #{invitee.email} is not confirmed yet." ]
+      end
+
       # WHY: #586 AC4.
       it "draws no warning on the change of a joined member who has never signed in" do
         actor  = create(:member, :active, :members_administrator)
