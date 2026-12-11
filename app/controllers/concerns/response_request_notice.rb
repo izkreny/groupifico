@@ -1,4 +1,4 @@
-# What the roster's two request sheets land on, shared by `Events::ListFillingsController` and `Events::ResponseRequestsController`, whose sheets post the same "Ask them by email" switch.
+# What a request sheet lands on, shared by `Events::ListFillingsController` and `Events::ResponseRequestsController` for the roster's two sheets and by `EventsController#create` for the new event form's, which all post the same "Ask them by email" switch.
 module ResponseRequestNotice
   private
     def email_requested?

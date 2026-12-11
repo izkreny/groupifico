@@ -6,6 +6,7 @@ class EventsController < ApplicationController
 
   include GroupScoped
   include EventFiltering
+  include ResponseRequestNotice
 
   before_action :set_event, only: %i[ show duplicate edit update destroy ]
 
@@ -62,10 +63,9 @@ class EventsController < ApplicationController
     authorize_reservation!
 
     if @event.save
-      @event.fill_list(by: Current.member)
+      email = email_requested?
 
-      redirect_to group_event_path(@group, @event),
-        notice: "Event was successfully created."
+      redirect_to group_event_path(@group, @event), **created_flash(@event.fill_list(by: Current.member, email:), email:)
     else
       @event.build_address unless @event.address
 
@@ -120,6 +120,15 @@ class EventsController < ApplicationController
   end
 
   private
+    # WHY: only a request without email carries the To do link a manager shares instead; every other save, a request with email included, says what it always has. `filled` is `fill_list`'s answer, which counts the members asked only for a request.
+    def created_flash(filled, email:)
+      if @event.list_filling == "request" && !email && filled.positive?
+        requested_flash(filled, email:)
+      else
+        { notice: "Event was successfully created." }
+      end
+    end
+
     def set_event
       @event = @group.events.preloaded.find(params.expect(:id))
     end

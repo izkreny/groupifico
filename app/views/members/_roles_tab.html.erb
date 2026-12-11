@@ -1,0 +1,39 @@
+<%# locals: (group:, member:, namespace: nil) %>
+<%#
+  The member's roles, the member page's first tab. Every reader sees the roles held, each with its description; the owner, whom `manage_roles?` admits, also gets Edit roles, which opens them as switches on their own page, as Add status change opens its form.
+  One table at every width: on a phone its heading row hides and each description stacks under its role, so it reads as a list with a line between rows only; from `sm` up it is the Status history tab's table, every line kept.
+%>
+<%# WHY: `namespace` prefixes the ids, because the styleguide draws the tab once per theme on one page. %>
+<% choices = role_choices.select { member.role_names.include?(it.name) } %>
+<section id="<%= [ namespace, "roles" ].compact.join("_") %>" class="flex flex-col gap-3" aria-label="Roles">
+  <% if allowed_to?(:manage_roles?, member) %>
+    <%= link_to edit_group_member_roles_path(group, member), class: "btn btn-ghost btn-sm text-primary self-start" do %>
+      <%= icon :edit, class: "size-icon-control" %>Edit roles
+    <% end %>
+  <% end %>
+
+  <% if choices.any? %>
+    <table class="table">
+      <thead class="max-sm:hidden">
+        <tr>
+          <th scope="col" class="<%= role_table_class(:heading) %> <%= role_table_class(:role) %>">Role</th>
+          <th scope="col" class="<%= role_table_class(:heading) %>">Description</th>
+        </tr>
+      </thead>
+
+      <tbody class="<%= role_table_class(:body) %>">
+        <% choices.each do |choice| %>
+          <tr>
+            <td class="<%= role_table_class(:cell) %> pr-4">
+              <span class="font-semibold"><%= choice.label %></span>
+              <span class="block text-sm text-muted sm:hidden"><%= choice.description %></span>
+            </td>
+            <td class="<%= role_table_class(:cell) %> text-sm max-sm:hidden"><%= choice.description %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="text-muted"><%= member.full_name %> holds no roles.</p>
+  <% end %>
+</section>

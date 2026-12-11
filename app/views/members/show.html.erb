@@ -4,12 +4,15 @@
 
 <%#
   One screen for every reader, per frame 3c: the members table lets every column see each member's
-  details. Only the pencil varies, asked of `edit?`, the rule the edit screen authorizes; removing
-  a member happens there.
+  details. Only the controls vary: the Roles tab's Edit roles, asked of `manage_roles?`, and the
+  bin beside the name, asked of `destroy?`.
 %>
 <% name = @member.full_name %>
-<%# WHY: `wrap-anywhere` on the whole screen, which every line inherits, because a long one-word name or mobile would otherwise push the pencil and the copy button off a phone; the email trims instead, since its copy button puts the whole of it a tap away. %>
-<div class="flex flex-col gap-4 w-full wrap-anywhere">
+<% removable = allowed_to?(:destroy?, @member) %>
+<% remove_id = dom_id(@member, :confirm_delete) %>
+<%# WHY: `wrap-anywhere` on the whole screen, which every line inherits, because a long one-word name or mobile would otherwise push the copy button off a phone; the email trims instead, since its copy button puts the whole of it a tap away. %>
+<%# WHY: the scope wraps the whole screen, because the bin stands in the name's row while its sheet and delete form sit at the foot. %>
+<%= render layout: "shared/confirm_scope", locals: { enabled: removable, classes: "flex flex-col gap-4 w-full wrap-anywhere" } do %>
   <div id="<%= dom_id @member %>" class="flex items-center gap-4">
     <div class="avatar avatar-placeholder flex-none">
       <div class="bg-base-300 text-base-content w-22 rounded-full">
@@ -21,10 +24,11 @@
       <div class="flex items-start justify-between gap-2">
         <h2 class="text-record wrap-anywhere"><%= name %></h2>
 
-        <% if allowed_to?(:edit?, @member) %>
-          <%# WHY: `-my-[0.0625rem]` lets the 32px pencil overhang the name's 30px line, so the name row is the name's height rather than the pencil's. %>
-          <%= link_to edit_group_member_path(@group, @member), class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-primary flex-none", aria: { label: "Edit" } do %>
-            <%= icon :edit, class: "size-icon-control" %>
+        <% if removable %>
+          <%# WHY: `-my-[0.0625rem]` lets the 32px bin overhang the name's 30px line, so the name row is the name's height rather than the bin's. %>
+          <%= tag.button type: "submit", form: "#{remove_id}_form", class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-primary flex-none",
+                aria: { label: "Remove #{name}" }, data: { dialog_target: "trigger" } do %>
+            <%= icon :delete, class: "size-icon-control" %>
           <% end %>
         <% end %>
       </div>
@@ -36,7 +40,6 @@
       <%# WHY: `mt-1` because the name's 30px line keeps room under its baseline and Joined sits low in its own line, so even line gaps read as a wider gap above Joined than below it; 4px more above the badges evens the gaps between the letters. %>
       <div class="mt-1 flex flex-wrap gap-1">
         <%= member_status_badge @member.status %>
-        <%= render "members/roles", member: @member %>
       </div>
     </div>
   </div>
@@ -86,19 +89,24 @@
   </div>
 
   <% tabs = member_tabs(@group, @member, managed_events: @managed_events, created_events: @created_events, status_changes: @status_changes, open: params[:tab]) %>
-  <% if tabs.any? %>
-    <%# WHY: only the open tab's panel is drawn, because each tab loads its own URL, as the lists' tabs do. %>
-    <div class="flex flex-col gap-3">
-      <%= render "shared/tabs", name: "Member details", tabs: %>
+  <%# WHY: only the open tab's panel is drawn, because each tab loads its own URL, as the lists' tabs do. %>
+  <div class="flex flex-col gap-3">
+    <%= render "shared/tabs", name: "Member details", tabs: %>
 
-      <% case tabs.find { it[:current] }[:key] %>
-      <% when "manages" %>
-        <%= render "members/events", group: @group, events: @managed_events, id: "manages", name: "Manages" %>
-      <% when "created" %>
-        <%= render "members/events", group: @group, events: @created_events, id: "created", name: "Created" %>
-      <% when "status_history" %>
-        <%= render "members/status_history", group: @group, member: @member, changes: @status_changes %>
-      <% end %>
-    </div>
+    <% case tabs.find { it[:current] }[:key] %>
+    <% when "roles" %>
+      <%= render "members/roles_tab", group: @group, member: @member %>
+    <% when "manages" %>
+      <%= render "members/events", group: @group, events: @managed_events, id: "manages", name: "Manages" %>
+    <% when "created" %>
+      <%= render "members/events", group: @group, events: @created_events, id: "created", name: "Created" %>
+    <% when "status_history" %>
+      <%= render "members/status_history", group: @group, member: @member, changes: @status_changes %>
+    <% end %>
+  </div>
+
+  <% if removable %>
+    <%= render "shared/confirm_sheet", id: remove_id, url: group_member_path(@group, @member), confirm: "Remove", detached: true,
+          title: "Remove this member?", body: "They lose access to the group, and every registration they made goes with them. This can't be undone.", dismiss: "Keep member" %>
   <% end %>
-</div>
+<% end %>

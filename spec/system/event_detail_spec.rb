@@ -1585,19 +1585,20 @@ RSpec.describe "The event detail", type: :system do
   end
 
   # Ben is `rostered_event`'s one active member holding a reserved spot, so the sheet asks one member.
+  #
+  # WHY: on a phone the sheet slides up, and a switch pressed mid-slide is missed, so the sheet's own animations run out before any example touches it, as `PointerHelper::STILL` waits out the page's. Waited for here rather than by each caller, because an example that skipped it flipped no switch in most runs on a phone.
   def open_request_all(event)
     visit group_event_path(event.group, event)
     open_roster
     click_button "Request response for every reserved spot"
+    find("dialog[open] .modal-box").evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      Promise.all(this.getAnimations().map(animation => animation.finished)).then(() => done(true))
+    JS
   end
 
-  # WHY: GHI-642. Switching the open sheet's email off and sending it is two steps every request without email repeats. On a phone the sheet slides up, and a switch pressed mid-slide is missed, so the sheet's own animations run out first, as `PointerHelper::STILL` waits out the page's; the label is checked before the press, because the button's text holds both labels and would match "Request without email" with the switch still on.
+  # WHY: GHI-642. Switching the open sheet's email off and sending it is two steps every request without email repeats; the label is checked before the press, because the button's text holds both labels and would match "Request without email" with the switch still on.
   def request_without_email
-    page.evaluate_async_script(<<~JS)
-      const done = arguments[0]
-      const sheet = document.querySelector("dialog[open] .modal-box")
-      Promise.all(sheet.getAnimations().map(animation => animation.finished)).then(() => done(true))
-    JS
     within("dialog[open]") do
       uncheck "Ask them by email"
       expect(page).to have_css ".modal-action .btn-primary", exact_text: "Request without email"

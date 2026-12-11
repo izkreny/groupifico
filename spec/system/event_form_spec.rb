@@ -280,6 +280,51 @@ RSpec.describe "The event form", type: :system do
     expect(page).to have_text "Event was successfully created."
   end
 
+  # WHY: GHI-647 AC2. What the sheet carries is `spec/requests/events_spec.rb`'s; which sentence and label show as the switch moves is what a browser adds.
+  it "says nobody gets an email and offers Create and request without email once the switch is off" do
+    open_request_sheet_on_a_new_event
+
+    within("dialog[open]") { uncheck "Ask them by email" }
+
+    within("dialog[open]") do
+      expect(page).to have_text("Nobody gets an email.").and have_no_text("Creating the event emails every active member")
+      expect(page).to have_css ".modal-action .btn-primary", exact_text: "Create and request without email"
+    end
+  end
+
+  # WHY: GHI-647 AC2.
+  it "says creating the event emails every active member and offers Create and send 1 request once the switch is back on" do
+    open_request_sheet_on_a_new_event
+
+    within("dialog[open]") do
+      uncheck "Ask them by email"
+      check "Ask them by email"
+
+      expect(page).to have_text("Creating the event emails every active member, asking for their response.").and have_no_text("Nobody gets an email.")
+      expect(page).to have_css ".modal-action .btn-primary", exact_text: "Create and send 1 request"
+    end
+  end
+
+  # WHY: GHI-647 AC3 and AC4. Who is asked and that nobody is emailed is `spec/requests/events_spec.rb`'s; that the switch off in a browser posts the save without email and lands on the alert is what a browser adds.
+  it "creates the event without email from the sheet and lands on the To do alert" do
+    open_request_sheet_on_a_new_event
+
+    create_without_email
+
+    expect(page).to have_css "#to_do", text: "1 response requested. Nobody was emailed, so share the To do link instead."
+    expect(page).to have_button "Copy the To do link"
+  end
+
+  # WHY: GHI-647 AC5. The copy opens the same form, so its sheet's switch posts the copy without email too.
+  it "creates the copy without email from the sheet and lands on the To do alert" do
+    open_request_sheet_on_a_copy(named: "Rehearsal")
+
+    create_without_email
+
+    expect(page).to have_css "#to_do", text: "2 responses requested. Nobody was emailed, so share the To do link instead."
+    expect(page).to have_button "Copy the To do link"
+  end
+
   # WHY: GHI-613 AC1. What the sheet says is `spec/requests/events_spec.rb`'s; that the press opens it rather than saving is what a browser adds.
   it "opens the request's confirm sheet from Create event and saves nothing" do
     actor = create(:member, :active, :events_administrator)
@@ -652,6 +697,28 @@ RSpec.describe "The event form", type: :system do
       JAVASCRIPT
     end
 
+    # WHY: the label is checked before the press, because the button's text holds both labels and would match with the switch still on. As `spec/system/event_detail_spec.rb`'s `request_without_email` does for the roster.
+    def create_without_email
+      within("dialog[open]") do
+        uncheck "Ask them by email"
+        expect(page).to have_css ".modal-action .btn-primary", exact_text: "Create and request without email"
+        click_button "Create and request without email"
+      end
+    end
+
+    def open_request_sheet_on_a_new_event
+      actor = create(:member, :active, :events_administrator)
+      sign_in_as actor.user
+      visit new_group_event_path(actor.group)
+      fill_in "event_name", with: "Rehearsal"
+      fill_in "event_starts_at", with: Time.zone.local(2027, 1, 14, 19)
+      fill_in "event_ends_at", with: Time.zone.local(2027, 1, 14, 21)
+      choose "Request response from all active members"
+      click_button "Create event"
+      expect(page).to have_css "dialog[open]"
+      wait_out_the_sheet
+    end
+
     # The copy screen with `named` typed as its name, the request picked and its sheet open.
     def open_request_sheet_on_a_copy(named:)
       actor = create(:member, :active, :events_administrator)
@@ -662,7 +729,16 @@ RSpec.describe "The event form", type: :system do
       choose "Request response from all active members"
       click_button "Create copy"
       expect(page).to have_css "dialog[open]"
+      wait_out_the_sheet
       event
+    end
+
+    # WHY: on a phone the sheet slides up, and a switch pressed mid-slide is missed, so the sheet's own animations run out before any example touches it, as `open_request_all` in `spec/system/event_detail_spec.rb` waits for the roster's.
+    def wait_out_the_sheet
+      find("dialog[open] .modal-box").evaluate_async_script(<<~JS)
+        const done = arguments[0]
+        Promise.all(this.getAnimations().map(animation => animation.finished)).then(() => done(true))
+      JS
     end
 
     # An event with one member on its list and one active member off it, in the actor's group.

@@ -9,39 +9,5 @@
     <%= icon :response_requested, class: "size-icon-control" %><%= trigger %>
   <% end %>
 
-  <dialog id="<%= id %>" class="modal modal-bottom sm:modal-middle"
-          aria-labelledby="<%= id %>_title" aria-describedby="<%= id %>_body"
-          data-dialog-target="sheet">
-    <%# WHY: `data-email` is what the words below read, flipped by `email-switch` as the switch moves, rather than each word's own `hidden`, which preflight forces to `display: none` and so takes the room a sentence is meant to keep. %>
-    <div class="modal-box group/sheet text-start" data-controller="email-switch" data-email="true">
-      <h3 id="<%= id %>_title" class="text-lg font-bold">Ask <%= pluralize(count, "member") %> for a response?</h3>
-
-      <%# WHY: the switch posts with the trigger's form through `form`, since the dialog stands outside it; switched off it sends nothing, which the controllers read as no email. `autocomplete="off"` because Firefox otherwise restores it switched off across a reload, under a `data-email` the server drew on. %>
-      <label class="flex cursor-pointer items-center justify-between gap-3 pt-4">
-        <span class="font-semibold">Ask them by email</span>
-        <%= check_box_tag :email, "1", true, form: "#{id}_form", id: "#{id}_email", role: "switch", autocomplete: "off", class: "toggle toggle-success",
-              data: { email_switch_target: "switch", action: "email-switch#sync" } %>
-      </label>
-
-      <%# WHY: both sentences, and below both button labels, share one grid cell and the invisible one keeps its room, so the sheet does not change height as the switch flips; the row's wrapping follows the primary's width. %>
-      <p id="<%= id %>_body" class="grid py-4">
-        <span class="[grid-area:1/1] group-data-[email=false]/sheet:invisible"><%= body %></span>
-        <span class="[grid-area:1/1] group-data-[email=true]/sheet:invisible"><%= body_without_email %></span>
-      </p>
-
-      <div class="modal-action">
-        <form method="dialog">
-          <button class="btn btn-sm"><%= icon :cancel, class: "size-icon-control" %>Close</button>
-        </form>
-
-        <%= tag.button form: "#{id}_form", class: "btn btn-sm btn-primary" do %>
-          <%= icon :response_requested, class: "size-icon-control" %><span class="grid"><span class="[grid-area:1/1] group-data-[email=false]/sheet:invisible">Send <%= pluralize(count, "request") %></span><span class="[grid-area:1/1] group-data-[email=true]/sheet:invisible">Request without email</span></span>
-        <% end %>
-      </div>
-    </div>
-
-    <form method="dialog" class="modal-backdrop">
-      <button>close</button>
-    </form>
-  </dialog>
+  <%= render "events/request_dialog", id:, count:, body:, body_without_email:, primary: "Send #{pluralize(count, "request")}", primary_without_email: "Request without email" %>
 <% end %>

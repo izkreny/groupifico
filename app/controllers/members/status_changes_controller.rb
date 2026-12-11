@@ -1,7 +1,6 @@
 class Members::StatusChangesController < ApplicationController
-  include GroupScoped
+  include MemberScoped
 
-  before_action :set_member
   before_action :set_status_change, only: %i[ edit update destroy ]
 
   def new
@@ -47,10 +46,6 @@ class Members::StatusChangesController < ApplicationController
   end
 
   private
-    def set_member
-      @member = @group.members.preloaded.find(params.expect(:member_id))
-    end
-
     def set_status_change
       @status_change = @member.status_changes.find(params.expect(:id))
     end
