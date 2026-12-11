@@ -1089,7 +1089,7 @@ RSpec.describe "The event detail", type: :system do
     open_roster
     expect(page).to be_accessible
     expect(text_contrast(request_from_all_active_members(event))).to be >= ContrastHelper::WCAG_AA
-    click_button "Request response from all active members"
+    open_sheet { click_button "Request response from all active members" }
     within("dialog[open]") { click_button "Send 2 requests" }
 
     expect(page).to have_current_path group_event_path(event.group, event)
@@ -1557,7 +1557,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: a helper beside `press_plane_once_answered`, because asking again takes the roster, the plane and its dialog's Send again, three steps every caller repeats.
   def send_again_to(member)
     open_roster
-    click_button "Response requested from #{member.full_name}"
+    open_sheet { click_button "Response requested from #{member.full_name}" }
     click_button "Send again"
   end
 
@@ -1573,7 +1573,7 @@ RSpec.describe "The event detail", type: :system do
   def open_carlas_request(event)
     visit group_event_path(event.group, event)
     open_roster
-    click_button "Response requested from Carla Duke"
+    open_sheet { click_button "Response requested from Carla Duke" }
   end
 
   # WHY: GHI-612 AC1. `record_what_gets_sent` listens in the capture phase, so it sees the trigger's own submit before the dialog controller cancels it; `turbo:submit-start` fires only for a submission Turbo actually sends.
@@ -1630,7 +1630,7 @@ RSpec.describe "The event detail", type: :system do
   def open_request_from_all(event)
     visit group_event_path(event.group, event)
     open_roster
-    click_button "Request response from all active members"
+    open_sheet { click_button "Request response from all active members" }
   end
 
   # WHY: #431 AC3. The submit event fires inside the click, so recording it is deterministic where reading the row back would race a request still in flight; a `method="dialog"` form is how the dialog closes, so only another form counts as sending.
