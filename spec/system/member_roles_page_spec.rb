@@ -85,11 +85,11 @@ RSpec.describe "The member roles page", type: :system do
     visit edit_group_member_roles_path(target.group, target)
     check "Owner"
 
-    expect(role_switches).to eq [ [ "owner", true, false, "" ], [ "administrator", true, true, "Already part of the Owner role." ], [ "events_administrator", true, true, "Already part of the Owner role." ], [ "members_administrator", true, true, "Already part of the Owner role." ] ]
+    expect(role_switches).to eq [ [ "owner", true, false, "Manages everything, including the group itself and members' roles." ], [ "administrator", true, true, "Manages members and events. Already part of the Owner role." ], [ "events_administrator", true, true, "Manages the group's events. Already part of the Owner role." ], [ "members_administrator", true, true, "Manages the group's members. Already part of the Owner role." ] ]
 
     uncheck "Owner"
 
-    expect(role_switches).to eq [ [ "owner", false, false, "" ], [ "administrator", false, false, "" ], [ "events_administrator", true, false, "" ], [ "members_administrator", false, false, "" ] ]
+    expect(role_switches).to eq [ [ "owner", false, false, "Manages everything, including the group itself and members' roles." ], [ "administrator", false, false, "Manages members and events." ], [ "events_administrator", true, false, "Manages the group's events." ], [ "members_administrator", false, false, "Manages the group's members." ] ]
   end
 
   # WHY: GHI-547 N3. A locked switch posts nothing, so a save stores the broader role alone and drops the narrower one it includes.
@@ -171,10 +171,10 @@ RSpec.describe "The member roles page", type: :system do
     JS
   end
 
-  # WHY: each switch as the reader sees it: its role, whether it shows on, whether it is locked, and the note naming what includes it.
+  # WHY: each switch as the reader hears it: its role, whether it shows on, whether it is locked, and its accessible description, the note included once while it is locked.
   def role_switches
     page.evaluate_script(<<~JS)
-      [...document.querySelectorAll("main input[role=switch]")].map((box) => [ box.value, box.checked, box.disabled, document.getElementById(box.getAttribute("aria-describedby").split(" ")[1]).textContent ])
+      [...document.querySelectorAll("main input[role=switch]")].map((box) => [ box.value, box.checked, box.disabled, box.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id).textContent).join(" ").replace(/\s+/g, " ").trim() ])
     JS
   end
 

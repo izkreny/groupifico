@@ -18,15 +18,14 @@
       <%= form.collection_check_boxes :roles, role_choices, :name, :label, checked: member.role_names, include_hidden: false do |box| %>
         <% choice = box.object %>
         <% description_id = form.field_id(:roles, box.value, :description) %>
-        <% included_id = form.field_id(:roles, box.value, :included) %>
         <tr class="group" data-role-implications-target="role" data-implies="<%= choice.implied.to_json %>">
           <td class="<%= role_table_class(:cell) %> pr-4">
             <%= box.label class: "font-semibold" %>
             <span class="block text-sm text-muted sm:hidden"><%= choice.description %> <span class="italic" data-included></span></span>
           </td>
-          <td id="<%= description_id %>" class="<%= role_table_class(:cell) %> pr-4 text-sm max-sm:hidden"><%= choice.description %> <span id="<%= included_id %>" class="italic" data-included></span></td>
+          <td id="<%= description_id %>" class="<%= role_table_class(:cell) %> pr-4 text-sm max-sm:hidden"><%= choice.description %> <span class="italic" data-included></span></td>
           <td class="<%= role_table_class(:cell) %> text-end">
-            <%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: "#{description_id} #{included_id}" } %>
+            <%= box.check_box class: "toggle toggle-success", role: "switch", aria: { describedby: description_id } %>
           </td>
         </tr>
       <% end %>

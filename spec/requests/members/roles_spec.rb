@@ -31,7 +31,7 @@ RSpec.describe "Members::Roles", type: :request do
         expect([ form.css("a.btn").map { it.text.squish }, save["disabled"].present?, save.at_css("[data-unsaved-changes-target=clean]:not([hidden])").text.squish, save.at_css("[data-unsaved-changes-target=dirty][hidden]").text.squish ]).to eq [ [ "Cancel" ], true, "No changes to save", "Save changes" ]
       end
 
-      # WHY: GHI-547 AC4; each switch is described by its role's sentence and by a note naming what includes it, empty until a broader role locks it, and each row names the narrower roles it locks.
+      # WHY: GHI-547 AC4; each switch is described by its role's cell alone, which holds the note naming what includes it, empty until a broader role locks it, and each row names the narrower roles it locks.
       it "describes each switch with its role's sentence and names the narrower roles it implies" do
         actor = create(:member, :active, :owner)
         sign_in_as(actor.user)
@@ -39,9 +39,9 @@ RSpec.describe "Members::Roles", type: :request do
         get edit_group_member_roles_path(actor.group, actor)
 
         html = Nokogiri::HTML(response.body)
-        descriptions = html.css("main input[role=switch]").map { it["aria-describedby"].split.map { |id| html.at_css("##{id}").text.strip } }
+        descriptions = html.css("main input[role=switch]").map { it["aria-describedby"].split.map { |id| html.at_css("##{id}").text.squish } }
         implied = html.css("main [data-role-implications-target=role]").map { JSON.parse(it["data-implies"]) }
-        expect(descriptions).to eq [ [ "Manages everything, including the group itself and members' roles.", "" ], [ "Manages members and events.", "" ], [ "Manages the group's events.", "" ], [ "Manages the group's members.", "" ] ]
+        expect(descriptions).to eq [ [ "Manages everything, including the group itself and members' roles." ], [ "Manages members and events." ], [ "Manages the group's events." ], [ "Manages the group's members." ] ]
         expect(implied).to eq [ %w[administrator events_administrator members_administrator], %w[events_administrator members_administrator], [], [] ]
       end
     end
