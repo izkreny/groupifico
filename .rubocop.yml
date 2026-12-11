@@ -108,7 +108,10 @@ RSpec/MultipleExpectations:
 # A spec of a shell script, such as `bin/docker-entrypoint` or a Kamal
 # hook, has no class to describe, so those specs live under
 # `spec/lib/scripts/` and the cop skips that directory. `Exclude` adds
-# to the cop's own list rather than replacing it - #614.
+# to the cop's own list rather than replacing it - #614. A spec of a
+# configuration file, such as `config/deploy.yml`, has none either, and
+# lives under `spec/config/` - #668.
 RSpec/DescribeClass:
   Exclude:
     - "spec/lib/scripts/**/*"
+    - "spec/config/**/*"
