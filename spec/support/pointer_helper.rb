@@ -52,7 +52,8 @@ module PointerHelper
   def open_sheet
     yield
     find("dialog[open]", match: :first)
-    page.evaluate_async_script(STILL)
+    # WHY: the browser's own timeout rather than `default_max_wait_time`, as `spec/support/axe.rb` does, because the suite's 2s ran out under load with every sheet behind this one wait.
+    using_wait_time(page.driver.browser.timeout) { page.evaluate_async_script(STILL) }
   end
 
   # Released where the press began, which is a click.
