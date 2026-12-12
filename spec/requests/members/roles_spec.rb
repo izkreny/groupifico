@@ -232,6 +232,18 @@ RSpec.describe "Members::Roles", type: :request do
         expect(role_names(member)).to eq [ "administrator" ]
       end
 
+      # WHY: GHI-358 AC2, a request sent anyway, since the form's locked switches post the broader role alone.
+      it "refuses a posted role another posted role implies, leaving the roles alone" do
+        owner  = create(:member, :active, :owner)
+        member = create(:member, :active, :administrator, group: owner.group)
+        sign_in_as(owner.user)
+
+        patch group_member_roles_path(owner.group, member), params: { member: { roles: %w[ owner administrator ] } }
+
+        expect(response).to have_http_status :unprocessable_content
+        expect(role_names(member)).to eq [ "administrator" ]
+      end
+
       it "saves the roles they already hold on their own page, as the group's only owner" do
         owner = create(:member, :active, :owner)
         sign_in_as(owner.user)
