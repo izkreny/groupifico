@@ -254,11 +254,11 @@ RSpec.describe MemberPolicy, type: :policy do
         let(:actor) { create(:member, :members_administrator, group:) }
       end
 
-      failed "for an events administrator, to whom the invitee does not exist" do
+      failed "for an events administrator, whose column the row leaves blank" do
         let(:actor) { create(:member, :events_administrator, group:) }
       end
 
-      failed "for a member holding no role, to whom the invitee does not exist"
+      failed "for a member holding no role"
 
       failed "for a paused owner, because withdrawing is a write" do
         let(:actor) { create(:member, :paused, :owner, group:) }
