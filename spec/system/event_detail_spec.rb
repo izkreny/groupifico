@@ -1537,7 +1537,7 @@ RSpec.describe "The event detail", type: :system do
     let_go_elsewhere
   end
 
-  # WHY: GHI-676 AC4. A later visit in the same tab reuses the history indexes an earlier one remembered a list under, so the home's push has to clear the event's entry rather than read it.
+  # WHY: GHI-676 AC4. The list belongs to the history entry that opened the event from it, so the same event opened from the home in a later visit has none.
   it "points the chevron at the events list's root for an event opened from the group's home" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, name: "Concert", category: :gig, status: :confirmed, starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
@@ -1576,7 +1576,20 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_events_path(owner.group, category: [ "other" ])
     click_link "Concert"
-    open_a_member_in_a_later_visit_and_go_back "Ben Cole"
+    open_in_a_later_visit_and_go_back group_members_path(owner.group), "Ben Cole", back_to: group_event_path(owner.group, Event.sole)
+
+    expect(page).to have_link("Back", href: /category/)
+  end
+
+  # WHY: GHI-676 AC1. A later visit in the same tab counts Turbo's history indexes again, so the same event opened there from another list must not take the place of the first opening's list.
+  it "returns the chevron to its own list on Back across a later visit that opened it from another" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Concert", starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    sign_in_as member.user
+
+    visit group_events_path(member.group, category: [ "other" ])
+    click_link "Concert"
+    open_in_a_later_visit_and_go_back group_events_path(member.group), "Concert", back_to: group_event_path(member.group, event)
 
     expect(page).to have_link("Back", href: /category/)
   end
@@ -1597,14 +1610,14 @@ RSpec.describe "The event detail", type: :system do
   end
 
   # Pointed at, so the glyph is read on the face the tint gives it.
-  # Visits the members list afresh, opens the member from it, then goes Back into the screen before that visit and reloads it, as a Back the browser could not serve from its back-forward cache does.
-  def open_a_member_in_a_later_visit_and_go_back(name)
-    visit group_members_path(Group.sole)
+  # Visits a list afresh, opens a row from it, then goes Back into the screen before that visit and reloads it, as a Back the browser could not serve from its back-forward cache does.
+  def open_in_a_later_visit_and_go_back(list, name, back_to:)
+    visit list
     click_link name
-    expect(page).to have_link("Back", href: /members/)
+    expect(page).to have_link("Back", href: /#{Regexp.escape(list)}\z/)
     go_back
     go_back
-    expect(page).to have_link("Back", href: /category/)
+    expect(page).to have_current_path(back_to)
     refresh
   end
 
