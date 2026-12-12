@@ -157,6 +157,24 @@ RSpec.describe Event::Filter do
       expect(names(described_class.new(member, scope: "past", categories: %w[ gig ]))).to eq [ "Autumn fair" ]
     end
 
+    # WHY: GHI-608 AC4. Events sharing a start keep one order, the earlier saved first, so a cursor on `starts_at` and `id` cuts the list at exactly one place.
+    it "lists events sharing a start on Upcoming in the order they were saved" do
+      starts_at = Time.utc(2030, 1, 1, 18)
+      upcoming(name: "First saved", starts_at:, ends_at: starts_at + 1.hour)
+      upcoming(name: "Second saved", starts_at:, ends_at: starts_at + 1.hour)
+
+      expect(names(described_class.new(member))).to eq [ "First saved", "Second saved" ]
+    end
+
+    # WHY: GHI-608 AC4. Past reads newest first, so a tie reads the later saved first, `id` running the same way as `starts_at`.
+    it "lists events sharing a start on Past with the later saved first" do
+      starts_at = Time.utc(2020, 1, 1, 18)
+      create(:event, group: member.group, creator: member, name: "First saved", status: :concluded, starts_at:, ends_at: starts_at + 1.hour)
+      create(:event, group: member.group, creator: member, name: "Second saved", status: :concluded, starts_at:, ends_at: starts_at + 1.hour)
+
+      expect(names(described_class.new(member, scope: "past"))).to eq [ "Second saved", "First saved" ]
+    end
+
     # WHY: #462 AC1. Every unconfirmed event, ahead or ended, and every ended one still confirmed, oldest first so the longest waiting leads; nothing concluded, and no confirmed event still ahead.
     it "lists on To do every unconfirmed event and every ended one still confirmed, oldest first" do
       create(:event, group: member.group, creator: member, name: "Autumn fair", status: :unconfirmed, starts_at: 20.days.ago, ends_at: 20.days.ago + 2.hours)

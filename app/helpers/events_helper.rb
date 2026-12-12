@@ -124,6 +124,21 @@ module EventsHelper
     "#{time_ago_in_words(registration.updated_at)} ago (#{registration.updated_at.strftime("%-d %b")})"
   end
 
+  # WHY: the events list's head, set here once for the full list and for the next page "Load more" promotes into history, whose head Turbo merges into the list's, dropping what it lacks and swapping what differs. Never snapshotted, so Back asks the server for the list as it stands, the way Fizzy's card list does, rather than restoring the sheet's unapplied picks and a count that answering in place has since redrawn.
+  def events_list_head
+    content_for :title, "Events"
+    turbo_exempts_page_from_cache
+  end
+
+  # WHY: the events list's rows and its "Load more" path, drawn here once for the full list and for the next page "Load more" appends, so a row or a link can never differ between the two renders of one URL.
+  def event_rows(events, filter)
+    safe_join(events.map { render "events/row", event: it, registration: it.registration_for(Current.member), whos_coming: filter.whos_coming? })
+  end
+
+  def next_events_page_path(group, filter, page)
+    group_events_path(group, filter.params_with.merge(after: page.next_cursor))
+  end
+
   private
     # The day and the clock time of one instant, which is a whole reading on a compact row and
     # half of one in a range. Private because no view states an instant: a view states an event,

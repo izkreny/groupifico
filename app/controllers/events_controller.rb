@@ -4,6 +4,9 @@ class EventsController < ApplicationController
 
   MOVED_ON = "Nothing was saved: somebody changed the list while you were editing it. Here it is again.".freeze
 
+  # WHY: the frame "Load more" loads into, which the list draws after its rows and `index` answers with the next page alone.
+  NEXT_PAGE = "events_next_page".freeze
+
   include GroupScoped
   include EventFiltering
   include ResponseRequestNotice
@@ -21,8 +24,14 @@ class EventsController < ApplicationController
     #
     # The Upcoming, Past and Canceled scopes partition the group's events between them, so an event it is in the middle of is on the upcoming list rather than on none: still ahead of its members, not behind them. To do overlaps them rather than being a fourth part.
     events = authorized_scope(@group.events)
-    @events = @filter.apply(events.preloaded)
-    @counts = @filter.counts(events)
+    @page = Event::Page.new(@filter.apply(events.preloaded), after: params[:after], descending: @filter.descending?)
+
+    # WHY: keyed on the frame's own id rather than on `turbo_frame_request?`, because the filter sheet's count is a frame on this same URL and needs the whole list's response to find its own frame in.
+    if turbo_frame_request_id == NEXT_PAGE
+      render :next_page, layout: "promoted_frame"
+    else
+      @counts = @filter.counts(events)
+    end
   end
 
   def show

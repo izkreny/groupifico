@@ -1,4 +1,5 @@
-<%# locals: () %>
-<ul class="list">
+<%# locals: (id: nil) %>
+<%# WHY: `id` is what a list that pages names, so "Load more" can append its rows to this very list. %>
+<%= tag.ul class: "list", id: do %>
   <%= yield %>
-</ul>
+<% end %>

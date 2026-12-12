@@ -1,18 +1,22 @@
-<% content_for :title, "Events" %>
-<%# WHY: never snapshotted, so Back asks the server for the list as it stands, the way Fizzy's card list does, rather than restoring the sheet's unapplied picks and a count that answering in place has since redrawn. %>
-<% turbo_exempts_page_from_cache %>
+<%= events_list_head %>
 
 <%# Checked against a new event rather than the group, because that is the record `EventPolicy`
     writes the rule against. %>
 <% add_path = new_group_event_path(@group) if allowed_to?(:create?, @group.events.new) %>
 
-<%= render layout: "shared/filter_bar", locals: { group: @group, filter: @filter, counts: @counts, count: @events.load.size, add_label: "New event", add_path: } do %>
-  <% reader = Current.member %>
-  <div id="events">
-    <% if @events.any? %>
-      <%= render layout: "shared/filter_list" do %>
-        <% @events.each do |event| %>
-          <%= render "events/row", event: event, registration: event.registration_for(reader), whos_coming: @filter.whos_coming? %>
+<%# WHY: the sheet's "Show N events" counts the open tab's whole list, never the rows loaded so far. %>
+<%= render layout: "shared/filter_bar", locals: { group: @group, filter: @filter, counts: @counts, count: @counts.fetch(@filter.tab), add_label: "New event", add_path: } do %>
+  <%# WHY: the "Load more" controller sits on what holds both the list and its frame, so the rows' name links are among its targets for focus to land on. %>
+  <div id="events" data-controller="load-more" data-action="turbo:before-stream-render->load-more#focus turbo:fetch-request-error->load-more#release">
+    <% if @page.records.any? %>
+      <%= render layout: "shared/filter_list", locals: { id: "events_list" } do %>
+        <%= event_rows @page.records, @filter %>
+      <% end %>
+
+      <%# WHY: after the list rather than inside it, so the list holds only its rows; never `loading="lazy"`, which would turn "Load more" into infinite scroll. `events/next_page` answers it with the next rows and the next link. %>
+      <%= turbo_frame_tag EventsController::NEXT_PAGE, class: "flex justify-center" do %>
+        <% if @page.more? %>
+          <%= render "events/load_more", path: next_events_page_path(@group, @filter, @page) %>
         <% end %>
       <% end %>
     <% elsif @filter.narrowed? %>
@@ -21,4 +25,7 @@
       <p class="text-meta"><%= { "past" => "No past events.", "to_do" => "Nothing to do.", "canceled" => "No canceled events." }.fetch(@filter.scope, "Nothing coming up.") %></p>
     <% end %>
   </div>
+
+  <%# WHY: in the page's first markup and outside every frame a load replaces, so a screen reader is already listening when "Load more" writes what it loaded here. %>
+  <p id="events_status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 <% end %>

@@ -1,0 +1,10 @@
+<%# WHY: the layout of a frame page Turbo promotes into history, as "Load more" does with `data-turbo-action`. Turbo merges such a page's document into the page's: it copies `lang` and the head, and one whose tracked assets differ marks the page as reloaded for good, after which no visit restores its scroll, Back included. So it carries the application layout's own shell; turbo-rails' bare frame layout stays for every other frame, whose mismatch is what reloads a page a frame-missing response visits. %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <%= render "layouts/application_head" %>
+  </head>
+  <body>
+    <%= yield %>
+  </body>
+</html>
