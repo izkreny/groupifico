@@ -709,10 +709,11 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group)
+    title = page.title
     click_link "Load more"
 
     expect(page).to have_css("#events_list > li", count: 20)
-    expect(page).to have_title("Events", exact: true).and have_css("meta[name='turbo-cache-control'][content='no-cache']", visible: :hidden)
+    expect(page).to have_title(title, exact: true).and have_css("meta[name='turbo-cache-control'][content='no-cache']", visible: :hidden)
   end
 
   # WHY: GHI-608 AC5. Turbo restores a history entry's scroll only while every frame page promoted into history carries the page's tracked head; one without it marks the page reloaded for good, and Back lands at the top.

@@ -1,6 +1,4 @@
-<%# WHY: the list's own title and cache exemption, which `events/index.html.erb` owns: Turbo merges this page's head into the list's when "Load more" promotes it into history, dropping what it lacks and swapping what differs. %>
-<% content_for :title, "Events" %>
-<% turbo_exempts_page_from_cache %>
+<%= events_list_head %>
 
 <%# WHY: the next page alone, for the frame "Load more" loads into. The rows join the list itself through a stream rather than sitting in the frame, so the list holds nothing but its rows and their links keep targeting the page; the stream removes itself once run, leaving the page shaped as a full request for its URL draws it. %>
 <%= turbo_frame_tag EventsController::NEXT_PAGE do %>
