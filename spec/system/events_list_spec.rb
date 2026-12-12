@@ -828,15 +828,6 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css("#events_list > li", count: 20).and be_accessible
   end
 
-  # Events on fixed days ahead, named by their day, so a page's rows read in order; `asked:` puts the member's question under each.
-  def upcoming_days(member, days, asked: false)
-    days.map do |day|
-      create(:event, group: member.group, creator: member, name: "Day #{day}", status: :confirmed, starts_at: Time.utc(2030, 1, day, 18), ends_at: Time.utc(2030, 1, day, 19)).tap do |event|
-        create(:registration, event:, member:, status: :response_requested) if asked
-      end
-    end
-  end
-
   def row_names = all("#events_list > li div.min-w-0 > a").map(&:text)
 
   # Answered in place, and waited for until the refresh has taken the row off the list.
