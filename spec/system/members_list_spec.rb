@@ -97,6 +97,19 @@ RSpec.describe "The members list", type: :system do
     expect(page).to have_text target.email
   end
 
+  # WHY: GHI-676 AC2. The chevron makes an advance visit, which Turbo scrolls to the top, so the list's URL brings back the tab and the filter, and the position comes back by hand.
+  it "returns the chevron to the list's tab and filter at the same scroll position" do
+    owner = create(:member, :active, :owner)
+    (1..30).each { create(:member, :paused, :events_administrator, group: owner.group, user: create(:user, :with_full_profile, first_name: "Member", last_name: format("%02d", it))) }
+    sign_in_as owner.user
+
+    visit group_members_path(owner.group, status: "paused", role: [ "events_administrator" ])
+    left = open_from_the_list "Member 25", list: group_members_path(owner.group)
+    click_link "Back"
+
+    expect(page).to have_current_path(left, url: true).and have_css("body[data-scroll-drift='0']")
+  end
+
   # WHY: #508 AC1. The avatar is no control, so pressing it is pressing the row. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the name's link is the point.
   it "lands on a member's screen from anywhere on their row" do
     actor  = create(:member, :active, :with_all_attributes)

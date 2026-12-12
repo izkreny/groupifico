@@ -724,12 +724,28 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group)
     click_link "Load more"
-    hold_scroll_on "Day 15"
+    hold_scroll_on "Day 15", list: group_events_path(member.group)
     click_link "Day 15"
     expect(page).to have_current_path group_event_path(member.group, days[14])
     go_back
 
     expect(page).to have_css("body[data-scroll-drift='0']")
+  end
+
+  # WHY: GHI-676 AC1. The chevron makes an advance visit, which Turbo scrolls to the top, so the list's URL brings back the tab, the filter and the loaded rows, and the position comes back by hand.
+  it "returns the chevron to the list's tab, filter and loaded events at the same scroll position" do
+    member = create(:member, :active)
+    days = upcoming_days(member, 1..25, asked: true)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, scope: "to_do", category: [ "other" ])
+    click_link "Load more"
+    expect(page).to have_css("#events_list > li", count: 20)
+    left = open_from_the_list "Day 15", list: group_events_path(member.group)
+    expect(page).to have_current_path group_event_path(member.group, days[14])
+    click_link "Back"
+
+    expect(page).to have_current_path(left, url: true).and have_css("#events_list > li", count: 20).and have_css("body[data-scroll-drift='0']")
   end
 
   # WHY: GHI-608 AC7. While a page loads the link stays focusable, says it is busy, shows its spinner and starts no second load, so the page's request is held and never answered. daisyUI already takes pointer events off a busy button, so the second press is Enter on the link still focused.
@@ -837,12 +853,6 @@ RSpec.describe "The events list", type: :system do
   # WHY: the first fetch for a next page fails as a dropped connection does, before any response, and every fetch after it goes through.
   def fail_the_next_page_once
     page.execute_script(%(const fetch = window.fetch; let failed = false; window.fetch = (input, init) => !failed && String(input.url || input).includes("after=") ? (failed = true, Promise.reject(new TypeError("Failed to fetch"))) : fetch(input, init)))
-  end
-
-  # WHY: Turbo scrolls a page it renders before it fires `turbo:load`, so the drift from the held position is read there and written onto the list's new body, where a matcher can wait for it; a position that never left the top reads "unscrolled" rather than a false 0.
-  def hold_scroll_on(name)
-    page.scroll_to find_link(name), align: :center
-    page.execute_script(%(const held = scrollY; addEventListener("turbo:load", () => { if (location.pathname.endsWith("/events")) document.body.dataset.scrollDrift = held > 0 ? scrollY - held : "unscrolled" })))
   end
 
   # A Turbo visit away and Back, the way a member leaves the list and returns, where a `visit` would be a full page load.
