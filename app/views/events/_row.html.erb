@@ -17,7 +17,7 @@
   <%# WHY: the name's link is stretched over the whole row, daisyUI's `list-row` being its positioned container, so pressing anywhere on it opens the event while a screen reader still meets one link; the pencil and the answer buttons in `events/_response` are each lifted above that overlay with `relative z-1`, so the gaps between them still open the event. %>
   <%# WHY: the name and the place each trim to one line, so every row stays two lines tall; the row opens the event's screen, which draws both whole. `min-w-0` lets the row's cell shrink so the trims can happen. %>
   <div class="min-w-0">
-    <%= trimmed event.name, :a, href: group_event_path(event.group, event), class: "link link-hover block after:absolute after:inset-0" %>
+    <%= trimmed event.name, :a, href: group_event_path(event.group, event), class: "link link-hover block after:absolute after:inset-0", data: { load_more_target: "name" } %>
 
     <div class="text-xs flex gap-1">
       <span class="flex-none"><%= event_schedule_start(event) %></span>
