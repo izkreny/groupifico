@@ -702,6 +702,19 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css("#events_list > li", count: 20)
   end
 
+  # WHY: GHI-608 N3. Turbo merges the head of the page "Load more" promotes into history, dropping what it lacks and swapping what differs, so the list's title and its exemption from Turbo's cache stand only while that page carries them too.
+  it "keeps the list's title and its exemption from Turbo's cache after Load more" do
+    member = create(:member, :active)
+    upcoming_days(member, 1..25)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    click_link "Load more"
+
+    expect(page).to have_css("#events_list > li", count: 20)
+    expect(page).to have_title("Events", exact: true).and have_css("meta[name='turbo-cache-control'][content='no-cache']", visible: :hidden)
+  end
+
   # WHY: GHI-608 AC5. Turbo restores a history entry's scroll only while every frame page promoted into history carries the page's tracked head; one without it marks the page reloaded for good, and Back lands at the top.
   it "returns to the same scroll position on Back after Load more" do
     member = create(:member, :active)
