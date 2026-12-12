@@ -156,10 +156,8 @@ class Member < ApplicationRecord
     end
 
     def holds_no_implied_role
-      held = roles.reject(&:marked_for_destruction?)
-
-      held.each do |role|
-        broader = held.find { it.implies?(role.name) }
+      roles.each do |role|
+        broader = roles.find { it.implies?(role.name) }
         errors.add(:roles, "include #{role.name.humanize}, which is already part of the #{broader.name.humanize} role") if broader
       end
     end

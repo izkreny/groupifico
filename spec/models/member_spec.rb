@@ -241,6 +241,15 @@ RSpec.describe Member, type: :model do
       expect(member.errors.full_messages).to eq [ "Roles include Events administrator, which is already part of the Administrator role" ]
     end
 
+    it "refuses the pair while one of its roles is only marked for destruction, which a save does not remove" do
+      administrator = build(:role, name: "administrator")
+      member = build(:member, roles: [ build(:role, name: "owner"), administrator ])
+
+      administrator.mark_for_destruction
+
+      expect(member).not_to be_valid
+    end
+
     it "accepts two module roles, neither of which implies the other" do
       member = build(:member, roles: [ build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
 
