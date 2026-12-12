@@ -46,8 +46,8 @@ export default class extends Controller {
     }
     handoff.action = handoff.leaving = null
 
-    const origin = this.#origin
-    if (origin && this.hasBackTarget) this.backTarget.href = origin.list
+    // WHY: Turbo restores a snapshot by its URL, so a chevron another opening of the same screen pointed at its list is pointed back at the root.
+    if (this.hasBackTarget) this.backTarget.href = this.#origin?.list ?? this.backTarget.dataset.listReturnRoot
   }
 
   // WHY: a list hands itself to the screen it opens, and that screen hands it on only to its own sub-screens, such as its edit form and the show its save redirects to.

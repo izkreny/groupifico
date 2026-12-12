@@ -1553,6 +1553,20 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_current_path group_events_path(member.group)
   end
 
+  # WHY: GHI-676 AC4. Turbo caches the event's snapshot by its URL, so Back to an opening from the home restores the page the later opening from To do left, chevron included.
+  it "points the chevron at the events list's root on Back to an event opened from the group's home before it was opened from a list" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Concert", category: :gig, status: :confirmed, starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    create(:registration, event:, member:, status: :response_requested)
+    sign_in_as member.user
+
+    visit group_path(member.group)
+    click_link "Concert"
+    reopen_from_to_do_and_go_back "Concert"
+
+    expect(page).to have_link("Back", href: group_events_path(member.group))
+  end
+
   # WHY: GHI-676 AC4. The list the event was opened from belongs to that history entry, so a fresh visit to the same event starts with none.
   it "points the chevron at the events list's root on a fresh visit to an event opened from the list before" do
     member = create(:member, :active)
@@ -1569,6 +1583,17 @@ RSpec.describe "The event detail", type: :system do
   end
 
   # Pointed at, so the glyph is read on the face the tint gives it.
+  # Opens the event again from To do, then goes Back to the opening before, which Turbo restores from the snapshot the second opening left.
+  def reopen_from_to_do_and_go_back(name)
+    click_link "Events"
+    click_link "To do"
+    click_link name
+    expect(page).to have_link("Back", href: /scope=to_do/)
+    go_back
+    go_back
+    go_back
+  end
+
   def tinted_glyph_contrast(button)
     point_at button
     face(button)

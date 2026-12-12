@@ -4,7 +4,7 @@
   <span class="flex-none grid size-icon-control place-items-center">
     <% if back_path %>
       <%# WHY: an icon button like every other, so its 32px box is tapped as easily as theirs and tints under a finger as they do, centred on the 20px slot by its inset so the chevron stays where the group mark stands. %>
-      <%= link_to back_path, class: "btn btn-ghost btn-circle btn-sm -m-control-inset text-primary", aria: { label: "Back" }, data: ({ list_return_target: "back", action: "list-return#back" } if back_to_list) do %>
+      <%= link_to back_path, class: "btn btn-ghost btn-circle btn-sm -m-control-inset text-primary", aria: { label: "Back" }, data: ({ list_return_target: "back", list_return_root: back_path, action: "list-return#back" } if back_to_list) do %>
         <%= icon :back, class: "size-icon-control" %>
       <% end %>
     <% elsif group %>
