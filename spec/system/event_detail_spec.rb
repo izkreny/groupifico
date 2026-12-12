@@ -1567,6 +1567,20 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_link("Back", href: group_events_path(member.group))
   end
 
+  # WHY: GHI-676 AC1. A visit in the same tab starts Turbo's history indexes again, so a member opened from it lands on the index the event holds, and Back into the event has to read the event's own list.
+  it "returns the chevron to the events list on Back across a later visit that opened a member" do
+    owner = create(:member, :active, :owner)
+    create(:event, group: owner.group, creator: owner, name: "Concert", starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+    sign_in_as owner.user
+
+    visit group_events_path(owner.group, category: [ "other" ])
+    click_link "Concert"
+    open_a_member_in_a_later_visit_and_go_back "Ben Cole"
+
+    expect(page).to have_link("Back", href: /category/)
+  end
+
   # WHY: GHI-676 AC4. The list the event was opened from belongs to that history entry, so a fresh visit to the same event starts with none.
   it "points the chevron at the events list's root on a fresh visit to an event opened from the list before" do
     member = create(:member, :active)
@@ -1583,6 +1597,17 @@ RSpec.describe "The event detail", type: :system do
   end
 
   # Pointed at, so the glyph is read on the face the tint gives it.
+  # Visits the members list afresh, opens the member from it, then goes Back into the screen before that visit and reloads it, as a Back the browser could not serve from its back-forward cache does.
+  def open_a_member_in_a_later_visit_and_go_back(name)
+    visit group_members_path(Group.sole)
+    click_link name
+    expect(page).to have_link("Back", href: /members/)
+    go_back
+    go_back
+    expect(page).to have_link("Back", href: /category/)
+    refresh
+  end
+
   # Opens the event again from To do, then goes Back to the opening before, which Turbo restores from the snapshot the second opening left.
   def reopen_from_to_do_and_go_back(name)
     click_link "Events"

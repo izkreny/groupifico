@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // WHY: the body is replaced on every visit and this controller with it, so what one page hands the next lives at module scope, which lasts as long as the document.
 const handoff = { leaving: null, action: null, pending: null, started: false }
 
-// WHY: a screen opened from a list remembers that list as it was left, per history entry, so the back chevron returns where Back would, through an edit and its save too; Turbo's `restorationIndex` keys the entry because it survives a reload where `restorationIdentifier` is minted afresh on every full load.
+// WHY: a screen opened from a list remembers that list as it was left, per history entry, so the back chevron returns where Back would, through an edit and its save too; Turbo's `restorationIndex` keys the entry because it survives a reload where `restorationIdentifier` is minted afresh on every full load, and the path joins it because a later visit in the tab counts the indexes again from 0.
 export default class extends Controller {
   static targets = [ "list", "back" ]
 
@@ -39,7 +39,7 @@ export default class extends Controller {
   }
 
   #settle() {
-    // WHY: every arrival writes its entry, clearing it where nothing is handed on, because a later document in the tab reuses the indexes an earlier one wrote.
+    // WHY: every arrival writes its entry, clearing it where nothing is handed on, because a later visit in the tab reuses the indexes an earlier one wrote, so a reused entry for the same screen falls back to the root.
     if (handoff.action && handoff.action != "restore") {
       const origin = this.#inherit(handoff.leaving)
       origin ? this.#remember(origin) : this.#forget()
@@ -80,6 +80,6 @@ export default class extends Controller {
   }
 
   get #key() {
-    return `list-return:${history.state?.turbo?.restorationIndex ?? 0}`
+    return `list-return:${history.state?.turbo?.restorationIndex ?? 0}:${location.pathname}`
   }
 }
