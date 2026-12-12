@@ -1801,7 +1801,7 @@ RSpec.describe "Members", type: :request do
         expect(response.body).to include invited.email
       end
 
-      # WHY: #586 AC1; removing one stays refused until #537.
+      # WHY: #586 AC1; an invited member is withdrawn rather than removed, per #537.
       it "draws Edit roles and no Remove on their page" do
         owner   = create(:member, :active, :owner)
         invited = create(:member, :invited, group: owner.group)

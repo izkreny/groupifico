@@ -354,7 +354,7 @@ RSpec.describe Member, type: :model do
       expect(member.reload.status).to eq "paused"
     end
 
-    # WHY: #586 RF1, an invitee who never joined has nothing to leave; withdrawing an invitation is #537's.
+    # WHY: #586 RF1, an invitee who never joined has nothing to leave; the three columns withdraw the invitation instead.
     it "is never left for inactive" do
       owner  = create(:member, :active, :owner)
       member = create(:member, :invited, group: owner.group)
