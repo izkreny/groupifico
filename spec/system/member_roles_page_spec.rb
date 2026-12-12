@@ -63,12 +63,12 @@ RSpec.describe "The member roles page", type: :system do
   # WHY: GHI-547 AC5, pressed in a browser: the switches post what they show, and the save lands back on the member's Roles tab.
   it "revokes every role once every switch is off and Save changes is pressed" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
+    target = create(:member, :active, group: owner.group, roles: [ build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
     sign_in_as owner.user
 
     visit edit_group_member_roles_path(target.group, target)
-    uncheck "Administrator"
     uncheck "Events administrator"
+    uncheck "Members administrator"
     click_button "Save changes"
 
     expect(page).to have_current_path group_member_path(target.group, target)

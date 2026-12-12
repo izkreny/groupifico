@@ -115,6 +115,9 @@ class Member < ApplicationRecord
   # setting a status back is the member page's job.
   validate :not_already_in_the_group
 
+  # WHY: a role another held role implies grants nothing more, and the roles form posts the broader one alone, so this refuses the pair wherever else it comes from: a crafted request, the console, a seed or an import.
+  validate :holds_no_implied_role
+
   delegate :email, to: :user, allow_nil: true
   delegate :full_name, :short_name, :initials, :mobile_phone, to: :profile
 
@@ -150,6 +153,13 @@ class Member < ApplicationRecord
       return unless user&.persisted? && group&.persisted?
 
       errors.add(:email, "already belongs to a member of this group") if group.members.where.not(id:).exists?(user:)
+    end
+
+    def holds_no_implied_role
+      roles.each do |role|
+        broader = roles.find { it.implies?(role.name) }
+        errors.add(:roles, "include #{role.name.humanize}, which is already part of the #{broader.name.humanize} role") if broader
+      end
     end
 
     # Destroying the group destroys its members, and a group on its way out needs no owner.

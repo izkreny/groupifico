@@ -79,10 +79,10 @@ RSpec.describe Member::Filter do
 
     # WHY: #484 AC3 and N5. Roles are rows, so a member holding several matches each of them, once.
     it "narrows the list to the members holding any role picked, each listed once" do
-      both = member(roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator") ])
-      member(:members_administrator)
+      both = member(roles: [ build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
+      member(:administrator)
 
-      expect(ids(described_class.new(reader, roles: %w[ administrator events_administrator ]))).to eq [ both.id ]
+      expect(ids(described_class.new(reader, roles: %w[ events_administrator members_administrator ]))).to eq [ both.id ]
     end
 
     # WHY: #484 AC4. "Manages events" is managing at least one of the group's events, whatever its date.

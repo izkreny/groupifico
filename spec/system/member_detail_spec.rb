@@ -316,25 +316,25 @@ RSpec.describe "The member detail page", type: :system do
   # WHY: GHI-547 AC9's phone half: the heading row hides and the description stacks under its role, so the table reads as a list with a line between rows only.
   it "draws the Roles tab as a list on a phone, a line between rows and none under the last" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, :with_all_attributes, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
+    target = create(:member, :active, :with_all_attributes, group: owner.group, roles: [ build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
     visit group_member_path(target.group, target)
 
-    expect(roles_layout("#roles table")).to eq({ "head" => [], "columns" => 1, "lines" => [ "1px", "1px", "0px" ] })
+    expect(roles_layout("#roles table")).to eq({ "head" => [], "columns" => 1, "lines" => [ "1px", "0px" ] })
   end
 
   # WHY: GHI-547 AC9's desktop half: the Status history table's shape, Role and Description columns and every line kept.
   it "draws the Roles tab as a table on a desktop, every line kept" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, :with_all_attributes, group: owner.group, roles: [ build(:role, name: "administrator"), build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
+    target = create(:member, :active, :with_all_attributes, group: owner.group, roles: [ build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
     sign_in_as owner.user
     resize_to ViewportHelper::DESKTOP
 
     visit group_member_path(target.group, target)
 
-    expect(roles_layout("#roles table")).to eq({ "head" => [ "ROLE", "DESCRIPTION" ], "columns" => 2, "lines" => [ "1px", "1px", "1px" ] })
+    expect(roles_layout("#roles table")).to eq({ "head" => [ "ROLE", "DESCRIPTION" ], "columns" => 2, "lines" => [ "1px", "1px" ] })
   end
 
   # WHY: GHI-547 AC8.

@@ -84,13 +84,6 @@ RSpec.describe Member, type: :model do
       expect(member.can_manage?(:members)).to be false
     end
 
-    it "answers every module for a member holding owner alongside a module role" do
-      member = create(:member, roles: [ build(:role, name: Role::OWNER), build(:role, name: "events_administrator") ])
-
-      expect(member.can_manage?(:events)).to be true
-      expect(member.can_manage?(:polls)).to be true
-    end
-
     it "answers the members module for an owner holding no other role" do
       member = create(:member, :owner)
 
@@ -226,9 +219,41 @@ RSpec.describe Member, type: :model do
 
   describe "#role_names" do
     it "lists the roles held in Role::NAMES order, whatever order they were granted in" do
-      member = create(:member, roles: [ build(:role, name: "members_administrator"), build(:role, name: "owner") ])
+      member = create(:member, roles: [ build(:role, name: "members_administrator"), build(:role, name: "events_administrator") ])
 
-      expect(member.role_names).to eq %w[ owner members_administrator ]
+      expect(member.role_names).to eq %w[ events_administrator members_administrator ]
+    end
+  end
+
+  # WHY: GHI-358 AC1.
+  describe "a role another held role implies" do
+    it "refuses an owner holding administrator, naming the implied role" do
+      member = build(:member, roles: [ build(:role, name: "owner"), build(:role, name: "administrator") ])
+
+      expect(member).not_to be_valid
+      expect(member.errors.full_messages).to eq [ "Roles include Administrator, which is already part of the Owner role" ]
+    end
+
+    it "refuses an administrator holding a module role, naming the implied role" do
+      member = build(:member, roles: [ build(:role, name: "events_administrator"), build(:role, name: "administrator") ])
+
+      expect(member).not_to be_valid
+      expect(member.errors.full_messages).to eq [ "Roles include Events administrator, which is already part of the Administrator role" ]
+    end
+
+    it "refuses the pair while one of its roles is only marked for destruction, which a save does not remove" do
+      administrator = build(:role, name: "administrator")
+      member = build(:member, roles: [ build(:role, name: "owner"), administrator ])
+
+      administrator.mark_for_destruction
+
+      expect(member).not_to be_valid
+    end
+
+    it "accepts two module roles, neither of which implies the other" do
+      member = build(:member, roles: [ build(:role, name: "events_administrator"), build(:role, name: "members_administrator") ])
+
+      expect(member).to be_valid
     end
   end
 

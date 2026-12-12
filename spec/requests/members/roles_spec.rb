@@ -181,11 +181,11 @@ RSpec.describe "Members::Roles", type: :request do
         member = create(:member, :active, :events_administrator, group: owner.group)
         sign_in_as(owner.user)
 
-        patch group_member_roles_path(owner.group, member), params: { member: { roles: [ "", "administrator", "members_administrator" ] } }
+        patch group_member_roles_path(owner.group, member), params: { member: { roles: [ "", "members_administrator" ] } }
 
         expect(response).to redirect_to group_member_path(owner.group, member)
         expect(flash[:notice]).to eq "Roles were successfully updated."
-        expect(role_names(member)).to eq [ "administrator", "members_administrator" ]
+        expect(role_names(member)).to eq [ "members_administrator" ]
       end
 
       # WHY: GHI-547 AC5.
@@ -227,6 +227,18 @@ RSpec.describe "Members::Roles", type: :request do
         sign_in_as(owner.user)
 
         patch group_member_roles_path(owner.group, member), params: { member: { roles: [ "bogus" ] } }
+
+        expect(response).to have_http_status :unprocessable_content
+        expect(role_names(member)).to eq [ "administrator" ]
+      end
+
+      # WHY: GHI-358 AC2, a request sent anyway, since the form's locked switches post the broader role alone.
+      it "refuses a posted role another posted role implies, leaving the roles alone" do
+        owner  = create(:member, :active, :owner)
+        member = create(:member, :active, :administrator, group: owner.group)
+        sign_in_as(owner.user)
+
+        patch group_member_roles_path(owner.group, member), params: { member: { roles: %w[ owner administrator ] } }
 
         expect(response).to have_http_status :unprocessable_content
         expect(role_names(member)).to eq [ "administrator" ]
@@ -282,10 +294,10 @@ RSpec.describe "Members::Roles", type: :request do
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        patch group_member_roles_path(owner.group, invited), params: { member: { roles: %w[ owner administrator ] } }
+        patch group_member_roles_path(owner.group, invited), params: { member: { roles: %w[ owner ] } }
 
         expect(response).to redirect_to group_member_path(owner.group, invited)
-        expect(role_names(invited)).to eq %w[ administrator owner ]
+        expect(role_names(invited)).to eq %w[ owner ]
       end
     end
 

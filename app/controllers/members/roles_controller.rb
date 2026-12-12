@@ -12,7 +12,7 @@ class Members::RolesController < ApplicationController
     authorize! @member, to: :manage_roles?
   end
 
-  # WHY: `update!`, because the save is the roles alone and the one refusal it can meet, the last owner's, raises `RecordNotDestroyed`, which `OwnerlessGroupRefusal` answers on the member page with its alert.
+  # WHY: `update!`, because the save is the roles alone and both refusals it can meet raise. The last owner's raises `RecordNotDestroyed`, which `OwnerlessGroupRefusal` answers on the member page with its alert. A role another posted role implies raises `RecordInvalid` from `Member`, which rolls the replaced rows back and which Rails' default `rescue_responses` answers `422`, since only a crafted request posts one.
   def update
     authorize! @member, to: :manage_roles?
 
