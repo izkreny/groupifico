@@ -510,6 +510,21 @@ RSpec.describe "The member detail page", type: :system do
     expect(page.evaluate_script("[...document.querySelectorAll('main dd a.link')].map((a) => getComputedStyle(a).textDecorationLine)")).to eq %w[ underline underline ]
   end
 
+  # WHY: GHI-676 AC4. The list the member was opened from belongs to that history entry, so a fresh visit to the same member starts with none.
+  it "points the chevron at the members list's root on a fresh visit to a member opened from the list before" do
+    owner  = create(:member, :active, :owner)
+    target = create(:member, :active, :events_administrator, group: owner.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+    sign_in_as owner.user
+
+    visit group_members_path(owner.group, role: [ "events_administrator" ])
+    click_link "Ben Cole"
+    expect(page).to have_current_path group_member_path(owner.group, target)
+    visit group_member_path(owner.group, target)
+    click_link "Back"
+
+    expect(page).to have_current_path group_members_path(owner.group)
+  end
+
   # WHY: #370 AC2, walked in the browser, since only the browser can tell that the copy wrote the clipboard and confirmed it on the screen it was pressed on.
   context "with the copy buttons" do
     def clipboard(permission, setting)

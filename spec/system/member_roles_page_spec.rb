@@ -171,6 +171,28 @@ RSpec.describe "The member roles page", type: :system do
     expect(page).to have_button("No changes to save", disabled: true)
   end
 
+  # WHY: GHI-676 AC3. The save redirects to the member as a new history entry, so the list the member was opened from has to travel through the roles form to come back.
+  it "returns the member's chevron to the list it was opened from after the roles are saved" do
+    owner  = create(:member, :active, :owner)
+    create(:member, :active, :events_administrator, group: owner.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+    sign_in_as owner.user
+
+    visit group_members_path(owner.group, role: [ "events_administrator" ])
+    left = open_from_the_list "Ben Cole", list: group_members_path(owner.group)
+    revoke_on_the_open_member "Events administrator"
+    click_link "Back"
+
+    expect(page).to have_current_path(left, url: true)
+  end
+
+  def revoke_on_the_open_member(role)
+    click_link "Edit roles"
+    uncheck role
+    click_button "Save changes"
+    # WHY: the roles form's chevron is a "Back" too, so the member's own title is waited for before the next press.
+    find "h1", exact_text: "Member"
+  end
+
   # WHY: a switch paints its knob and edge in its `--input-color`, over the page's own colour, so whether it paints success green is its computed colour against a probe of the theme's token in the same place, as the request sheet's email switch is checked; its transition is waited out first.
   def role_switch_colour(name)
     page.evaluate_async_script(<<~JS)
