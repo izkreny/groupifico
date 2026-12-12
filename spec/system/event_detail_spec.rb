@@ -1609,7 +1609,6 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_current_path group_events_path(member.group)
   end
 
-  # Pointed at, so the glyph is read on the face the tint gives it.
   # Visits a list afresh, opens a row from it, then goes Back into the screen before that visit and reloads it, as a Back the browser could not serve from its back-forward cache does.
   def open_in_a_later_visit_and_go_back(list, name, back_to:)
     visit list
@@ -1632,6 +1631,7 @@ RSpec.describe "The event detail", type: :system do
     go_back
   end
 
+  # Pointed at, so the glyph is read on the face the tint gives it.
   def tinted_glyph_contrast(button)
     point_at button
     face(button)
