@@ -123,11 +123,11 @@ RSpec.describe Group::Import do
 
   # WHY: GHI-478 AC12.
   it "gives each member exactly the roles the file gives them" do
-    file["members"] << { "email" => "iva@example.com", "roles" => %w[ administrator events_administrator ], "status_history" => [ { "status" => "active", "starts_on" => "2020-01-13" } ] }
+    file["members"] << { "email" => "iva@example.com", "roles" => %w[ events_administrator members_administrator ], "status_history" => [ { "status" => "active", "starts_on" => "2020-01-13" } ] }
 
     import(file).save
 
-    expect(member("iva@example.com").roles.pluck(:name)).to contain_exactly("administrator", "events_administrator")
+    expect(member("iva@example.com").roles.pluck(:name)).to contain_exactly("events_administrator", "members_administrator")
     expect(member("ana@example.com").roles.pluck(:name)).to contain_exactly("owner")
   end
 

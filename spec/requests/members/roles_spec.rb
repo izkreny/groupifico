@@ -181,11 +181,11 @@ RSpec.describe "Members::Roles", type: :request do
         member = create(:member, :active, :events_administrator, group: owner.group)
         sign_in_as(owner.user)
 
-        patch group_member_roles_path(owner.group, member), params: { member: { roles: [ "", "administrator", "members_administrator" ] } }
+        patch group_member_roles_path(owner.group, member), params: { member: { roles: [ "", "members_administrator" ] } }
 
         expect(response).to redirect_to group_member_path(owner.group, member)
         expect(flash[:notice]).to eq "Roles were successfully updated."
-        expect(role_names(member)).to eq [ "administrator", "members_administrator" ]
+        expect(role_names(member)).to eq [ "members_administrator" ]
       end
 
       # WHY: GHI-547 AC5.
@@ -282,10 +282,10 @@ RSpec.describe "Members::Roles", type: :request do
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
-        patch group_member_roles_path(owner.group, invited), params: { member: { roles: %w[ owner administrator ] } }
+        patch group_member_roles_path(owner.group, invited), params: { member: { roles: %w[ owner ] } }
 
         expect(response).to redirect_to group_member_path(owner.group, invited)
-        expect(role_names(invited)).to eq %w[ administrator owner ]
+        expect(role_names(invited)).to eq %w[ owner ]
       end
     end
 

@@ -221,13 +221,13 @@ RSpec.describe "Members", type: :request do
       end
 
       it "tags each member with the roles they hold, by their short names" do
-        reader = create(:member, :active, roles: [ build(:role, name: "members_administrator"), build(:role, name: "administrator") ])
+        reader = create(:member, :active, roles: [ build(:role, name: "members_administrator"), build(:role, name: "events_administrator") ])
         sign_in_as(reader.user)
 
         get group_members_path(reader.group)
 
         row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(reader, :row)}")
-        expect(row.css(".badge").map(&:text)).to eq [ "admin", "members admin" ]
+        expect(row.css(".badge").map(&:text)).to eq [ "events admin", "members admin" ]
       end
 
       it "offers a call link only for a member with a mobile, and an email link for everyone" do

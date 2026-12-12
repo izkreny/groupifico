@@ -226,9 +226,9 @@ RSpec.describe Member, type: :model do
 
   describe "#role_names" do
     it "lists the roles held in Role::NAMES order, whatever order they were granted in" do
-      member = create(:member, roles: [ build(:role, name: "members_administrator"), build(:role, name: "owner") ])
+      member = create(:member, roles: [ build(:role, name: "members_administrator"), build(:role, name: "events_administrator") ])
 
-      expect(member.role_names).to eq %w[ owner members_administrator ]
+      expect(member.role_names).to eq %w[ events_administrator members_administrator ]
     end
   end
 
