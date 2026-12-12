@@ -168,7 +168,7 @@ RSpec.describe MemberPolicy, type: :policy do
     end
   end
 
-  # The row that gives an invited member's sight to the columns that add a person, and the paragraph that leaves them roles but no removal of one.
+  # The row that gives an invited member's sight to the columns that add a person, and the paragraph that leaves them roles and withdrawing but no removal of one.
   describe "an invited member" do
     let(:group)   { create(:group) }
     let(:actor)   { create(:member, group:) }
@@ -237,6 +237,36 @@ RSpec.describe MemberPolicy, type: :policy do
 
       failed "for an administrator" do
         let(:actor) { create(:member, :administrator, group:) }
+      end
+    end
+
+    # WHY: #537 AC1 and AC4, the columns that add a person take back an invitation, and nobody else.
+    describe_rule :withdraw? do
+      succeed "for an owner" do
+        let(:actor) { create(:member, :owner, group:) }
+      end
+
+      succeed "for an administrator" do
+        let(:actor) { create(:member, :administrator, group:) }
+      end
+
+      succeed "for a members administrator" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+
+      failed "for an events administrator, to whom the invitee does not exist" do
+        let(:actor) { create(:member, :events_administrator, group:) }
+      end
+
+      failed "for a member holding no role, to whom the invitee does not exist"
+
+      failed "for a paused owner, because withdrawing is a write" do
+        let(:actor) { create(:member, :paused, :owner, group:) }
+      end
+
+      failed "for an owner, when the member has joined" do
+        let(:actor)  { create(:member, :owner, group:) }
+        let(:record) { create(:member, :active, group:) }
       end
     end
 
