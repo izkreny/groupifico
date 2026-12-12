@@ -1,6 +1,6 @@
 <% content_for :title, @event.name %>
 
-<%= render "shared/page_header", title: "Event" %>
+<%= render "shared/page_header", title: "Event", back_to_list: true %>
 
 <div class="flex flex-col gap-4 w-full">
   <%= render "events/event", event: @event %>

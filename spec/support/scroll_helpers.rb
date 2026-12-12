@@ -5,6 +5,14 @@ module ScrollHelpers
     page.scroll_to find_link(name), align: :center
     page.execute_script(%(const held = scrollY; addEventListener("turbo:load", () => { if (location.pathname == #{list.to_json}) document.body.dataset.scrollDrift = held > 0 ? scrollY - held : "unscrolled" })))
   end
+
+  # Opens a row's screen from the list as it stands, its scroll held, and answers the list's URL as it was left.
+  def open_from_the_list(name, list:)
+    left = page.current_url
+    hold_scroll_on name, list: list
+    click_link name
+    left
+  end
 end
 
 RSpec.configure do |config|
