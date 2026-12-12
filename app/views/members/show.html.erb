@@ -5,14 +5,16 @@
 <%#
   One screen for every reader, per frame 3c: the members table lets every column see each member's
   details. Only the controls vary: the Roles tab's Edit roles, asked of `manage_roles?`, and the
-  bin beside the name, asked of `destroy?`.
+  bin beside the name, asked of `destroy?`, or of `withdraw?` for an invited member.
 %>
 <% name = @member.full_name %>
 <% removable = allowed_to?(:destroy?, @member) %>
-<% remove_id = dom_id(@member, :confirm_delete) %>
+<%# WHY: an invited member's bin takes their invitation back instead, because `destroy?` refuses an invited member and `withdraw?` answers for nobody else. %>
+<% withdrawable = !removable && allowed_to?(:withdraw?, @member) %>
+<% remove_id = dom_id(@member, withdrawable ? :confirm_withdraw : :confirm_delete) %>
 <%# WHY: `wrap-anywhere` on the whole screen, which every line inherits, because a long one-word name or mobile would otherwise push the copy button off a phone; the email trims instead, since its copy button puts the whole of it a tap away. %>
 <%# WHY: the scope wraps the whole screen, because the bin stands in the name's row while its sheet and delete form sit at the foot. %>
-<%= render layout: "shared/confirm_scope", locals: { enabled: removable, classes: "flex flex-col gap-4 w-full wrap-anywhere" } do %>
+<%= render layout: "shared/confirm_scope", locals: { enabled: removable || withdrawable, classes: "flex flex-col gap-4 w-full wrap-anywhere" } do %>
   <div id="<%= dom_id @member %>" class="flex items-center gap-4">
     <div class="avatar avatar-placeholder flex-none">
       <div class="bg-base-300 text-base-content w-22 rounded-full">
@@ -24,10 +26,10 @@
       <div class="flex items-start justify-between gap-2">
         <h2 class="text-record wrap-anywhere"><%= name %></h2>
 
-        <% if removable %>
+        <% if removable || withdrawable %>
           <%# WHY: `-my-[0.0625rem]` lets the 32px bin overhang the name's 30px line, so the name row is the name's height rather than the bin's. %>
           <%= tag.button type: "submit", form: "#{remove_id}_form", class: "btn btn-ghost btn-circle btn-sm -my-[0.0625rem] text-primary flex-none",
-                aria: { label: "Remove #{name}" }, data: { dialog_target: "trigger" } do %>
+                aria: { label: withdrawable ? "Withdraw invitation to #{name}" : "Remove #{name}" }, data: { dialog_target: "trigger" } do %>
             <%= icon :delete, class: "size-icon-control" %>
           <% end %>
         <% end %>
@@ -108,5 +110,8 @@
   <% if removable %>
     <%= render "shared/confirm_sheet", id: remove_id, url: group_member_path(@group, @member), confirm: "Remove", detached: true,
           title: "Remove this member?", body: "They lose access to the group, and every registration they made goes with them. This can't be undone.", dismiss: "Keep member" %>
+  <% elsif withdrawable %>
+    <%= render "shared/confirm_sheet", id: remove_id, url: group_member_invitation_path(@group, @member), confirm: "Withdraw", detached: true,
+          title: "Withdraw this invitation?", body: "#{@member.email} can no longer join the group with it. You can invite the address again later.", dismiss: "Keep invitation" %>
   <% end %>
 <% end %>

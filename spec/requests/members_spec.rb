@@ -1801,7 +1801,7 @@ RSpec.describe "Members", type: :request do
         expect(response.body).to include invited.email
       end
 
-      # WHY: #586 AC1; removing one stays refused until #537.
+      # WHY: #586 AC1; an invited member is withdrawn rather than removed, per #537.
       it "draws Edit roles and no Remove on their page" do
         owner   = create(:member, :active, :owner)
         invited = create(:member, :invited, group: owner.group)
@@ -1823,6 +1823,32 @@ RSpec.describe "Members", type: :request do
 
         expect(response).to redirect_to root_path
         expect(Member.exists?(invited.id)).to be true
+      end
+
+      # WHY: #537 AC1 and AC5.
+      it "offers the bin to withdraw their invitation, its sheet asking before it goes" do
+        owner   = create(:member, :active, :owner)
+        invited = create(:member, :invited, group: owner.group)
+        sign_in_as(owner.user)
+
+        get group_member_path(owner.group, invited)
+
+        html = Nokogiri::HTML(response.body)
+        id   = ActionView::RecordIdentifier.dom_id(invited, :confirm_withdraw)
+        expect(html.css("button[data-dialog-target=trigger][form=#{id}_form]").map { it["aria-label"] }).to eq [ "Withdraw invitation to #{invited.full_name}" ]
+        expect(html.at_css("form##{id}_form")["action"]).to eq group_member_invitation_path(owner.group, invited)
+        expect(html.at_css("dialog##{id} h3").text).to eq "Withdraw this invitation?"
+      end
+
+      it "offers no withdrawing to a paused owner" do
+        owner   = create(:member, :paused, :owner)
+        invited = create(:member, :invited, group: owner.group)
+        sign_in_as(owner.user)
+
+        get group_member_path(owner.group, invited)
+
+        expect(response.body).to include invited.email
+        expect(response.body).not_to include "Withdraw invitation to"
       end
     end
 

@@ -37,7 +37,7 @@ module Member::Statuses
         transition %i[ invited active inactive ] => :paused
       end
 
-      # WHY: never from `invited`, because an invitee who never joined has nothing to leave; withdrawing an invitation is #537's.
+      # WHY: never from `invited`, because an invitee who never joined has nothing to leave; the three columns withdraw the invitation instead.
       event :deactivate do
         transition %i[ active paused ] => :inactive
       end
