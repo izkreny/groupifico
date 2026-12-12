@@ -1537,6 +1537,37 @@ RSpec.describe "The event detail", type: :system do
     let_go_elsewhere
   end
 
+  # WHY: GHI-676 AC4. A later visit in the same tab reuses the history indexes an earlier one remembered a list under, so the home's push has to clear the event's entry rather than read it.
+  it "points the chevron at the events list's root for an event opened from the group's home" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Concert", category: :gig, status: :confirmed, starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    sign_in_as member.user
+
+    visit group_events_path(member.group, category: [ "gig" ])
+    click_link "Concert"
+    visit group_path(member.group)
+    click_link "Concert"
+    expect(page).to have_current_path group_event_path(member.group, event)
+    click_link "Back"
+
+    expect(page).to have_current_path group_events_path(member.group)
+  end
+
+  # WHY: GHI-676 AC4. The list the event was opened from belongs to that history entry, so a fresh visit to the same event starts with none.
+  it "points the chevron at the events list's root on a fresh visit to an event opened from the list before" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Gig", starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    sign_in_as member.user
+
+    visit group_events_path(member.group, category: [ "other" ])
+    click_link "Gig"
+    expect(page).to have_current_path group_event_path(member.group, event)
+    visit group_event_path(member.group, event)
+    click_link "Back"
+
+    expect(page).to have_current_path group_events_path(member.group)
+  end
+
   # Pointed at, so the glyph is read on the face the tint gives it.
   def tinted_glyph_contrast(button)
     point_at button

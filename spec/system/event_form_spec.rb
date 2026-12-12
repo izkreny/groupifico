@@ -236,6 +236,22 @@ RSpec.describe "The event form", type: :system do
     expect(event.reload.status).to eq "confirmed"
   end
 
+  # WHY: GHI-676 AC3. The save redirects to the event as a new history entry, so the list the event was opened from has to travel through the edit form to come back.
+  it "returns the event's chevron to the list it was opened from after an edit is saved" do
+    actor = create(:member, :active, :events_administrator)
+    (1..25).each { create(:event, group: actor.group, name: "Day #{it}", starts_at: Time.utc(2030, 1, it, 18), ends_at: Time.utc(2030, 1, it, 19)) }
+    sign_in_as actor.user
+
+    visit group_events_path(actor.group, category: [ "other" ])
+    click_link "Load more"
+    expect(page).to have_css("#events_list > li", count: 20)
+    left = open_from_the_list "Day 15", list: group_events_path(actor.group)
+    rename_the_open_event
+    click_link "Back"
+
+    expect(page).to have_current_path(left, url: true).and have_css("body[data-scroll-drift='0']")
+  end
+
   # That one choice replaces the other is what only a browser's radio group does. The duplicate screen, because filling the list is a new event's choice and the copy arrives with its dates already filled.
   it "takes one way of filling the list" do
     actor = create(:member, :active, :events_administrator)
@@ -689,6 +705,14 @@ RSpec.describe "The event form", type: :system do
   end
 
   private
+    def rename_the_open_event
+      click_link "Edit"
+      fill_in "event_name", with: "Renamed"
+      click_button "Save changes"
+      # WHY: the edit form's chevron is a "Back" too, so the event's own title is waited for before the next press.
+      find "h1", exact_text: "Event"
+    end
+
     # WHY: the submission is recorded where Turbo starts it, so a submit the sheet stopped never appears, and reading the database instead would race a request still in flight.
     def record_turbo_submissions
       page.execute_script <<~JAVASCRIPT

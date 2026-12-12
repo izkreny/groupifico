@@ -732,6 +732,22 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_css("body[data-scroll-drift='0']")
   end
 
+  # WHY: GHI-676 AC1. The chevron makes an advance visit, which Turbo scrolls to the top, so the list's URL brings back the tab, the filter and the loaded rows, and the position comes back by hand.
+  it "returns the chevron to the list's tab, filter and loaded events at the same scroll position" do
+    member = create(:member, :active)
+    days = upcoming_days(member, 1..25, asked: true)
+    sign_in_as member.user
+
+    visit group_events_path(member.group, scope: "to_do", category: [ "other" ])
+    click_link "Load more"
+    expect(page).to have_css("#events_list > li", count: 20)
+    left = open_from_the_list "Day 15", list: group_events_path(member.group)
+    expect(page).to have_current_path group_event_path(member.group, days[14])
+    click_link "Back"
+
+    expect(page).to have_current_path(left, url: true).and have_css("#events_list > li", count: 20).and have_css("body[data-scroll-drift='0']")
+  end
+
   # WHY: GHI-608 AC7. While a page loads the link stays focusable, says it is busy, shows its spinner and starts no second load, so the page's request is held and never answered. daisyUI already takes pointer events off a busy button, so the second press is Enter on the link still focused.
   it "marks Load more busy with a spinner while its page loads, and ignores a second press" do
     member = create(:member, :active)
