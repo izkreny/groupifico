@@ -239,7 +239,7 @@ RSpec.describe "The event form", type: :system do
   # WHY: GHI-676 AC3. The save redirects to the event as a new history entry, so the list the event was opened from has to travel through the edit form to come back.
   it "returns the event's chevron to the list it was opened from after an edit is saved" do
     actor = create(:member, :active, :events_administrator)
-    (1..25).each { create(:event, group: actor.group, name: "Day #{it}", starts_at: Time.utc(2030, 1, it, 18), ends_at: Time.utc(2030, 1, it, 19)) }
+    upcoming_days(actor, 1..25)
     sign_in_as actor.user
 
     visit group_events_path(actor.group, category: [ "other" ])
