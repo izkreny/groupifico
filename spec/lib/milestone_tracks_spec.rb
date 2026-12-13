@@ -94,10 +94,11 @@ RSpec.describe MilestoneTracks do
   end
 
   describe "bin/milestone-tracks" do
-    def run_script(milestone:, issues:)
+    def run_script(milestone:, issues:, pull_requests: [])
       Dir.mktmpdir do |dir|
+        rows = issues.map { { number: it.number, title: it.title, state: it.closed ? "closed" : "open", pull_request: nil } } + pull_requests
         File.write(File.join(dir, "milestone.json"), JSON.generate(description:))
-        File.write(File.join(dir, "issues.jsonl"), issues.map { JSON.generate(number: it.number, title: it.title, state: it.closed ? "closed" : "open") }.join("\n"))
+        File.write(File.join(dir, "issues.jsonl"), rows.map { JSON.generate(it) }.join("\n"))
         File.write(File.join(dir, "gh"), <<~SH)
           #!/bin/sh
           echo "$1 $2 $3" >> "#{dir}/calls"
@@ -117,8 +118,10 @@ RSpec.describe MilestoneTracks do
     end
 
     # WHY: GHI-689 AC1.
-    it "writes the ticked description back to the milestone" do
-      run_script(milestone: "5", issues: [ issue(68, closed: true), issue(686, closed: false), issue(70, closed: true), issue(71, closed: false) ]) do |status, calls, patched|
+    it "writes the ticked description back to the milestone, leaving out the pull requests it lists" do
+      pull_request = { number: 500, title: "a pull request", state: "closed", pull_request: { url: "https://api.github.com/repos/owner/repo/pulls/500" } }
+
+      run_script(milestone: "5", issues: [ issue(68, closed: true), issue(686, closed: false), issue(70, closed: true), issue(71, closed: false) ], pull_requests: [ pull_request ]) do |status, calls, patched|
         expect(status).to be_success
         expect(calls.last).to eq "api --method PATCH"
         expect(patched).to eq description.sub("- [ ] 1. #68", "- [x] 1. #68")

@@ -88,8 +88,9 @@ module MilestoneTracks
 
     private
       def issues
-        gh("api", "--paginate", @issues_path, "--jq", ".[] | select(.pull_request == null) | {number, title, state}")
+        gh("api", "--paginate", @issues_path, "--jq", ".[] | {number, title, state, pull_request}")
           .each_line.map { JSON.parse(it) }
+          .reject { it["pull_request"] }
           .map { Issue.new(number: it.fetch("number"), title: it.fetch("title"), closed: it.fetch("state") == "closed") }
       end
 
