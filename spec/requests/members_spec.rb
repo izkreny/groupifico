@@ -1487,6 +1487,19 @@ RSpec.describe "Members", type: :request do
         ]
       end
 
+      # WHY: #582; an updater who has left has a page that answers this reader 404, so their name is not a link to it.
+      it "names an updater who has left without a link, on a member's own history" do
+        writer = create(:member, :inactive, :members_administrator)
+        reader = three_periods(writer)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(history_rows(html).map(&:last)).to eq [ writer.short_name, writer.short_name, reader.short_name ]
+        expect(html.css("#status_history a.link").map { it["href"] }).to eq [ group_member_path(reader.group, reader), group_member_path(reader.group, reader) ]
+      end
+
       # WHY: #582 AC3.
       it "offers a member holding no role neither Add status change nor a pencil on their own history" do
         reader, _writer = own_history
