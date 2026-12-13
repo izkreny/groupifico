@@ -505,7 +505,7 @@ RSpec.describe "The event form", type: :system do
     visit_list_of event
 
     name = find("#event_list span", exact_text: paused.full_name)
-    expect(evaluate_script("arguments[0].nextElementSibling.getBoundingClientRect().left - arguments[0].getBoundingClientRect().right", name)).to eq 8
+    expect(measure("arguments[0].nextElementSibling.getBoundingClientRect().left - arguments[0].getBoundingClientRect().right", name)).to eq 8
   end
 
   it "saves what is marked with the event" do

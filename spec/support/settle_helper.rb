@@ -33,8 +33,13 @@ module SettleHelper
 
   # A layout read: the script's value once the page has settled.
   def measure(script, *arguments)
+    settled.evaluate_script(script, *arguments)
+  end
+
+  # The page once it has settled, for a read off an element: `settled.find(selector).evaluate_script(script)`.
+  def settled
     settle
-    page.evaluate_script(script, *arguments)
+    page
   end
 end
 

@@ -165,7 +165,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target, tab: "status_history")
 
-    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), status = row.querySelector(".timeline-end .font-semibold").getBoundingClientRect(); return Math.round((dot.top + dot.height / 2) - (status.top + status.height / 2)) })))).to eq [ 0, 0, 0 ]
+    expect(measure(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), status = row.querySelector(".timeline-end .font-semibold").getBoundingClientRect(); return Math.round((dot.top + dot.height / 2) - (status.top + status.height / 2)) })))).to eq [ 0, 0, 0 ]
   end
 
   # WHY: measured, because daisyUI's own 4px width rule competes with the 2px utility.
@@ -178,7 +178,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target, tab: "status_history")
 
-    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline hr") ].map((line) => line.getBoundingClientRect().width)))).to eq [ 2, 2 ]
+    expect(measure(%([ ...document.querySelectorAll("#status_history .timeline hr") ].map((line) => line.getBoundingClientRect().width)))).to eq [ 2, 2 ]
   end
 
   # WHY: GHI-594 AC12, at the 3px the owner asked for; the line stops short of each dot, above and below, so a dot never sits on it.
@@ -192,7 +192,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target, tab: "status_history")
 
-    expect(page.evaluate_script(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), above = row.querySelector(":scope > hr:first-child"), below = row.querySelector(":scope > hr:last-child"); return [ above && Math.round(dot.top - above.getBoundingClientRect().bottom), below && Math.round(below.getBoundingClientRect().top - dot.bottom) ] })))).to eq [ [ nil, 3 ], [ 3, 3 ], [ 3, nil ] ]
+    expect(measure(%([ ...document.querySelectorAll("#status_history .timeline > li") ].map((row) => { const dot = row.querySelector(".timeline-middle > span").getBoundingClientRect(), above = row.querySelector(":scope > hr:first-child"), below = row.querySelector(":scope > hr:last-child"); return [ above && Math.round(dot.top - above.getBoundingClientRect().bottom), below && Math.round(below.getBoundingClientRect().top - dot.bottom) ] })))).to eq [ [ nil, 3 ], [ 3, 3 ], [ 3, nil ] ]
   end
 
   # WHY: GHI-477 AC1.
@@ -394,7 +394,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%((() => { const h2 = document.querySelector("##{ActionView::RecordIdentifier.dom_id(target)} h2"), node = h2.firstChild, text = node.textContent, linesOf = (word) => { const range = document.createRange(), start = text.indexOf(word); range.setStart(node, start); range.setEnd(node, start + word.length); return new Set([ ...range.getClientRects() ].map((rect) => Math.round(rect.top))).size }; return [ Math.round(h2.getBoundingClientRect().height), [ "Derick", "Runolfsdottir-", "Featherstonehaugh" ].map(linesOf) ] })()))).to eq [ 90, [ 1, 1, 1 ] ]
+    expect(measure(%((() => { const h2 = document.querySelector("##{ActionView::RecordIdentifier.dom_id(target)} h2"), node = h2.firstChild, text = node.textContent, linesOf = (word) => { const range = document.createRange(), start = text.indexOf(word); range.setStart(node, start); range.setEnd(node, start + word.length); return new Set([ ...range.getClientRects() ].map((rect) => Math.round(rect.top))).size }; return [ Math.round(h2.getBoundingClientRect().height), [ "Derick", "Runolfsdottir-", "Featherstonehaugh" ].map(linesOf) ] })()))).to eq [ 90, [ 1, 1, 1 ] ]
   end
 
   it "wraps a long multi-word name and mobile inside the screen on a phone" do
@@ -422,7 +422,7 @@ RSpec.describe "The member detail page", type: :system do
 
     expect(truncated?("main dd a[title]")).to be true
     expect(gap_to_row_end("main button[aria-label$=' email']", "main .card-body")).to eq 0
-    expect(page.evaluate_script(%((() => { const glyph = document.querySelector("main button[aria-label$=' email'] [data-clipboard-target='idle'] svg").getBoundingClientRect(), email = document.querySelector("main dd a[title]").getBoundingClientRect(); return Math.round(glyph.left - email.right) })()))).to eq 12
+    expect(measure(%((() => { const glyph = document.querySelector("main button[aria-label$=' email'] [data-clipboard-target='idle'] svg").getBoundingClientRect(), email = document.querySelector("main dd a[title]").getBoundingClientRect(); return Math.round(glyph.left - email.right) })()))).to eq 12
     expect(horizontal_overflow).to eq 0
   end
 
@@ -486,7 +486,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%([ ...document.querySelectorAll("main dd a.link") ].map((link) => { const line = link.getBoundingClientRect(), icon = link.parentElement.querySelector("svg").getBoundingClientRect(); return (icon.top + icon.height / 2) - (line.top + line.height / 2) })))).to eq [ 1, 1 ]
+    expect(measure(%([ ...document.querySelectorAll("main dd a.link") ].map((link) => { const line = link.getBoundingClientRect(), icon = link.parentElement.querySelector("svg").getBoundingClientRect(); return (icon.top + icon.height / 2) - (line.top + line.height / 2) })))).to eq [ 1, 1 ]
   end
 
   # WHY: each copy button sits on its value's fact line, so each copy glyph is the inline size.
@@ -497,7 +497,7 @@ RSpec.describe "The member detail page", type: :system do
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%([ "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 16, 16 ]
+    expect(measure(%([ "button[aria-label$=' email']", "button[aria-label$=' mobile number']" ].map((control) => document.querySelector(`main ${control} svg`).getBoundingClientRect().width)))).to eq [ 16, 16 ]
   end
 
   # WHY: GHI-594 AC4; each copy button sits at its row's right edge, and each value is a link underlined at rest, on a phone.

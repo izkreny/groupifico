@@ -109,7 +109,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    measures = [ "Yes", "Maybe", "No", "Request response for every reserved spot" ].map { |label| find(".btn", exact_text: label).evaluate_script(<<~JS) }
+    measures = [ "Yes", "Maybe", "No", "Request response for every reserved spot" ].map { |label| settled.find(".btn", exact_text: label).evaluate_script(<<~JS) }
       ((icon, label) => [ icon.width, Math.round(label.left - icon.right) ])(this.querySelector("svg").getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))
     JS
     expect(measures).to all eq [ 20, 8 ]
@@ -165,7 +165,7 @@ RSpec.describe "The event detail", type: :system do
     click_button "Yes for Mlex Mox"
 
     expect(page).to have_css "button[aria-label='Yes for Mlex Mox'][aria-current='true']"
-    expect(page.evaluate_script("[ window.held > 0, scrollY - window.held ]")).to eq [ true, 0 ]
+    expect(measure("[ window.held > 0, scrollY - window.held ]")).to eq [ true, 0 ]
   end
 
   # A morph keeps the page's own elements, so a property set on one survives it where a redraw would not; the fold is the reader's, opened by hand rather than by the URL.
@@ -191,7 +191,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    expect(find_by_id(roster_row(ben)).evaluate_script("this.getBoundingClientRect().height")).to eq 49
+    expect(settled.find_by_id(roster_row(ben)).evaluate_script("this.getBoundingClientRect().height")).to eq 49
   end
 
   # daisyUI fills a button carrying aria-current, so the lit pill would stand out by a fill its unlit neighbours lack.
@@ -376,7 +376,7 @@ RSpec.describe "The event detail", type: :system do
 
     expect(gap_to_row_end("main a[aria-label='Edit']", "##{ActionView::RecordIdentifier.dom_id(event)}")).to be >= 0
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank']", "##{ActionView::RecordIdentifier.dom_id(event)}")).to be >= 0
-    expect(page.evaluate_script("[...document.querySelectorAll('##{ActionView::RecordIdentifier.dom_id(event)} a[href*=\"/members/\"]')].map((a) => a.getBoundingClientRect().top)").uniq.size).to eq 1
+    expect(measure("[...document.querySelectorAll('##{ActionView::RecordIdentifier.dom_id(event)} a[href*=\"/members/\"]')].map((a) => a.getBoundingClientRect().top)").uniq.size).to eq 1
     expect(horizontal_overflow).to eq 0
   end
 
@@ -424,7 +424,7 @@ RSpec.describe "The event detail", type: :system do
     open_sheet { click_button "Response requested from #{long.full_name}" }
 
     expect(page).to have_css "dialog[open] .modal-box", style: { opacity: "1" }
-    expect(page.evaluate_script("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
+    expect(measure("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
   end
 
   it "wraps a long multi-word name in Send again's dialog on a phone" do
@@ -439,7 +439,7 @@ RSpec.describe "The event detail", type: :system do
     open_sheet { click_button "Response requested from #{long.full_name}" }
 
     expect(page).to have_css "dialog[open] .modal-box", style: { opacity: "1" }
-    expect(page.evaluate_script("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
+    expect(measure("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
   end
 
   # WHY: #368; when the member stops being active between the page drawing and the press, Send again answers with an info flash that names them, so it wraps a long name and keeps Dismiss inside the alert.
@@ -513,7 +513,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    gaps = find_by_id(roster_row(ben)).evaluate_script(<<~JS)
+    gaps = settled.find_by_id(roster_row(ben)).evaluate_script(<<~JS)
       [...this.querySelectorAll("svg")].map(icon => icon.getBoundingClientRect()).map((rect, i, rects) => i && Math.round(rect.left - rects[i - 1].right)).slice(1)
     JS
     expect(gaps).to eq [ 20, 20, 20, 20 ]
@@ -526,7 +526,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    widths = find_by_id(roster_row(ben)).evaluate_script(<<~JS)
+    widths = settled.find_by_id(roster_row(ben)).evaluate_script(<<~JS)
       [...this.querySelectorAll("svg")].map(icon => icon.getBoundingClientRect().width)
     JS
     expect(widths).to all eq 20
@@ -568,7 +568,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
 
-    expect(page.evaluate_script(<<~JS)).to eq [ 20, 20, 20 ]
+    expect(measure(<<~JS)).to eq [ 20, 20, 20 ]
       ((duplicate, edit) => [ duplicate.width, edit.width, Math.round(edit.left - duplicate.right) ])(...[ "Duplicate", "Edit" ].map(label => document.querySelector(`main a[aria-label='${label}'] svg`).getBoundingClientRect()))
     JS
   end
@@ -858,11 +858,11 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as owner.user
     open_request_all(event)
 
-    on = page.evaluate_script("document.querySelector('dialog[open] .modal-box').offsetHeight")
+    on = measure("document.querySelector('dialog[open] .modal-box').offsetHeight")
     within("dialog[open]") { uncheck "Ask them by email" }
 
     expect(page).to have_css "dialog[open] .modal-action .btn-primary", exact_text: "Request without email"
-    expect(page.evaluate_script("document.querySelector('dialog[open] .modal-box').offsetHeight")).to eq on
+    expect(measure("document.querySelector('dialog[open] .modal-box').offsetHeight")).to eq on
   end
 
   # WHY: GHI-642 AC3 and AC5. Whether anybody is emailed is `spec/requests/events/response_requests_spec.rb`'s; that the switch off in a browser posts the request without email, and that the alert's button puts the To do tab's address on the clipboard, is what a browser adds.
@@ -1062,7 +1062,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    expect(list_filling_buttons(event).map { |selector| find(selector).evaluate_script("Math.round(this.getBoundingClientRect().height)") }).to eq [ 32, 32 ]
+    expect(list_filling_buttons(event).map { |selector| settled.find(selector).evaluate_script("Math.round(this.getBoundingClientRect().height)") }).to eq [ 32, 32 ]
   end
 
   # WHY: GHI-584 AC3. A 320px phone leaves a 256px roster row, narrower than either label, so each label wraps onto two lines and its button grows to hold them: the label sits 7px inside it above and below, its padding, border and leading, where a button held to one line's height presses both lines flush against its edges.
@@ -1074,7 +1074,7 @@ RSpec.describe "The event detail", type: :system do
     visit group_event_path(event.group, event)
     open_roster
 
-    insets = list_filling_buttons(event).map { |selector| find(selector).evaluate_script(<<~JS) }
+    insets = list_filling_buttons(event).map { |selector| settled.find(selector).evaluate_script(<<~JS) }
       ((button, label) => [ Math.round(label.top - button.top), Math.round(button.bottom - label.bottom) ])(this.getBoundingClientRect(), (range => { range.selectNodeContents([ ...this.childNodes ].findLast(node => node.textContent.trim())); return range.getBoundingClientRect() })(document.createRange()))
     JS
     expect(insets).to eq [ [ 7, 7 ], [ 7, 7 ] ]
@@ -1163,7 +1163,7 @@ RSpec.describe "The event detail", type: :system do
 
     expect(rendered_colour_scheme).to eq "light"
     expect(list_filling_layout(event, empty_list_filling_buttons(event))).to eq({ "buttons" => [ [ "Reserve a spot for every active member", 284 ], [ "Request response from all active members", 284 ] ], "lines" => 1 })
-    expect(empty_list_filling_buttons(event).map { |selector| find(selector).evaluate_script("Math.round(this.getBoundingClientRect().height)") }).to eq [ 32, 32 ]
+    expect(empty_list_filling_buttons(event).map { |selector| settled.find(selector).evaluate_script("Math.round(this.getBoundingClientRect().height)") }).to eq [ 32, 32 ]
     expect(empty_list_filling_buttons(event).map { border_contrast(it) }).to all be >= ContrastHelper::WCAG_NON_TEXT
   end
 
@@ -1246,7 +1246,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
 
-    gap = find("##{ActionView::RecordIdentifier.dom_id(event)} > p:nth-of-type(2) svg").evaluate_script(<<~JS)
+    gap = settled.find("##{ActionView::RecordIdentifier.dom_id(event)} > p:nth-of-type(2) svg").evaluate_script(<<~JS)
       (svg => { const words = document.createRange(); words.selectNodeContents(svg.nextSibling); return words.getBoundingClientRect().left - svg.getBoundingClientRect().right })(this)
     JS
     expect(gap).to be_within(0.5).of(6)
@@ -1258,7 +1258,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
 
-    expect(find("##{ActionView::RecordIdentifier.dom_id(event)} > p:nth-of-type(2) svg").evaluate_script("this.getBoundingClientRect().width")).to eq 16
+    expect(settled.find("##{ActionView::RecordIdentifier.dom_id(event)} > p:nth-of-type(2) svg").evaluate_script("this.getBoundingClientRect().width")).to eq 16
   end
 
   it "spaces the heading from the first tag as the tags are spaced from each other" do
@@ -1267,7 +1267,7 @@ RSpec.describe "The event detail", type: :system do
 
     visit group_event_path(event.group, event)
 
-    gaps = page.evaluate_script(<<~JS)
+    gaps = measure(<<~JS)
       (([ heading, yes, maybe ]) => [ yes.getBoundingClientRect().left - heading.getBoundingClientRect().right, maybe.getBoundingClientRect().left - yes.getBoundingClientRect().right ])([ document.querySelector("summary > span.font-heading"), ...[ "yes", "maybe" ].map(label => document.querySelector(`summary [aria-label='${label}']`).parentElement) ])
     JS
     expect(gaps.first).to be_within(0.5).of(gaps.last)
@@ -1605,25 +1605,24 @@ RSpec.describe "The event detail", type: :system do
     page.driver.browser.page.command("Browser.setPermission", origin: page.evaluate_script("location.origin"), browserContextId: page.driver.browser.page.context_id, permission: { name: permission }, setting:)
   end
 
-  # WHY: the open sheet's email switch, whether it is on, and whether it paints in the colour the CSS expression resolves to in the same place, so a token compares with a token rather than with a hard-coded value; the switch's colour transition is waited out first, as `spec/support/pointer_helper.rb` does.
+  # WHY: the open sheet's email switch, whether it is on, and whether it paints in the colour the CSS expression resolves to in the same place, so a token compares with a token rather than with a hard-coded value; read once the page has settled, so the switch's colour transition has run.
   def email_switch_colour(expression)
-    page.evaluate_async_script(<<~JS)
-      const done = arguments[0]
-      const toggle = document.querySelector("dialog[open] input[role=switch]")
-      Promise.all(toggle.getAnimations().map(animation => animation.finished)).then(() => {
+    settled.evaluate_script(<<~JS)
+      (() => {
+        const toggle = document.querySelector("dialog[open] input[role=switch]")
         const probe = toggle.parentElement.appendChild(document.createElement("span"))
         probe.style.color = #{expression.to_json}
         const same = getComputedStyle(probe).color === getComputedStyle(toggle).color
         probe.remove()
-        done([ toggle.checked, same ])
-      })
+        return [ toggle.checked, same ]
+      })()
     JS
   end
 
   # WHY: the To do alert's copy button and the column it sits in, each wide as rendered, once the alert has drawn the button.
   def copy_button_widths
     expect(page).to have_button "Copy the To do link"
-    page.evaluate_script("[ ...document.querySelectorAll('#to_do button.btn-outline') ].map(button => [ button.offsetWidth, button.parentElement.clientWidth ])[0]")
+    measure("[ ...document.querySelectorAll('#to_do button.btn-outline') ].map(button => [ button.offsetWidth, button.parentElement.clientWidth ])[0]")
   end
 
   # The owner and the one other active member of `empty_listed_event`, so the sheet asks two members.
@@ -1643,7 +1642,7 @@ RSpec.describe "The event detail", type: :system do
 
   # Each sorted-header colour against a probe carrying the class the app uses for it elsewhere, and the gaps you see, name to up arrow and up arrow to down arrow, glyph to glyph and rounded to the pixel.
   def roster_header_reading
-    page.evaluate_script(<<~JS)
+    measure(<<~JS)
       (() => {
         const probe = cls => { const s = document.createElement("span"); s.className = cls; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c }
         const colour = el => getComputedStyle(el).color

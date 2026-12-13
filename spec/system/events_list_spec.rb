@@ -27,7 +27,7 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group)
-    x, y = find("##{ActionView::RecordIdentifier.dom_id(event)} > svg").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("##{ActionView::RecordIdentifier.dom_id(event)} > svg").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_event_path(member.group, event)
@@ -40,7 +40,7 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group)
-    x, y = find("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 [title='Community Hall']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("##{ActionView::RecordIdentifier.dom_id(event)} div.min-w-0 [title='Community Hall']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_event_path(member.group, event)
@@ -56,7 +56,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group)
 
-    topmost = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
+    topmost = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].slice(1).map(control => (box => [ control.getAttribute("aria-label") || control.textContent.trim(), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
     expect(topmost).to eq [ [ "Edit Tuesday rehearsal", true ], [ "Yes", true ], [ "Maybe", true ], [ "No", true ] ]
@@ -130,7 +130,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group)
 
-    lefts = find_by_id(ActionView::RecordIdentifier.dom_id(registration.event)).evaluate_script(<<~JS)
+    lefts = settled.find_by_id(ActionView::RecordIdentifier.dom_id(registration.event)).evaluate_script(<<~JS)
       [ this.querySelector(":scope > div:not(.list-col-wrap)"), this.querySelector(":scope > .list-col-wrap") ].map(cell => Math.round(cell.getBoundingClientRect().left))
     JS
     expect(lefts.first).to eq lefts.last
@@ -143,7 +143,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, scope: "past")
 
-    middles = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
+    middles = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
       [ this.querySelector(":scope > svg"), this.querySelector(":scope > div") ].map(cell => cell.getBoundingClientRect()).map(rect => rect.top + rect.height / 2)
     JS
     expect(middles.first).to be_within(0.5).of(middles.last)
@@ -160,7 +160,7 @@ RSpec.describe "The events list", type: :system do
     visit group_events_path(member.group)
 
     answer = "##{ActionView::RecordIdentifier.dom_id(event)} > svg[aria-label='you said yes']"
-    placed = find(answer).evaluate_script("[ this.getBoundingClientRect().left > this.parentElement.querySelector(':scope > div').getBoundingClientRect().right, this.getAttribute('class').includes('text-success') ]")
+    placed = settled.find(answer).evaluate_script("[ this.getBoundingClientRect().left > this.parentElement.querySelector(':scope > div').getBoundingClientRect().right, this.getAttribute('class').includes('text-success') ]")
     expect(placed).to eq [ true, true ]
     expect(text_contrast(answer)).to be >= ContrastHelper::WCAG_NON_TEXT
   end
@@ -176,7 +176,7 @@ RSpec.describe "The events list", type: :system do
     visit group_events_path(member.group)
 
     status = "##{ActionView::RecordIdentifier.dom_id(event)} > svg:first-child"
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll(':scope > svg') ].map(icon => icon.getBoundingClientRect().width)")).to eq [ 24, 20 ]
+    expect(settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll(':scope > svg') ].map(icon => icon.getBoundingClientRect().width)")).to eq [ 24, 20 ]
     expect([ find(status)[:class].include?("text-icon-muted"), text_contrast(status) >= ContrastHelper::WCAG_NON_TEXT ]).to eq [ true, true ]
   end
 
@@ -198,7 +198,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group)
 
-    expect(find("a[aria-label='New event']").evaluate_script(<<~JS)).to eq [ 32, 32, 20 ]
+    expect(settled.find("a[aria-label='New event']").evaluate_script(<<~JS)).to eq [ 32, 32, 20 ]
       ((box, glyph) => [ box.width, box.height, glyph.width ])(this.getBoundingClientRect(), this.querySelector("svg").getBoundingClientRect())
     JS
     expect(page).to be_accessible
@@ -212,7 +212,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group)
 
-    expect(find("##{ActionView::RecordIdentifier.dom_id(event)} a[aria-label^='Edit '] svg").evaluate_script("this.getBoundingClientRect().width")).to eq 20
+    expect(settled.find("##{ActionView::RecordIdentifier.dom_id(event)} a[aria-label^='Edit '] svg").evaluate_script("this.getBoundingClientRect().width")).to eq 20
   end
 
   # The roster's glyph gap, measured glyph to glyph rather than box to box, since the pencil's glyph sits inside a 32px button and the answer's stands bare.
@@ -225,7 +225,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group)
 
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)).to eq 20
+    expect(settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)).to eq 20
       Math.round(this.querySelector("a[aria-label^='Edit '] svg").getBoundingClientRect().left - this.querySelector(":scope > svg[aria-label^='you said']").getBoundingClientRect().right)
     JS
   end
@@ -284,7 +284,7 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group, scope: "to_do")
-    x, y = find("##{ActionView::RecordIdentifier.dom_id(event)} .list-col-wrap [aria-label='yes']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("##{ActionView::RecordIdentifier.dom_id(event)} .list-col-wrap [aria-label='yes']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_event_path(member.group, event)
@@ -300,7 +300,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, scope: "to_do")
 
-    tops = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
+    tops = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
       [ ...this.querySelectorAll(".list-col-wrap > p svg[role=img]") ].map(tag => Math.round(tag.getBoundingClientRect().top))
     JS
     expect(tops.uniq.size).to eq 1
@@ -316,7 +316,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, scope: "to_do")
 
-    tops = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
+    tops = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
       [ ...this.querySelectorAll(".list-col-wrap > p svg[role=img]") ].map(tag => Math.round(tag.getBoundingClientRect().top))
     JS
     expect([ tops[0..2].uniq.size, tops[3..4].uniq.size, tops[2] < tops[3] ]).to eq [ 1, 1, true ]
@@ -332,7 +332,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, scope: "to_do")
 
-    boxes = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll('form button') ].map(button => (box => [ Math.round(box.left), Math.round(box.top) ])(button.getBoundingClientRect()))")
+    boxes = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll('form button') ].map(button => (box => [ Math.round(box.left), Math.round(box.top) ])(button.getBoundingClientRect()))")
     expect([ boxes.map(&:first).uniq.size, boxes.map(&:last).uniq.size ]).to eq [ 1, 3 ]
   end
 
@@ -345,7 +345,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, scope: "to_do")
 
-    width = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("this.querySelector('form').parentElement.getBoundingClientRect().width")
+    width = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("this.querySelector('form').parentElement.getBoundingClientRect().width")
     expect(width).to be <= 251.2
   end
 
@@ -359,7 +359,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, scope: "to_do")
 
-    tops = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll('form button') ].map(button => Math.round(button.getBoundingClientRect().top))")
+    tops = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script("[ ...this.querySelectorAll('form button') ].map(button => Math.round(button.getBoundingClientRect().top))")
     expect(tops.uniq.size).to eq 1
   end
 
@@ -373,7 +373,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, scope: "to_do")
 
-    line_bottom, question_top = find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
+    line_bottom, question_top = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
       [ this.querySelector(".list-col-wrap > p").getBoundingClientRect().bottom, this.querySelector("form").getBoundingClientRect().top ]
     JS
     expect(line_bottom).to be <= question_top
@@ -466,7 +466,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group)
 
-    tabs = page.evaluate_script(%((() => { const nav = document.querySelector("nav[aria-label='Event lists']"), tab = nav.querySelector("[aria-current=page]"), ink = document.createElement("span"); ink.className = "text-primary"; nav.append(ink); const line = getComputedStyle(nav), under = getComputedStyle(tab); return [ line.boxShadow.endsWith("0px -1px 0px 0px inset"), under.borderBottomWidth, under.borderBottomColor == getComputedStyle(ink).color, tab.getBoundingClientRect().bottom == nav.getBoundingClientRect().bottom ] })()))
+    tabs = measure(%((() => { const nav = document.querySelector("nav[aria-label='Event lists']"), tab = nav.querySelector("[aria-current=page]"), ink = document.createElement("span"); ink.className = "text-primary"; nav.append(ink); const line = getComputedStyle(nav), under = getComputedStyle(tab); return [ line.boxShadow.endsWith("0px -1px 0px 0px inset"), under.borderBottomWidth, under.borderBottomColor == getComputedStyle(ink).color, tab.getBoundingClientRect().bottom == nav.getBoundingClientRect().bottom ] })()))
     expect(tabs).to eq [ true, "2px", true, true ]
   end
 
@@ -477,7 +477,7 @@ RSpec.describe "The events list", type: :system do
 
     visit group_events_path(member.group, category: %w[ rehearsal ], answer: %w[ not_answered ])
 
-    chips = page.evaluate_script(%(Array.from(document.querySelectorAll("a[aria-label^='Remove ']")).map(link => { const label = link.querySelector("span"), probe = document.createElement("span"); probe.style.display = "inline-block"; label.append(probe); const baseline = probe.getBoundingClientRect().bottom, chip = link.getBoundingClientRect(), icon = link.querySelector("svg").getBoundingClientRect(); probe.remove(); return [ Math.abs(icon.top + icon.height / 2 - (chip.top + chip.height / 2)) <= 0.1, Math.abs(icon.top + icon.height * 11.28 / 16 - baseline) <= 0.1, chip.height ] })))
+    chips = measure(%(Array.from(document.querySelectorAll("a[aria-label^='Remove ']")).map(link => { const label = link.querySelector("span"), probe = document.createElement("span"); probe.style.display = "inline-block"; label.append(probe); const baseline = probe.getBoundingClientRect().bottom, chip = link.getBoundingClientRect(), icon = link.querySelector("svg").getBoundingClientRect(); probe.remove(); return [ Math.abs(icon.top + icon.height / 2 - (chip.top + chip.height / 2)) <= 0.1, Math.abs(icon.top + icon.height * 11.28 / 16 - baseline) <= 0.1, chip.height ] })))
     expect(chips).to eq [ [ true, true, 28 ], [ true, true, 28 ] ]
   end
 

@@ -51,7 +51,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group, status: "invited")
 
-    expect(page.evaluate_script(<<~JS)).to eq 1
+    expect(measure(<<~JS)).to eq 1
       (() => { const range = document.createRange(); range.selectNodeContents(document.querySelector("##{ActionView::RecordIdentifier.dom_id(invitee)} a")); return range.getClientRects().length })()
     JS
     expect(page).to be_accessible
@@ -104,7 +104,7 @@ RSpec.describe "The members list", type: :system do
     sign_in_as actor.user
 
     visit group_members_path(actor.group)
-    x, y = find("##{ActionView::RecordIdentifier.dom_id(target, :row)} .avatar").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("##{ActionView::RecordIdentifier.dom_id(target, :row)} .avatar").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_member_path(actor.group, target)
@@ -119,7 +119,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group)
 
-    topmost = find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)
+    topmost = settled.find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].slice(1).map(control => (box => [ control.getAttribute("aria-label"), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
     expect(topmost).to eq [ [ "Call Ana Horvat", true ], [ "Email Ana Horvat", true ] ]
@@ -157,7 +157,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group)
 
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)).to eq [ 20, 20, 20, 20 ]
+    expect(settled.find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)).to eq [ 20, 20, 20, 20 ]
       ((call, email) => [ call.width, email.width, Math.round(email.left - call.right), email.height ])(...["Call", "Email"].map(verb => this.querySelector(`a[aria-label^='${verb} '] svg`).getBoundingClientRect()))
     JS
   end
@@ -170,7 +170,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group)
 
-    expect(find("##{ActionView::RecordIdentifier.dom_id(target, :row)} a[aria-label^='Call ']").evaluate_script(<<~JS)).to eq [ 40, 40 ]
+    expect(settled.find("##{ActionView::RecordIdentifier.dom_id(target, :row)} a[aria-label^='Call ']").evaluate_script(<<~JS)).to eq [ 40, 40 ]
       (() => { this.style.setProperty("--spacing-control", "2.5rem"); const box = this.getBoundingClientRect(); return [ box.width, box.height ] })()
     JS
   end
@@ -494,7 +494,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(owner.group)
 
-      expect(page.evaluate_script(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tabs = [ ...nav.querySelectorAll("a") ], lines = tabs.map(tab => { const range = document.createRange(); range.selectNodeContents(tab); return range.getClientRects().length }); nav.scrollLeft = nav.scrollWidth; const last = tabs.at(-1).getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ lines, nav.scrollWidth > nav.clientWidth, Math.round(last.right) <= Math.round(box.right) ] })()))).to eq [ [ 1, 1, 1, 1 ], true, true ]
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tabs = [ ...nav.querySelectorAll("a") ], lines = tabs.map(tab => { const range = document.createRange(); range.selectNodeContents(tab); return range.getClientRects().length }); nav.scrollLeft = nav.scrollWidth; const last = tabs.at(-1).getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ lines, nav.scrollWidth > nav.clientWidth, Math.round(last.right) <= Math.round(box.right) ] })()))).to eq [ [ 1, 1, 1, 1 ], true, true ]
     end
 
     # WHY: a row that scrolls starts at its left edge, so a tab opened past the screen's edge would load cut off; the research on #486 asks for the open tab shown whole.
@@ -545,7 +545,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(owner.group)
 
-      expect(page.evaluate_script(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), widths = [ ...nav.querySelectorAll("a") ].map(tab => Math.round(tab.getBoundingClientRect().width)); return [ nav.scrollWidth == nav.clientWidth, Math.max(...widths) - Math.min(...widths) <= 1, Math.abs(widths.reduce((sum, width) => sum + width, 0) - nav.clientWidth) <= 2 ] })()))).to eq [ true, true, true ]
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), widths = [ ...nav.querySelectorAll("a") ].map(tab => Math.round(tab.getBoundingClientRect().width)); return [ nav.scrollWidth == nav.clientWidth, Math.max(...widths) - Math.min(...widths) <= 1, Math.abs(widths.reduce((sum, width) => sum + width, 0) - nav.clientWidth) <= 2 ] })()))).to eq [ true, true, true ]
     end
 
     # WHY: #484 AC11. The tabs and the chips paint differently in each theme.

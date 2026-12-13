@@ -230,7 +230,7 @@ RSpec.describe "The group shell", type: :system do
     visit group_path(member.group)
     find("#group-switcher summary").click
 
-    expect(page.evaluate_script("(rows => Math.round(rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom))([ ...document.querySelectorAll('#group-switcher li a') ])")).to eq 8
+    expect(measure("(rows => Math.round(rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom))([ ...document.querySelectorAll('#group-switcher li a') ])")).to eq 8
   end
 
   # A `<details>` closes from its own summary alone, so the dropdown controller is what closes the menu on a click elsewhere.
@@ -395,7 +395,7 @@ RSpec.describe "The group shell", type: :system do
 
     visit edit_group_path(member.group)
 
-    expect(page.evaluate_script(<<~JS)).to eq [ 32, 32, 20, 10 ]
+    expect(measure(<<~JS)).to eq [ 32, 32, 20, 10 ]
       ((link, chevron, title) => [ link.width, link.height, chevron.width, Math.round(title.left - chevron.right) ])(...[ "header a[aria-label='Back']", "header a[aria-label='Back'] svg", "header h1" ].map(selector => document.querySelector(selector).getBoundingClientRect()))
     JS
   end
