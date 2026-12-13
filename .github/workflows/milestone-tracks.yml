@@ -1,0 +1,31 @@
+name: Milestone tracks
+
+on:
+  issues:
+    types: [ closed, reopened ]
+
+permissions:
+  contents: read
+  issues: write
+
+# WHY: each run rewrites the whole description, so runs for one milestone wait their turn; `queue: max` keeps every waiting run, where the default keeps only the newest and cancels the rest.
+concurrency:
+  group: milestone-tracks-${{ github.event.issue.milestone.number }}
+  queue: max
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+
+      - name: Tick the milestone's lines
+        run: bin/milestone-tracks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MILESTONE: ${{ github.event.issue.milestone.number }}
