@@ -85,13 +85,14 @@ RSpec.describe "The members list", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: a literal name, because the example finds the link by it, and a long Faker draw, or one carrying an apostrophe, decided whether it was found.
   it "lands on a member's screen from their name" do
     actor  = create(:member, :active, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
+    target = create(:member, :with_all_attributes, group: actor.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     sign_in_as actor.user
 
     visit group_members_path(actor.group)
-    click_link target.full_name
+    click_link "Ben Cole"
 
     expect(page).to have_current_path group_member_path(actor.group, target)
     expect(page).to have_text target.email

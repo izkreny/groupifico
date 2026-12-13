@@ -57,9 +57,10 @@ RSpec.describe "The styleguide", type: :system do
     expect(dark["top"]).to be >= light["bottom"]
   end
 
+  # WHY: a literal name for the user signed in, because the member switcher is as wide as its longest option, which is that user's name, so a long Faker draw ran the page past a phone.
   it "fits a phone's width, the token tables scrolling inside their twins" do
     plant_styleguide_group
-    sign_in_as create(:user)
+    sign_in_as create(:user, first_name: "Ben", last_name: "Cole")
     page.current_window.resize_to(390, 844)
 
     visit styleguide_path

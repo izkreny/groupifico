@@ -280,10 +280,10 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_field "Start date", with: Date.current.iso8601
   end
 
-  # WHY: GHI-547 AC4; an owner gets every control the member page draws, Edit roles and the bin included, and Edit roles opens the switches.
+  # WHY: GHI-547 AC4; an owner gets every control the member page draws, Edit roles and the bin included, and Edit roles opens the switches. A literal name, because the bin is found by its label, which carries the name, and a Faker draw carrying an apostrophe ended the selector's string early.
   it "offers an owner Edit roles and the bin on a phone, with no accessibility violations" do
     owner  = create(:member, :active, :owner, :with_all_attributes)
-    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group)
+    target = create(:member, :active, :events_administrator, :with_all_attributes, group: owner.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     sign_in_as owner.user
     prefer_colour_scheme :light
     resize_to ViewportHelper::MOBILE
@@ -291,7 +291,7 @@ RSpec.describe "The member detail page", type: :system do
     visit group_member_path(target.group, target)
 
     expect(rendered_colour_scheme).to eq "light"
-    expect(page).to have_css("##{ActionView::RecordIdentifier.dom_id(target)} button[aria-label='Remove #{target.full_name}']").and have_link("Edit roles").and be_accessible
+    expect(page).to have_css("##{ActionView::RecordIdentifier.dom_id(target)} button[aria-label='Remove Ben Cole']").and have_link("Edit roles").and be_accessible
 
     click_link "Edit roles"
 

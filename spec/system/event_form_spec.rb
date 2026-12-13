@@ -496,15 +496,16 @@ RSpec.describe "The event form", type: :system do
     expect([ leaving, arriving ].map { |member| name_decoration(member) }).to eq %w[ line-through underline ]
   end
 
+  # WHY: a literal name, because the example finds the name by it, and a long Faker draw, or one carrying an apostrophe, decided whether it was found.
   it "sets a status badge 8px from the name" do
     actor = create(:member, :active, :events_administrator)
-    paused = create(:member, :paused, group: actor.group)
+    create(:member, :paused, group: actor.group, user: create(:user, first_name: "Ben", last_name: "Cole"))
     event = create(:event, group: actor.group)
     sign_in_as actor.user
 
     visit_list_of event
 
-    name = find("#event_list span", exact_text: paused.full_name)
+    name = find("#event_list span", exact_text: "Ben Cole")
     expect(measure("arguments[0].nextElementSibling.getBoundingClientRect().left - arguments[0].getBoundingClientRect().right", name)).to eq 8
   end
 
