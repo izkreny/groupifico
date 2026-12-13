@@ -352,22 +352,22 @@ RSpec.describe "The member detail page", type: :system do
     expect(Member.exists?(target.id)).to be false
   end
 
-  # WHY: #537 AC5, the sheet asks before anything goes, then the invitee leaves the Invited tab.
-  it "withdraws an invitation through the bin's confirm sheet and lands on the Invited tab" do
+  # WHY: #537 AC1 and AC5, the sheet asks before anything goes, then the invitee leaves the Invited tab.
+  it "removes an invited member through the bin's confirm sheet and lands on the roster" do
     owner   = create(:member, :active, :owner, :with_all_attributes)
     invited = create(:member, :invited, :with_all_attributes, group: owner.group)
     sign_in_as owner.user
 
     visit group_member_path(owner.group, invited)
-    open_sheet { click_button "Withdraw invitation to #{invited.full_name}" }
+    open_sheet { click_button "Remove #{invited.full_name}" }
 
     expect(page).to paint("dialog[open] .modal-box").and be_accessible
     expect(Member.exists?(invited.id)).to be true
 
-    within("dialog[open]") { click_button "Withdraw" }
+    within("dialog[open]") { click_button "Remove" }
 
-    expect(page).to have_current_path group_members_path(owner.group, status: "invited")
-    expect(page).to have_no_text invited.full_name
+    expect(page).to have_current_path group_members_path(owner.group)
+    expect(Member.exists?(invited.id)).to be false
   end
 
   # WHY: #368; the screen wraps a long name and mobile, and keeps the copy buttons inside it, a long email included.
