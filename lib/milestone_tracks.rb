@@ -61,7 +61,7 @@ module MilestoneTracks
 
       def insert_after(rows, index, texts)
         row = rows[index]
-        ending = row[/\r?\n\z/] || @text[/\r?\n/]
+        ending = row[/\r?\n\z/] || @text[/\r?\n/] || "\n"
         added = texts.map { "#{it}#{ending}" }
         # WHY: only the text's last row can lack an ending, and a text that ended without one still does after the rows added below it.
         unless row.end_with?("\n")

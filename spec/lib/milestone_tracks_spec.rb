@@ -86,6 +86,10 @@ RSpec.describe MilestoneTracks do
       expect(described_class.new(text).reconcile(issues)).to eq "#{description}\n## Done outside the tracks\n- [x] 1. #99 later work"
     end
 
+    it "starts the done section on lines of its own under a description of one line" do
+      expect(described_class.new("## Track 1: members").reconcile([ issue(99, closed: true, title: "later work") ])).to eq "## Track 1: members\n\n## Done outside the tracks\n- [x] 1. #99 later work"
+    end
+
     it "reads a description that mixes line endings line by line" do
       text = "Intro.\n\n## Track 1: members\r\n- [ ] 1. #68 first issue\n- [ ] 2. #70 second issue\n"
 
