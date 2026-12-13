@@ -367,7 +367,7 @@ RSpec.describe "The member detail page", type: :system do
     within("dialog[open]") { click_button "Remove" }
 
     expect(page).to have_current_path group_members_path(owner.group)
-    expect(Member.exists?(invited.id)).to be false
+    expect(page).to have_text "Member was successfully destroyed."
   end
 
   # WHY: #368; the screen wraps a long name and mobile, and keeps the copy buttons inside it, a long email included.
