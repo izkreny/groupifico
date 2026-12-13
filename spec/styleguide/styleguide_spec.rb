@@ -243,7 +243,7 @@ RSpec.describe "The styleguide", type: :system do
     sign_in_as create(:user)
 
     visit styleguide_path
-    page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+    settled.execute_script("window.scrollTo(0, document.body.scrollHeight)")
 
     expect(settled.find_by_id("member_switcher").evaluate_script("this.getBoundingClientRect().top")).to eq 0
     expect(measure("window.scrollY")).to be > 0
@@ -268,11 +268,11 @@ RSpec.describe "The styleguide", type: :system do
     member_rows_top = "[...document.querySelectorAll('section')].find(section => section.querySelector('h2').textContent == 'Member rows, owner, paused and invited').getBoundingClientRect().top"
 
     visit styleguide_path
-    page.execute_script("window.scrollBy(0, #{member_rows_top} - 100)")
+    settled.execute_script("window.scrollBy(0, #{member_rows_top} - 100)")
     select "Ana Horvat - owner, active", from: "Signed in as"
 
     expect(page).to have_css "a[aria-label='Edit group']"
-    expect(page.evaluate_script(member_rows_top)).to be_within(1).of(100)
+    expect(measure(member_rows_top)).to be_within(1).of(100)
   end
 
   context "with a section folded" do
