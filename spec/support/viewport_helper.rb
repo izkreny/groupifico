@@ -14,7 +14,7 @@ module ViewportHelper
   # Whether text is cut off by `truncate` is geometry rather than markup: the element carries the
   # whole string either way, so only the browser can answer it.
   def truncated?(selector)
-    page.evaluate_script(<<~JS)
+    measure(<<~JS)
       (() => {
         const el = document.querySelector("#{selector}");
         return el.scrollWidth > el.clientWidth + 1;
@@ -24,7 +24,7 @@ module ViewportHelper
 
   # Whether text is cut off by a `line-clamp`, and how many lines it shows, for the same reason: the element carries the whole string either way.
   def clamped_lines(selector)
-    page.evaluate_script(<<~JS)
+    measure(<<~JS)
       (() => {
         const el = document.querySelector("#{selector}");
         const lines = Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight));
@@ -39,7 +39,7 @@ module ViewportHelper
   # reader a hole and the box measurement none. `truncated?` cannot see it either, since
   # `scrollWidth > clientWidth` is false whether a box hugs its text or stretches past it.
   def gap_after_text(text_selector, next_selector)
-    page.evaluate_script(<<~JS)
+    measure(<<~JS)
       (() => {
         const el = document.querySelector("#{text_selector}");
         const range = document.createRange();
@@ -57,7 +57,7 @@ module ViewportHelper
   # measurement above reports the page as clean and only the document's own scroll width knows.
   # Measured on #245, where daisyUI's `label` on a sentence overflowed 390px by 79px.
   def horizontal_overflow
-    page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    measure("document.documentElement.scrollWidth - document.documentElement.clientWidth")
   end
 
   # The px between an element's right edge and the right inner edge of its container - 0 where the
@@ -65,7 +65,7 @@ module ViewportHelper
   # that pushes the element there and every gap in the row stays what it was while the whole group
   # packs left.
   def gap_to_row_end(selector, container_selector)
-    page.evaluate_script(<<~JS)
+    measure(<<~JS)
       (() => {
         const el = document.querySelector("#{selector}").getBoundingClientRect();
         const box = document.querySelector("#{container_selector}");
@@ -88,7 +88,7 @@ module ViewportHelper
 
   # A row of buttons as the reader sees it: each button's label and rendered width in whole px, top to bottom and then left to right, plus how many lines the row takes. `buttons` is the JS expression that finds them, reading `arguments` where the caller passes any. Read off the boxes because a row's order and its stacking are both CSS, so the markup's order says nothing about either.
   def layout_of(buttons, *arguments)
-    page.evaluate_script(<<~JS, *arguments)
+    measure(<<~JS, *arguments)
       (buttons => {
         const boxes = buttons.map(button => {
           const rect = button.getBoundingClientRect();
@@ -101,11 +101,11 @@ module ViewportHelper
 
   # An element's rendered width in whole px, for comparing a control against the column it should span.
   def width_of(selector)
-    page.evaluate_script("Math.round(document.querySelector(arguments[0]).getBoundingClientRect().width)", selector)
+    measure("Math.round(document.querySelector(arguments[0]).getBoundingClientRect().width)", selector)
   end
 
   # The px between one element's right edge and the next one's left edge, box to box. A trimmed name is measured this way, since its box ends where the trim clips it, with the ellipsis drawn inside, while `gap_after_text`'s `Range` reaches on over the clipped text.
   def gap_between(left_selector, right_selector)
-    page.evaluate_script("((left, right) => Math.round(right.left - left.right))(...[ arguments[0], arguments[1] ].map(selector => document.querySelector(selector).getBoundingClientRect()))", left_selector, right_selector)
+    measure("((left, right) => Math.round(right.left - left.right))(...[ arguments[0], arguments[1] ].map(selector => document.querySelector(selector).getBoundingClientRect()))", left_selector, right_selector)
   end
 end
