@@ -155,6 +155,11 @@ RSpec.describe MilestoneTracks do
       expect(workflow.fetch(true)).to eq("issues" => { "types" => %w[ closed reopened ] })
     end
 
+    # WHY: GHI-689 AC1 and AC2.
+    it "lets the token write the milestone" do
+      expect(workflow.fetch("permissions")).to eq("contents" => "read", "issues" => "write")
+    end
+
     # WHY: GHI-689 AC5.
     it "queues every run for one milestone instead of cancelling the ones waiting" do
       expect(workflow.fetch("concurrency")).to eq("group" => "milestone-tracks-${{ github.event.issue.milestone.number }}", "queue" => "max")
