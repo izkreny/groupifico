@@ -1406,6 +1406,100 @@ RSpec.describe "Members", type: :request do
       end
     end
 
+    context "when a member reads their own page" do
+      # A member whose last two changes `writer`, a members administrator, wrote, holding `role` where one is named.
+      def own_history(role = nil)
+        writer = create(:member, :active, :members_administrator)
+        reader = three_periods(writer)
+        reader.roles.create!(name: role) if role
+        [ reader, writer ]
+      end
+
+      def own_rows(reader, writer) = [
+        [ "active", "14 Sep 2026", "—no end yet", writer.short_name ],
+        [ "paused", "1 Jun 2026", "13 Sep 2026", writer.short_name ],
+        [ "active", "2 Jan 2026", "31 May 2026", reader.short_name ]
+      ]
+
+      # WHY: #582 AC1 and AC4, the "See their own status history" row's member column.
+      it "shows a member holding no role their own status history" do
+        reader, writer = own_history
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the owner column.
+      it "shows an owner their own status history" do
+        reader, writer = own_history(Role::OWNER)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the administrator column.
+      it "shows an administrator their own status history" do
+        reader, writer = own_history("administrator")
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the events administrator column.
+      it "shows an events administrator their own status history" do
+        reader, writer = own_history("events_administrator")
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the members administrator column.
+      it "shows a members administrator their own status history" do
+        reader, writer = own_history("members_administrator")
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1, a paused member included, because seeing it is a read.
+      it "shows a paused member their own status history, the pause on top" do
+        reader, writer = own_history
+        reader.change_status(:paused, starts_on: Date.new(2026, 11, 1), updater: writer)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq [
+          [ "paused", "1 Nov 2026", "—no end yet", writer.short_name ],
+          [ "active", "14 Sep 2026", "31 Oct 2026", writer.short_name ],
+          [ "paused", "1 Jun 2026", "13 Sep 2026", writer.short_name ],
+          [ "active", "2 Jan 2026", "31 May 2026", reader.short_name ]
+        ]
+      end
+
+      # WHY: #582 AC3.
+      it "offers a member holding no role neither Add status change nor a pencil on their own history" do
+        reader, _writer = own_history
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("#status_history table tbody tr").size).to eq 3
+        expect(html.css("#status_history a[href='#{new_group_member_status_change_path(reader.group, reader)}'], #status_history a[aria-label^='Edit']")).to be_empty
+      end
+    end
+
     context "when signed in as an inactive member" do
       it "returns 404, exactly like a non-member" do
         target = create(:member)

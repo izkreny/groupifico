@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# One example per marked cell of the two members rows docs/AUTHORIZATION.md gives the history, asserted column by column rather than through `can_manage?`, so a change to what that predicate answers fails here.
+# One example per marked cell of the three members rows docs/AUTHORIZATION.md gives the history, seeing anybody's, seeing their own and changing one, asserted column by column rather than through `can_manage?`, so a change to what that predicate answers fails here.
 RSpec.describe Member::StatusChangePolicy, type: :policy do
   # WHY: GHI-477 AC2.
   describe_rule :index? do
@@ -95,6 +95,71 @@ RSpec.describe Member::StatusChangePolicy, type: :policy do
 
     failed "for an events administrator" do
       let(:actor) { create(:member, :events_administrator, group:) }
+    end
+  end
+
+  describe "a member's own history" do
+    let(:group)   { create(:group) }
+    let(:actor)   { create(:member, group:) }
+    let(:context) { { user: actor.user } }
+
+    # WHY: #582 AC1 and AC4, the "See their own status history" row, marked in every column.
+    describe_rule :index? do
+      let(:record) { Member::StatusChange.new(member: actor) }
+
+      succeed "for a member holding no role"
+
+      succeed "for an owner" do
+        let(:actor) { create(:member, :owner, group:) }
+      end
+
+      succeed "for an administrator" do
+        let(:actor) { create(:member, :administrator, group:) }
+      end
+
+      succeed "for an events administrator" do
+        let(:actor) { create(:member, :events_administrator, group:) }
+      end
+
+      succeed "for a members administrator" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+
+      succeed "for a paused member holding no role, because seeing it is a read" do
+        let(:actor) { create(:member, :paused, group:) }
+      end
+    end
+
+    # WHY: #582 AC3, their own change is written by the columns that change anybody's, and by nobody else.
+    describe_rule :create? do
+      let(:record) { actor.status_changes.new }
+
+      failed "for a member holding no role"
+
+      failed "for an events administrator" do
+        let(:actor) { create(:member, :events_administrator, group:) }
+      end
+
+      succeed "for a members administrator" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+    end
+
+    # WHY: #582 AC3; editing and deleting their own change answer alike.
+    %i[ update? destroy? ].each do |rule|
+      describe_rule rule do
+        let(:record) { actor.status_changes.sole }
+
+        failed "for a member holding no role"
+
+        failed "for an events administrator" do
+          let(:actor) { create(:member, :events_administrator, group:) }
+        end
+
+        succeed "for a members administrator" do
+          let(:actor) { create(:member, :members_administrator, group:) }
+        end
+      end
     end
   end
 
