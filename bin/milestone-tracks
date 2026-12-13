@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+require_relative "../lib/milestone_tracks"
+
+milestone = ENV.fetch("MILESTONE", "")
+if milestone.empty?
+  puts "milestone-tracks: the issue has no milestone, nothing to tick"
+  exit
+end
+
+begin
+  changed = MilestoneTracks::Milestone.new(repository: ENV.fetch("GITHUB_REPOSITORY"), number: Integer(milestone)).reconcile
+  puts "milestone-tracks: milestone #{milestone} #{changed ? "updated" : "already matches its issues"}"
+rescue MilestoneTracks::Error => error
+  abort "milestone-tracks: #{error.message}"
+end
