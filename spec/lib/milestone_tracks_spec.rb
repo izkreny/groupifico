@@ -96,16 +96,16 @@ RSpec.describe MilestoneTracks do
   describe "bin/milestone-tracks" do
     def run_script(milestone:, issues:, pull_requests: [])
       Dir.mktmpdir do |dir|
-        rows = issues.map { { number: it.number, title: it.title, state: it.closed ? "closed" : "open", pull_request: nil } } + pull_requests
+        rows = issues.map { { number: it.number, title: it.title, state: it.closed ? "closed" : "open", body: "" } } + pull_requests
         File.write(File.join(dir, "milestone.json"), JSON.generate(description:))
-        File.write(File.join(dir, "issues.jsonl"), rows.map { JSON.generate(it) }.join("\n"))
+        File.write(File.join(dir, "issues.json"), JSON.generate([ rows ]))
         File.write(File.join(dir, "gh"), <<~SH)
           #!/bin/sh
           echo "$1 $2 $3" >> "#{dir}/calls"
           for argument; do case "$argument" in description=*) printf '%s' "${argument#description=}" > "#{dir}/patched";; esac; done
           case "$*" in
             *PATCH*) echo '{}' ;;
-            *issues*) cat "#{dir}/issues.jsonl" ;;
+            *issues*) cat "#{dir}/issues.json" ;;
             *) cat "#{dir}/milestone.json" ;;
           esac
         SH
