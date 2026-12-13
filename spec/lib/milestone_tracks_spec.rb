@@ -70,6 +70,19 @@ RSpec.describe MilestoneTracks do
 
       expect(described_class.new(text).reconcile(issues)).to eq "#{text.sub("- [ ] 1. #68", "- [x] 1. #68")}\r\n## Done outside the tracks\r\n- [x] 1. #99 later work\r\n"
     end
+
+    it "leaves a description that ended without a newline still ending without one" do
+      text = description.chomp
+      issues = [ issue(68, closed: false), issue(686, closed: false), issue(70, closed: true), issue(71, closed: false), issue(99, closed: true, title: "later work") ]
+
+      expect(described_class.new(text).reconcile(issues)).to eq "#{description}\n## Done outside the tracks\n- [x] 1. #99 later work"
+    end
+
+    it "reads a description that mixes line endings line by line" do
+      text = "Intro.\n\n## Track 1: members\r\n- [ ] 1. #68 first issue\n- [ ] 2. #70 second issue\n"
+
+      expect(described_class.new(text).reconcile([ issue(68, closed: false), issue(70, closed: true) ])).to eq text.sub("- [ ] 2. #70", "- [x] 2. #70")
+    end
   end
 
   describe "bin/milestone-tracks" do

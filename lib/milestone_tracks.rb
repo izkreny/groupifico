@@ -15,16 +15,15 @@ module MilestoneTracks
   class Description
     def initialize(text)
       @text = text
-      @newline = text.include?("\r\n") ? "\r\n" : "\n"
     end
 
     def reconcile(issues)
       return @text unless @text.match?(TRACK_HEADING)
 
-      rows = @text.split(@newline, -1).map { tick(it, issues) }
+      rows = @text.lines.map { tick(it, issues) }
       unlisted = issues.select(&:closed).reject { listed?(rows, it) }.sort_by(&:number)
       append_done(rows, unlisted) if unlisted.any?
-      rows.join(@newline)
+      rows.join
     end
 
     private
@@ -44,19 +43,31 @@ module MilestoneTracks
       end
 
       def append_done(rows, issues)
-        heading = rows.index(DONE_HEADING) || add_done_heading(rows)
+        heading = rows.index { it.chomp == DONE_HEADING } || add_done_heading(rows)
         section_end = (heading + 1...rows.size).find { rows[it].start_with?("## ") } || rows.size
         items = (heading + 1...section_end).select { ITEM.match?(rows[it]) }
         last_position = items.map { Integer(ITEM.match(rows[it])[:position]) }.max || 0
 
         added = issues.each.with_index(last_position + 1).map { |issue, position| "- [x] #{position}. ##{issue.number} #{issue.title}" }
-        rows.insert((items.last || heading) + 1, *added)
+        insert_after(rows, items.last || heading, added)
       end
 
       def add_done_heading(rows)
-        last_text = rows.rindex { !it.empty? }
-        rows.insert(last_text + 1, "", DONE_HEADING)
+        last_text = rows.rindex { !it.strip.empty? }
+        insert_after(rows, last_text, [ "", DONE_HEADING ])
         last_text + 2
+      end
+
+      def insert_after(rows, index, texts)
+        row = rows[index]
+        ending = row[/\r?\n\z/] || @text[/\r?\n/]
+        added = texts.map { "#{it}#{ending}" }
+        # WHY: only the text's last row can lack an ending, and a text that ended without one still does after the rows added below it.
+        unless row.end_with?("\n")
+          rows[index] = "#{row}#{ending}"
+          added[-1] = added.last.chomp
+        end
+        rows.insert(index + 1, *added)
       end
   end
 
