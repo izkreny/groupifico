@@ -1874,15 +1874,24 @@ RSpec.describe "Members", type: :request do
           .to change { owner.group.members.invited.where(user_id: invited.user_id).count }.from(0).to(1)
       end
 
-      it "offers no removal to a paused owner, and refuses one sent anyway" do
+      it "offers no removal to a paused owner" do
         owner   = create(:member, :paused, :owner)
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
         get group_member_path(owner.group, invited)
+
+        expect(response.body).to include invited.email
         expect(response.body).not_to include "Remove #{invited.full_name}"
+      end
+
+      it "refuses a paused owner's removal sent anyway" do
+        owner   = create(:member, :paused, :owner)
+        invited = create(:member, :invited, group: owner.group)
+        sign_in_as(owner.user)
 
         delete group_member_path(owner.group, invited)
+
         expect(response).to redirect_to root_path
         expect(Member.exists?(invited.id)).to be true
       end
