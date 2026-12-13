@@ -505,7 +505,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(owner.group, status: "inactive")
 
-      expect(page.evaluate_script(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
     end
 
     # WHY: in the fallback face the row fits a phone, so there is nothing to scroll when the tabs connect, and the web fonts landing afterwards widen it past the screen's edge; measured 3px on the last tab before `scroll-to` waited for them.

@@ -455,16 +455,16 @@ RSpec.describe "The member detail page", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # WHY: the gap between letters is what reads, so Joined's row sits 8px from the name's while the badges sit 12px from Joined's.
+  # WHY: the gap between letters is what reads, so Joined's row sits 8px from the name's while the badges sit 12px from Joined's. A literal name, because a long Faker name, as Wendolyn Anderson, wraps onto a second line at 390px and doubles the name row.
   it "spaces the name, Joined and badges rows so their letters sit evenly apart" do
     reader = create(:member, :active, :members_administrator)
-    target = create(:member, :active, :events_administrator, group: reader.group)
+    target = create(:member, :active, :events_administrator, group: reader.group, user: create(:user, first_name: "Ben", last_name: "Cole"))
     sign_in_as reader.user
     resize_to ViewportHelper::MOBILE
 
     visit group_member_path(target.group, target)
 
-    expect(page.evaluate_script(%((() => { const rows = [ ...document.querySelectorAll("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *") ].map((row) => row.getBoundingClientRect()); return [ rows[1].top - rows[0].bottom, rows[2].top - rows[1].bottom, rows[0].height ] })()))).to eq [ 8, 12, 30 ]
+    expect(measure(%((() => { const rows = [ ...document.querySelectorAll("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *") ].map((row) => row.getBoundingClientRect()); return [ rows[1].top - rows[0].bottom, rows[2].top - rows[1].bottom, rows[0].height ] })()))).to eq [ 8, 12, 30 ]
   end
 
   # WHY: the contacts take the event page's 16px and Joined sits a step below at 14px; `card-sm` sets its body at 12px, so the contacts' size is a utility winning over daisyUI, which only a browser can measure.
