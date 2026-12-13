@@ -5,6 +5,7 @@ require "open3"
 module MilestoneTracks
   TRACK_HEADING = /^## Track /
   DONE_HEADING = "## Done outside the tracks".freeze
+  DONE_HEADING_ROW = /\A#{Regexp.escape(DONE_HEADING)}\s*\z/
   ITEM = /\A- \[[ x]\] (?<position>\d+)\. #(?<number>\d+)(?!\d)/
 
   class Error < StandardError; end
@@ -43,7 +44,7 @@ module MilestoneTracks
       end
 
       def append_done(rows, issues)
-        heading = rows.index { it.chomp == DONE_HEADING } || add_done_heading(rows)
+        heading = rows.index { DONE_HEADING_ROW.match?(it) } || add_done_heading(rows)
         section_end = (heading + 1...rows.size).find { rows[it].start_with?("## ") } || rows.size
         items = (heading + 1...section_end).select { ITEM.match?(rows[it]) }
         last_position = items.map { Integer(ITEM.match(rows[it])[:position]) }.max || 0

@@ -44,6 +44,14 @@ RSpec.describe MilestoneTracks do
     end
 
     # WHY: GHI-689 AC3.
+    it "finds the done section when its heading carries trailing whitespace" do
+      text = "#{description}\n## Done outside the tracks \n- [x] 1. #50 earlier work\n"
+      issues = [ issue(68, closed: false), issue(686, closed: false), issue(70, closed: true), issue(71, closed: false), issue(99, closed: true, title: "later work") ]
+
+      expect(described_class.new(text).reconcile(issues)).to eq "#{text}- [x] 2. #99 later work\n"
+    end
+
+    # WHY: GHI-689 AC3.
     it "starts the done section at the end when the description has none" do
       issues = [ issue(68, closed: false), issue(686, closed: false), issue(70, closed: true), issue(71, closed: false), issue(99, closed: true, title: "later work") ]
 
