@@ -29,19 +29,19 @@ class MemberPolicy < ApplicationPolicy
   private
     def group_for(record) = record.group
 
-    # An invited member does not exist for anybody who may not add a person, the `oversee?` columns; those get every read and the owner's `manage_roles?`, so the group can be set up before the invitee's Join, and no other write, since removing one is #537's, per docs/AUTHORIZATION.md. Runs after the inherited pre-checks, so `membership` is already known to be current.
+    # An invited member does not exist for anybody who may not add a person, the `oversee?` columns; those get every read, the owner's `manage_roles?`, so the group can be set up before the invitee's Join, and `destroy?`, which removes the invited member like any other, and no other write, per docs/AUTHORIZATION.md. Runs after the inherited pre-checks, so `membership` is already known to be current.
     #
     # WHY: a persisted one only, because the member an invitation is building is invited from the start and hides from nobody until it is saved; `create?` on it is the *Add a person* row like any other.
     def conceal_invited_members!
       return unless record.invited? && record.persisted?
-      return deny! if membership.can_manage?(:members) && write_rule? && result.rule != :manage_roles?
+      return deny! if membership.can_manage?(:members) && write_rule? && %i[ manage_roles? destroy? ].exclude?(result.rule)
       return if membership.can_manage?(:members)
 
       details[:not_found] = true
       deny!(:not_found)
     end
 
-    # WHY: unlike an invited member, whose removal waits for #537, an inactive one stays open to every write of the `oversee?` columns, per docs/AUTHORIZATION.md.
+    # WHY: unlike an invited member, who stays closed to every write but `manage_roles?` and `destroy?`, an inactive one stays open to every write of the `oversee?` columns, per docs/AUTHORIZATION.md.
     def conceal_inactive_members!
       return unless record.inactive?
       return if membership.can_manage?(:members)

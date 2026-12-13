@@ -1021,6 +1021,28 @@ RSpec.describe "Members", type: :request do
         expect(html.at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} h3").text).to eq "Remove this member?"
       end
 
+      it "names the registrations the member loses in the bin's sheet" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, group: actor.group)
+        create(:registration, member: target, event: create(:event, group: actor.group))
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} p").text).to eq "They lose access to the group, and every registration they made goes with them. This can't be undone."
+      end
+
+      # WHY: the owner's order on #679, never warn of registrations a member does not hold.
+      it "names no registrations in the bin's sheet for a member who holds none" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} p").text).to eq "They lose access to the group. This can't be undone."
+      end
+
       # WHY: GHI-547 AC8.
       it "offers no removal while the member is paused" do
         actor  = create(:member, :paused, :members_administrator)
@@ -1764,7 +1786,7 @@ RSpec.describe "Members", type: :request do
     end
   end
 
-  # An invited member is seen only by the columns that add a person, and nobody changes an invited member's roles or removes them, per docs/AUTHORIZATION.md.
+  # An invited member is seen only by the columns that add a person, who may remove them, and only the owner changes their roles, per docs/AUTHORIZATION.md.
   describe "an invited member" do
     def row_of(member) = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(member, :row)}")
 
@@ -1801,8 +1823,8 @@ RSpec.describe "Members", type: :request do
         expect(response.body).to include invited.email
       end
 
-      # WHY: #586 AC1; removing one stays refused until #537.
-      it "draws Edit roles and no Remove on their page" do
+      # WHY: #586 AC1 and #537 AC1 and AC5, Edit roles and the bin, whose sheet asks before the member goes.
+      it "draws Edit roles and the bin on their page" do
         owner   = create(:member, :active, :owner)
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
@@ -1811,11 +1833,60 @@ RSpec.describe "Members", type: :request do
 
         html = Nokogiri::HTML(response.body)
         expect(html.css("#roles a").map { it["href"] }).to eq [ edit_group_member_roles_path(owner.group, invited) ]
-        expect(html.css("form[action='#{group_member_path(owner.group, invited)}']")).to be_empty
+        expect(html.css("button[data-dialog-target=trigger][form=#{ActionView::RecordIdentifier.dom_id(invited, :confirm_delete)}_form]").map { it["aria-label"] }).to eq [ "Remove #{invited.full_name}" ]
+        expect(html.at_css("form##{ActionView::RecordIdentifier.dom_id(invited, :confirm_delete)}_form")["action"]).to eq group_member_path(owner.group, invited)
       end
 
-      it "refuses to remove them" do
+      # WHY: #537 AC1 and AC3, the member goes and their user stays.
+      it "removes them, keeping their user" do
         owner   = create(:member, :active, :owner)
+        invited = create(:member, :invited, group: owner.group)
+        sign_in_as(owner.user)
+
+        delete group_member_path(owner.group, invited)
+
+        expect(response).to redirect_to group_members_path(owner.group)
+        expect(Member.exists?(invited.id)).to be false
+        expect(User.exists?(invited.user_id)).to be true
+      end
+
+      # WHY: #537 AC2, the invitee's link reaches the join page, which answers a user with no membership 404.
+      it "leaves the invitee's join page answering 404 once they are removed" do
+        owner   = create(:member, :active, :owner)
+        invited = create(:member, :invited, group: owner.group)
+        sign_in_as(owner.user)
+        delete group_member_path(owner.group, invited)
+
+        sign_in_as(invited.user)
+        get group_invitation_path(owner.group)
+
+        expect(response).to have_http_status :not_found
+      end
+
+      # WHY: #537 AC3.
+      it "invites the same address again once they are removed" do
+        owner   = create(:member, :active, :owner)
+        invited = create(:member, :invited, group: owner.group)
+        sign_in_as(owner.user)
+        delete group_member_path(owner.group, invited)
+
+        expect { post group_members_path(owner.group), params: { member: { email: invited.email } } }
+          .to change { owner.group.members.invited.where(user_id: invited.user_id).count }.from(0).to(1)
+      end
+
+      it "offers no removal to a paused owner" do
+        owner   = create(:member, :paused, :owner)
+        invited = create(:member, :invited, group: owner.group)
+        sign_in_as(owner.user)
+
+        get group_member_path(owner.group, invited)
+
+        expect(response.body).to include invited.email
+        expect(response.body).not_to include "Remove #{invited.full_name}"
+      end
+
+      it "refuses a paused owner's removal sent anyway" do
+        owner   = create(:member, :paused, :owner)
         invited = create(:member, :invited, group: owner.group)
         sign_in_as(owner.user)
 
@@ -1847,15 +1918,15 @@ RSpec.describe "Members", type: :request do
         expect(response.body).to include invited.email
       end
 
-      it "refuses to remove them, leaving them invited" do
+      it "removes them" do
         actor   = create(:member, :active, :members_administrator)
         invited = create(:member, :invited, group: actor.group)
         sign_in_as(actor.user)
 
         delete group_member_path(actor.group, invited)
 
-        expect(response).to redirect_to root_path
-        expect(invited.reload).to be_invited
+        expect(response).to redirect_to group_members_path(actor.group)
+        expect(Member.exists?(invited.id)).to be false
       end
     end
 
@@ -1870,6 +1941,18 @@ RSpec.describe "Members", type: :request do
 
         get group_member_path(actor.group, invited)
         expect(response).to have_http_status :not_found
+      end
+
+      # WHY: #537 AC4, refused with the 404 every write on an invited member gets from a column that may not add a person.
+      it "cannot remove them, answered 404" do
+        actor   = create(:member, :active, :events_administrator)
+        invited = create(:member, :invited, group: actor.group)
+        sign_in_as(actor.user)
+
+        delete group_member_path(actor.group, invited)
+
+        expect(response).to have_http_status :not_found
+        expect(Member.exists?(invited.id)).to be true
       end
     end
 
