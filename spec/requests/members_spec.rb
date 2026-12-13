@@ -1021,6 +1021,28 @@ RSpec.describe "Members", type: :request do
         expect(html.at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} h3").text).to eq "Remove this member?"
       end
 
+      it "names the registrations the member loses in the bin's sheet" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, group: actor.group)
+        create(:registration, member: target, event: create(:event, group: actor.group))
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} p").text).to eq "They lose access to the group, and every registration they made goes with them. This can't be undone."
+      end
+
+      # WHY: the owner's order on #679, never warn of registrations a member does not hold.
+      it "names no registrations in the bin's sheet for a member who holds none" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(Nokogiri::HTML(response.body).at_css("dialog##{ActionView::RecordIdentifier.dom_id(target, :confirm_delete)} p").text).to eq "They lose access to the group. This can't be undone."
+      end
+
       # WHY: GHI-547 AC8.
       it "offers no removal while the member is paused" do
         actor  = create(:member, :paused, :members_administrator)

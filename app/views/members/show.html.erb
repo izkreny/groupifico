@@ -106,7 +106,9 @@
   </div>
 
   <% if removable %>
+    <%# WHY: registrations are named only for a member who holds one, so the sheet never warns of losing what the member never had, an invited one included. %>
+    <% loses = @member.registrations.exists? ? "They lose access to the group, and every registration they made goes with them." : "They lose access to the group." %>
     <%= render "shared/confirm_sheet", id: remove_id, url: group_member_path(@group, @member), confirm: "Remove", detached: true,
-          title: "Remove this member?", body: "They lose access to the group, and every registration they made goes with them. This can't be undone.", dismiss: "Keep member" %>
+          title: "Remove this member?", body: "#{loses} This can't be undone.", dismiss: "Keep member" %>
   <% end %>
 <% end %>
