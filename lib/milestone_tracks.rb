@@ -10,7 +10,9 @@ module MilestoneTracks
 
   class Error < StandardError; end
 
-  Issue = Data.define(:number, :title, :closed)
+  Issue = Data.define(:number, :title, :state) do
+    def closed? = state == "closed"
+  end
 
   # One description's text, and what it becomes once every box matches its issue.
   class Description
@@ -22,7 +24,7 @@ module MilestoneTracks
       return @text unless @text.match?(TRACK_HEADING)
 
       rows = @text.lines.map { tick(it, issues) }
-      unlisted = issues.select(&:closed).reject { listed?(rows, it) }.sort_by(&:number)
+      unlisted = issues.select(&:closed?).reject { listed?(rows, it) }.sort_by(&:number)
       append_done(rows, unlisted) if unlisted.any?
       rows.join
     end
@@ -32,7 +34,7 @@ module MilestoneTracks
         number = item_number(row) or return row
         issue = issues.find { it.number == number } or return row
 
-        row.sub(/\A- \[[ x]\]/, issue.closed ? "- [x]" : "- [ ]")
+        row.sub(/\A- \[[ x]\]/, issue.closed? ? "- [x]" : "- [ ]")
       end
 
       def listed?(rows, issue)
@@ -90,7 +92,7 @@ module MilestoneTracks
       def issues
         JSON.parse(gh("api", "--paginate", "--slurp", @issues_path)).flatten
           .reject { it["pull_request"] }
-          .map { Issue.new(number: it.fetch("number"), title: it.fetch("title"), closed: it.fetch("state") == "closed") }
+          .map { Issue.new(number: it.fetch("number"), title: it.fetch("title"), state: it.fetch("state")) }
       end
 
       def gh(*arguments)

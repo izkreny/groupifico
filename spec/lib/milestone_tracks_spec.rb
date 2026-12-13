@@ -17,7 +17,7 @@ RSpec.describe MilestoneTracks do
   end
 
   def issue(number, closed:, title: "issue #{number}")
-    MilestoneTracks::Issue.new(number:, title:, closed:)
+    MilestoneTracks::Issue.new(number:, title:, state: closed ? "closed" : "open")
   end
 
   describe MilestoneTracks::Description do
@@ -100,7 +100,7 @@ RSpec.describe MilestoneTracks do
   describe "bin/milestone-tracks" do
     def run_script(milestone:, issues:, pull_requests: [])
       Dir.mktmpdir do |dir|
-        rows = issues.map { { number: it.number, title: it.title, state: it.closed ? "closed" : "open", body: "" } } + pull_requests
+        rows = issues.map { { number: it.number, title: it.title, state: it.state, body: "" } } + pull_requests
         File.write(File.join(dir, "milestone.json"), JSON.generate(description:))
         File.write(File.join(dir, "issues.json"), JSON.generate([ rows ]))
         File.write(File.join(dir, "gh"), <<~SH)
