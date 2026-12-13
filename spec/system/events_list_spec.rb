@@ -716,7 +716,7 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_title(title, exact: true).and have_css("meta[name='turbo-cache-control'][content='no-cache']", visible: :hidden)
   end
 
-  # WHY: GHI-608 AC5. Turbo restores a history entry's scroll only while every frame page promoted into history carries the page's tracked head; one without it marks the page reloaded for good, and Back lands at the top.
+  # WHY: GHI-608 AC5. Turbo restores a history entry's scroll only while every frame page promoted into history carries the page's tracked head; one without it marks the page reloaded for good, and Back lands at the top. Back goes once the event page has settled, because Turbo records that page's scroll to the top from a scroll event a frame after it renders, and a Back sent sooner let it write 0 into the list's own entry.
   it "returns to the same scroll position on Back after Load more" do
     member = create(:member, :active)
     days = upcoming_days(member, 1..25)
@@ -727,7 +727,7 @@ RSpec.describe "The events list", type: :system do
     hold_scroll_on "Day 15"
     click_link "Day 15"
     expect(page).to have_current_path group_event_path(member.group, days[14])
-    go_back
+    settled.go_back
 
     expect(page).to have_css("body[data-scroll-drift='0']")
   end
@@ -841,7 +841,7 @@ RSpec.describe "The events list", type: :system do
 
   # WHY: Turbo scrolls a page it renders before it fires `turbo:load`, so the drift from the held position is read there and written onto the list's new body, where a matcher can wait for it; a position that never left the top reads "unscrolled" rather than a false 0.
   def hold_scroll_on(name)
-    settled.scroll_to find_link(name), align: :center
+    page.scroll_to find_link(name), align: :center
     page.execute_script(%(const held = scrollY; addEventListener("turbo:load", () => { if (location.pathname.endsWith("/events")) document.body.dataset.scrollDrift = held > 0 ? scrollY - held : "unscrolled" })))
   end
 
