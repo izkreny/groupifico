@@ -352,7 +352,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(Member.exists?(target.id)).to be false
   end
 
-  # WHY: #537 AC1 and AC5, the sheet asks before anything goes, then the invitee leaves the Invited tab.
+  # WHY: #537 AC5, the sheet asks before anything goes, then the removal lands on the roster with its notice.
   it "removes an invited member through the bin's confirm sheet and lands on the roster" do
     owner   = create(:member, :active, :owner, :with_all_attributes)
     invited = create(:member, :invited, :with_all_attributes, group: owner.group)
