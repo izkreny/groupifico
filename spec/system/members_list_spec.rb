@@ -101,11 +101,13 @@ RSpec.describe "The members list", type: :system do
   # WHY: GHI-676 AC2. The chevron makes an advance visit, which Turbo scrolls to the top, so the list's URL brings back the tab and the filter, and the position comes back by hand.
   it "returns the chevron to the list's tab and filter at the same scroll position" do
     owner = create(:member, :active, :owner)
-    paused_administrators(owner.group, 1..30)
+    create_list(:member, 9, :paused, :events_administrator, group: owner.group)
+    create(:member, :paused, :events_administrator, group: owner.group, user: create(:user, :with_full_profile, first_name: "Žarko", last_name: "Zorić"))
     sign_in_as owner.user
+    resize_to ViewportHelper::MOBILE
 
     visit group_members_path(owner.group, status: "paused", role: [ "events_administrator" ])
-    left = open_from_the_list "Member 25", list: group_members_path(owner.group)
+    left = open_from_the_list "Žarko Zorić", list: group_members_path(owner.group)
     click_link "Back"
 
     expect(page).to have_current_path(left, url: true).and have_css("body[data-scroll-drift='0']")
@@ -187,11 +189,6 @@ RSpec.describe "The members list", type: :system do
     expect(settled.find("##{ActionView::RecordIdentifier.dom_id(target, :row)} a[aria-label^='Call ']").evaluate_script(<<~JS)).to eq [ 40, 40 ]
       (() => { this.style.setProperty("--spacing-control", "2.5rem"); const box = this.getBoundingClientRect(); return [ box.width, box.height ] })()
     JS
-  end
-
-  # Paused events administrators named by their number, so the list reads them in order and each row is opened by its name.
-  def paused_administrators(group, numbers)
-    numbers.map { create(:member, :paused, :events_administrator, group:, user: create(:user, :with_full_profile, first_name: "Member", last_name: format("%02d", it))) }
   end
 
   # WHY: the invitation and the join link live in the Add member dialog the owner opens from the + on this page. Which state draws which control, and for whom, is `spec/requests/members_spec.rb`'s; what is left is where focus lands on opening, that an invitation lands where the member form's does, that the dialog stays open through each action, that Copy puts the link on the clipboard, and that Regenerate and Delete ask first.
