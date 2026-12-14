@@ -632,10 +632,10 @@ RSpec.describe "Members", type: :request do
   end
 
   describe "GET /groups/:group_id/members/:id" do
-    # A member active from 2 Jan, paused from 1 Jun and active again from 14 Sep 2026, each change written by `updater`, with today 28 Nov 2026.
-    def three_periods(updater)
+    # A member active from 2 Jan, paused from 1 Jun and active again from 14 Sep 2026, each change written by `updater`, with today 28 Nov 2026, built with `traits`.
+    def three_periods(updater, *traits)
       travel_to Time.zone.local(2026, 1, 2, 12)
-      member = create(:member, :active, group: updater.group)
+      member = create(:member, :active, *traits, group: updater.group)
       travel_to Time.zone.local(2026, 11, 28, 12)
       member.change_status(:paused, starts_on: Date.new(2026, 6, 1), updater:)
       member.change_status(:active, starts_on: Date.new(2026, 9, 14), updater:)
@@ -1407,12 +1407,10 @@ RSpec.describe "Members", type: :request do
     end
 
     context "when a member reads their own page" do
-      # A member whose last two changes `writer`, a members administrator, wrote, holding `role` where one is named.
-      def own_history(role = nil)
-        writer = create(:member, :active, :members_administrator)
-        reader = three_periods(writer)
-        reader.roles.create!(name: role) if role
-        [ reader, writer ]
+      # A member built with `traits` whose last two changes `writer` wrote, an owner so that the group keeps one while an owning reader is paused.
+      def own_history(*traits)
+        writer = create(:member, :active, :owner)
+        [ three_periods(writer, *traits), writer ]
       end
 
       def own_rows(reader, writer) = [
@@ -1433,7 +1431,7 @@ RSpec.describe "Members", type: :request do
 
       # WHY: #582 AC1 and AC4, the owner column.
       it "shows an owner their own status history" do
-        reader, writer = own_history(Role::OWNER)
+        reader, writer = own_history(:owner)
         sign_in_as(reader.user)
 
         get group_member_path(reader.group, reader, tab: "status_history")
@@ -1443,7 +1441,7 @@ RSpec.describe "Members", type: :request do
 
       # WHY: #582 AC1 and AC4, the administrator column.
       it "shows an administrator their own status history" do
-        reader, writer = own_history("administrator")
+        reader, writer = own_history(:administrator)
         sign_in_as(reader.user)
 
         get group_member_path(reader.group, reader, tab: "status_history")
@@ -1453,7 +1451,7 @@ RSpec.describe "Members", type: :request do
 
       # WHY: #582 AC1 and AC4, the events administrator column.
       it "shows an events administrator their own status history" do
-        reader, writer = own_history("events_administrator")
+        reader, writer = own_history(:events_administrator)
         sign_in_as(reader.user)
 
         get group_member_path(reader.group, reader, tab: "status_history")
@@ -1463,7 +1461,7 @@ RSpec.describe "Members", type: :request do
 
       # WHY: #582 AC1 and AC4, the members administrator column.
       it "shows a members administrator their own status history" do
-        reader, writer = own_history("members_administrator")
+        reader, writer = own_history(:members_administrator)
         sign_in_as(reader.user)
 
         get group_member_path(reader.group, reader, tab: "status_history")
