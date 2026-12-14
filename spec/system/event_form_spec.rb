@@ -239,15 +239,15 @@ RSpec.describe "The event form", type: :system do
   # WHY: GHI-676 AC3. The save redirects to the event as a new history entry, so the list the event was opened from has to travel through the edit form to come back.
   it "returns the event's chevron to the list it was opened from after an edit is saved" do
     actor = create(:member, :active, :events_administrator)
-    create_list(:event, 9, group: actor.group, creator: actor, starts_at: Time.utc(2030, 1, 1, 18), ends_at: Time.utc(2030, 1, 1, 19))
+    create_list(:event, 10, group: actor.group, creator: actor, starts_at: Time.utc(2030, 1, 1, 18), ends_at: Time.utc(2030, 1, 1, 19))
     create(:event, group: actor.group, creator: actor, name: "Concert", starts_at: Time.utc(2030, 1, 2, 18), ends_at: Time.utc(2030, 1, 2, 19))
     sign_in_as actor.user
     resize_to ViewportHelper::MOBILE
 
     visit group_events_path(actor.group, category: [ "other" ])
+    load_more
     left = open_from_the_list "Concert", list: group_events_path(actor.group)
-    rename_the_open_event
-    click_link "Back"
+    rename_the_open_event_and_go_back
 
     expect(page).to have_current_path(left, url: true).and have_css("body[data-scroll-drift='0']")
   end
@@ -706,12 +706,19 @@ RSpec.describe "The event form", type: :system do
   end
 
   private
-    def rename_the_open_event
+    # WHY: the list's URL takes the cursor once the next rows have landed, so the URL left behind is read only after it does.
+    def load_more
+      click_link "Load more"
+      expect(page).to have_current_path(/after=/)
+    end
+
+    def rename_the_open_event_and_go_back
       click_link "Edit"
       fill_in "event_name", with: "Renamed"
       click_button "Save changes"
-      # WHY: the edit form's chevron is a "Back" too, so the event's own title is waited for before the next press.
+      # WHY: the edit form's chevron is a "Back" too, so the event's own title is waited for before its chevron is pressed.
       find "h1", exact_text: "Event"
+      click_link "Back"
     end
 
     # WHY: the submission is recorded where Turbo starts it, so a submit the sheet stopped never appears, and reading the database instead would race a request still in flight.
