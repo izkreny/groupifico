@@ -23,4 +23,16 @@ RSpec.describe "Settling the page", type: :system do
     release held
     expect { settle }.not_to raise_error
   end
+
+  it "waits for every finite animation on the page to finish" do
+    member = create(:member, :active)
+    sign_in_as member.user
+
+    visit group_path(member.group)
+    page.execute_script(%(window.held = document.querySelector("main").animate([ { opacity: 1 }, { opacity: 0.99 } ], 60000)))
+
+    expect { settle(within: 1) }.to raise_error(SettleHelper::Unsettled, /animations: an animation\z/)
+    page.execute_script("window.held.finish()")
+    expect { settle }.not_to raise_error
+  end
 end
