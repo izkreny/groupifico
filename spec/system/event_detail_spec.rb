@@ -1544,7 +1544,6 @@ RSpec.describe "The event detail", type: :system do
     glyph_contrast(button)
   end
 
-  # WHY: double-quoted, because the owner's name is Faker's and can carry an apostrophe, as O'Conner does.
   def answer(verb, member)
     %([aria-label="#{verb} for #{member.full_name}"])
   end
@@ -1701,7 +1700,7 @@ RSpec.describe "The event detail", type: :system do
   # One row lit in each answer's colour, the owner Yes, Ben No and Carla Maybe, and Dan, whose requested response draws the info plane on that row.
   def answered_event
     group = create(:group)
-    owner = create(:member, :active, :owner, group:)
+    owner = create(:member, :active, :owner, group:, user: create(:user, :with_full_profile, first_name: "Ana", last_name: "Horvat"))
     ben = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     carla = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
     dan = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Fox"))
@@ -1720,7 +1719,7 @@ RSpec.describe "The event detail", type: :system do
   # draws a name and the pills and planes are pressed by it.
   def rostered_event
     group = create(:group)
-    owner = create(:member, :active, :owner, group:)
+    owner = create(:member, :active, :owner, group:, user: create(:user, :with_full_profile, first_name: "Ana", last_name: "Horvat"))
     ben = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     carla = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
     create(:member, :active, group:)
@@ -1735,7 +1734,7 @@ RSpec.describe "The event detail", type: :system do
   # An open event nobody is on yet, in a group of two active members.
   def empty_listed_event
     group = create(:group)
-    owner = create(:member, :active, :owner, group:)
+    owner = create(:member, :active, :owner, group:, user: create(:user, :with_full_profile, first_name: "Ana", last_name: "Horvat"))
     create(:member, :active, group:)
     event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
 

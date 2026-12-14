@@ -300,7 +300,7 @@ RSpec.describe "The member detail page", type: :system do
 
   # WHY: GHI-547 AC2 and AC3, as a member who may not edit reads them.
   it "has no accessibility violations for a member who may not edit, rows or none, in light and dark" do
-    reader = create(:member, :active, :with_all_attributes)
+    reader = create(:member, :active, :with_all_attributes, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     holder = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
     sign_in_as reader.user
 
@@ -310,7 +310,7 @@ RSpec.describe "The member detail page", type: :system do
 
     prefer_colour_scheme :dark
     visit group_member_path(reader.group, reader)
-    expect(page).to have_text("#{reader.full_name} holds no roles.").and be_accessible
+    expect(page).to have_text("Ben Cole holds no roles.").and be_accessible
   end
 
   # WHY: GHI-547 AC9's phone half: the heading row hides and the description stacks under its role, so the table reads as a list with a line between rows only.
@@ -340,11 +340,11 @@ RSpec.describe "The member detail page", type: :system do
   # WHY: GHI-547 AC8.
   it "removes the member through the bin's confirm sheet and lands on the roster" do
     actor  = create(:member, :active, :members_administrator, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
+    target = create(:member, :with_all_attributes, group: actor.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     sign_in_as actor.user
 
     visit group_member_path(actor.group, target)
-    open_sheet { click_button "Remove #{target.full_name}" }
+    open_sheet { click_button "Remove Ben Cole" }
     within("dialog[open]") { click_button "Remove" }
 
     expect(page).to have_current_path group_members_path(actor.group)
@@ -355,11 +355,11 @@ RSpec.describe "The member detail page", type: :system do
   # WHY: #537 AC5, the sheet asks before anything goes, then the removal lands on the roster with its notice.
   it "removes an invited member through the bin's confirm sheet and lands on the roster" do
     owner   = create(:member, :active, :owner, :with_all_attributes)
-    invited = create(:member, :invited, :with_all_attributes, group: owner.group)
+    invited = create(:member, :invited, :with_all_attributes, group: owner.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     sign_in_as owner.user
 
     visit group_member_path(owner.group, invited)
-    open_sheet { click_button "Remove #{invited.full_name}" }
+    open_sheet { click_button "Remove Ben Cole" }
 
     expect(page).to paint("dialog[open] .modal-box").and be_accessible
     expect(Member.exists?(invited.id)).to be true
@@ -537,12 +537,12 @@ RSpec.describe "The member detail page", type: :system do
 
     it "copies the email and confirms it on the button" do
       reader = create(:member, :active)
-      target = create(:member, :active, group: reader.group)
+      target = create(:member, :active, group: reader.group, user: create(:user, first_name: "Ben", last_name: "Cole"))
       sign_in_as reader.user
 
       visit group_member_path(target.group, target)
       clipboard "clipboard-read", "granted"
-      click_on "Copy #{target.full_name}'s email"
+      click_on "Copy Ben Cole's email"
 
       expect(page).to have_css "button[aria-label$=' email'] [data-clipboard-target='done']:not([hidden])", visible: :all
       expect(page).to have_css "[role='status'].sr-only", exact_text: "Email copied", visible: :all
@@ -552,12 +552,12 @@ RSpec.describe "The member detail page", type: :system do
 
     it "copies the mobile and confirms it on the button" do
       reader = create(:member, :active)
-      target = create(:member, :active, group: reader.group)
+      target = create(:member, :active, group: reader.group, user: create(:user, first_name: "Ben", last_name: "Cole"))
       sign_in_as reader.user
 
       visit group_member_path(target.group, target)
       clipboard "clipboard-read", "granted"
-      click_on "Copy #{target.full_name}'s mobile number"
+      click_on "Copy Ben Cole's mobile number"
 
       expect(page).to have_css "button[aria-label$=' mobile number'] [data-clipboard-target='done']:not([hidden])", visible: :all
       expect(page).to have_css "[role='status'].sr-only", exact_text: "Mobile number copied", visible: :all
@@ -566,11 +566,11 @@ RSpec.describe "The member detail page", type: :system do
 
     it "turns the check back into the copy icon" do
       reader = create(:member, :active)
-      target = create(:member, :active, group: reader.group)
+      target = create(:member, :active, group: reader.group, user: create(:user, first_name: "Ben", last_name: "Cole"))
       sign_in_as reader.user
 
       visit group_member_path(target.group, target)
-      click_on "Copy #{target.full_name}'s email"
+      click_on "Copy Ben Cole's email"
 
       expect(page).to have_css "button[aria-label$=' email'] [data-clipboard-target='done']:not([hidden])", visible: :all
       expect(page).to have_css "button[aria-label$=' email'] [data-clipboard-target='idle']:not([hidden])", visible: :all, wait: 4
@@ -578,12 +578,12 @@ RSpec.describe "The member detail page", type: :system do
 
     it "says so when the browser refuses the copy" do
       reader = create(:member, :active)
-      target = create(:member, :active, group: reader.group)
+      target = create(:member, :active, group: reader.group, user: create(:user, first_name: "Ben", last_name: "Cole"))
       sign_in_as reader.user
 
       visit group_member_path(target.group, target)
       clipboard "clipboard-write", "denied"
-      click_on "Copy #{target.full_name}'s email"
+      click_on "Copy Ben Cole's email"
 
       expect(page).to have_css "[role='status']:not(.sr-only)", text: "Couldn't copy. Select the email and copy it yourself."
     end
