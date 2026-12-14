@@ -21,6 +21,11 @@ module HeldRequestsHelper
   def release(held)
     held.pop.continue until held.empty?
   end
+
+  # Fails every held request, as a dropped connection would.
+  def fail_all(held)
+    held.pop.abort until held.empty?
+  end
 end
 
 RSpec.configure do |config|

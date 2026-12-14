@@ -522,6 +522,19 @@ RSpec.describe "The members list", type: :system do
       expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
     end
 
+    # WHY: a font that never arrives still leaves a row to centre, in the fallback face; at 320px the row overflows in that face too.
+    it "shows the open tab whole on a phone when the web fonts fail to load" do
+      owner = create(:member, :active, :owner)
+      sign_in_as owner.user
+      page.current_window.resize_to(320, 844)
+
+      held = visit_holding("*.woff2", group_members_path(owner.group, status: "inactive"))
+      expect { settle(within: 1) }.to raise_error(SettleHelper::Unsettled, /waiting on fonts: [^;]*\z/)
+      fail_all held
+
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
+    end
+
     # WHY: the owner's pick on #486: where the screen's edge falls decides whether any label is cut, so an arrow marks each end that hides more tabs, and at 320px no label is cut at all.
     it "marks each end of the tabs that hides more with an arrow that slides the row" do
       owner = create(:member, :active, :owner)
