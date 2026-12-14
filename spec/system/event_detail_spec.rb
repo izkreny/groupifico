@@ -96,10 +96,10 @@ RSpec.describe "The event detail", type: :system do
 
     resize_to [ 1280, 900 ]
     visit group_event_path(event.group, event)
-    wide = page.evaluate_script(offset)
+    wide = measure(offset)
     resize_to [ 320, 800 ]
 
-    expect([ wide.first.abs <= 8, wide.last, page.evaluate_script(offset)[1] ]).to eq [ true, 16, 8 ]
+    expect([ wide.first.abs <= 8, wide.last, measure(offset)[1] ]).to eq [ true, 16, 8 ]
   end
 
   it "draws each labelled button's icon at 20px, 8px before its label" do
@@ -542,10 +542,10 @@ RSpec.describe "The event detail", type: :system do
 
     resize_to ViewportHelper::MOBILE
     visit group_event_path(event.group, event)
-    on_phone = page.evaluate_script(tags_below)
+    on_phone = measure(tags_below)
     resize_to [ 1280, 900 ]
 
-    expect([ on_phone, page.evaluate_script(tags_below) ]).to eq [ true, false ]
+    expect([ on_phone, measure(tags_below) ]).to eq [ true, false ]
   end
 
   # A word wider than the phone cannot wrap unless the heading lets it break, and then it pushes the Duplicate and Edit buttons beside it off the screen. Found by the styleguide drawing this Faker title.
