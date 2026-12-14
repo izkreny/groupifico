@@ -137,7 +137,7 @@ RSpec.describe "Deleting my account", type: :system do
       resize_to ViewportHelper::MOBILE
 
       expect(page).to have_css "##{dom_id(member.user, :confirm_delete)}_block"
-      expect(page.evaluate_script("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
+      expect(measure("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
     end
   end
 
@@ -152,7 +152,7 @@ RSpec.describe "Deleting my account", type: :system do
     open_sheet { find("button[form='#{dom_id(member.user, :confirm_delete)}_form']").click }
 
     expect(page).to have_css "##{dom_id(member.user, :confirm_delete)}_block"
-    expect(page.evaluate_script("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
+    expect(measure("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
   end
 
   it "keeps the open sheet inside a phone's width when its groups have long multi-word names" do
@@ -165,7 +165,7 @@ RSpec.describe "Deleting my account", type: :system do
     open_sheet { find("button[form='#{dom_id(member.user, :confirm_delete)}_form']").click }
 
     expect(page).to have_css "##{dom_id(member.user, :confirm_delete)}_block"
-    expect(page.evaluate_script("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
+    expect(measure("(box => box.scrollWidth - box.clientWidth)(document.querySelector('dialog[open] .modal-box'))")).to eq 0
   end
 
   # The one browser path left to the refusal: the block was not true when the sheet rendered, so

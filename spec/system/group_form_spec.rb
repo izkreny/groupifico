@@ -19,7 +19,7 @@ RSpec.describe "The group form", type: :system do
     sign_in_as create(:user)
 
     visit new_group_path
-    box = page.evaluate_script(<<~JAVASCRIPT)
+    box = measure(<<~JAVASCRIPT)
       (() => {
         const r = document.querySelector(".join input[type=radio]").getBoundingClientRect();
         return [ Math.round(r.width), Math.round(r.height) ];

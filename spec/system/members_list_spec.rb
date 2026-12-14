@@ -51,7 +51,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group, status: "invited")
 
-    expect(page.evaluate_script(<<~JS)).to eq 1
+    expect(measure(<<~JS)).to eq 1
       (() => { const range = document.createRange(); range.selectNodeContents(document.querySelector("##{ActionView::RecordIdentifier.dom_id(invitee)} a")); return range.getClientRects().length })()
     JS
     expect(page).to be_accessible
@@ -85,13 +85,14 @@ RSpec.describe "The members list", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: a literal name, because the example finds the link by it, and a long Faker draw, or one carrying an apostrophe, decided whether it was found.
   it "lands on a member's screen from their name" do
     actor  = create(:member, :active, :with_all_attributes)
-    target = create(:member, :with_all_attributes, group: actor.group)
+    target = create(:member, :with_all_attributes, group: actor.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
     sign_in_as actor.user
 
     visit group_members_path(actor.group)
-    click_link target.full_name
+    click_link "Ben Cole"
 
     expect(page).to have_current_path group_member_path(actor.group, target)
     expect(page).to have_text target.email
@@ -104,7 +105,7 @@ RSpec.describe "The members list", type: :system do
     sign_in_as actor.user
 
     visit group_members_path(actor.group)
-    x, y = find("##{ActionView::RecordIdentifier.dom_id(target, :row)} .avatar").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("##{ActionView::RecordIdentifier.dom_id(target, :row)} .avatar").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_member_path(actor.group, target)
@@ -119,7 +120,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group)
 
-    topmost = find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)
+    topmost = settled.find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].slice(1).map(control => (box => [ control.getAttribute("aria-label"), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
     expect(topmost).to eq [ [ "Call Ana Horvat", true ], [ "Email Ana Horvat", true ] ]
@@ -157,7 +158,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group)
 
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)).to eq [ 20, 20, 20, 20 ]
+    expect(settled.find_by_id(ActionView::RecordIdentifier.dom_id(target, :row)).evaluate_script(<<~JS)).to eq [ 20, 20, 20, 20 ]
       ((call, email) => [ call.width, email.width, Math.round(email.left - call.right), email.height ])(...["Call", "Email"].map(verb => this.querySelector(`a[aria-label^='${verb} '] svg`).getBoundingClientRect()))
     JS
   end
@@ -170,7 +171,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(actor.group)
 
-    expect(find("##{ActionView::RecordIdentifier.dom_id(target, :row)} a[aria-label^='Call ']").evaluate_script(<<~JS)).to eq [ 40, 40 ]
+    expect(settled.find("##{ActionView::RecordIdentifier.dom_id(target, :row)} a[aria-label^='Call ']").evaluate_script(<<~JS)).to eq [ 40, 40 ]
       (() => { this.style.setProperty("--spacing-control", "2.5rem"); const box = this.getBoundingClientRect(); return [ box.width, box.height ] })()
     JS
   end
@@ -494,7 +495,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(owner.group)
 
-      expect(page.evaluate_script(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tabs = [ ...nav.querySelectorAll("a") ], lines = tabs.map(tab => { const range = document.createRange(); range.selectNodeContents(tab); return range.getClientRects().length }); nav.scrollLeft = nav.scrollWidth; const last = tabs.at(-1).getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ lines, nav.scrollWidth > nav.clientWidth, Math.round(last.right) <= Math.round(box.right) ] })()))).to eq [ [ 1, 1, 1, 1 ], true, true ]
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tabs = [ ...nav.querySelectorAll("a") ], lines = tabs.map(tab => { const range = document.createRange(); range.selectNodeContents(tab); return range.getClientRects().length }); nav.scrollLeft = nav.scrollWidth; const last = tabs.at(-1).getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ lines, nav.scrollWidth > nav.clientWidth, Math.round(last.right) <= Math.round(box.right) ] })()))).to eq [ [ 1, 1, 1, 1 ], true, true ]
     end
 
     # WHY: a row that scrolls starts at its left edge, so a tab opened past the screen's edge would load cut off; the research on #486 asks for the open tab shown whole.
@@ -505,7 +506,33 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(owner.group, status: "inactive")
 
-      expect(page.evaluate_script(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
+    end
+
+    # WHY: in the fallback face the row fits a phone, so there is nothing to scroll when the tabs connect, and the web fonts landing afterwards widen it past the screen's edge; measured 3px on the last tab before `scroll-to` waited for them.
+    it "shows the open tab whole on a phone when the web fonts land after the tabs connect" do
+      owner = create(:member, :active, :owner)
+      sign_in_as owner.user
+      resize_to ViewportHelper::MOBILE
+
+      held = visit_holding("*.woff2", group_members_path(owner.group, status: "inactive"))
+      expect { settle(within: 1) }.to raise_error(SettleHelper::Unsettled, /waiting on fonts: [^;]*\z/)
+      release held
+
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
+    end
+
+    # WHY: a font that never arrives still leaves a row to centre, in the fallback face; at 320px the row overflows in that face too.
+    it "shows the open tab whole on a phone when the web fonts fail to load" do
+      owner = create(:member, :active, :owner)
+      sign_in_as owner.user
+      page.current_window.resize_to(320, 844)
+
+      held = visit_holding("*.woff2", group_members_path(owner.group, status: "inactive"))
+      expect { settle(within: 1) }.to raise_error(SettleHelper::Unsettled, /waiting on fonts: [^;]*\z/)
+      fail_all held
+
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), tab = nav.querySelector("[aria-current='page']").getBoundingClientRect(), box = nav.getBoundingClientRect(); return [ nav.scrollWidth > nav.clientWidth, tab.left >= box.left, Math.round(tab.right) <= Math.round(box.right) ] })()))).to eq [ true, true, true ]
     end
 
     # WHY: the owner's pick on #486: where the screen's edge falls decides whether any label is cut, so an arrow marks each end that hides more tabs, and at 320px no label is cut at all.
@@ -532,7 +559,7 @@ RSpec.describe "The members list", type: :system do
 
       visit group_members_path(owner.group)
 
-      expect(page.evaluate_script(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), widths = [ ...nav.querySelectorAll("a") ].map(tab => Math.round(tab.getBoundingClientRect().width)); return [ nav.scrollWidth == nav.clientWidth, Math.max(...widths) - Math.min(...widths) <= 1, Math.abs(widths.reduce((sum, width) => sum + width, 0) - nav.clientWidth) <= 2 ] })()))).to eq [ true, true, true ]
+      expect(measure(%((() => { const nav = document.querySelector("nav[aria-label='Member lists']"), widths = [ ...nav.querySelectorAll("a") ].map(tab => Math.round(tab.getBoundingClientRect().width)); return [ nav.scrollWidth == nav.clientWidth, Math.max(...widths) - Math.min(...widths) <= 1, Math.abs(widths.reduce((sum, width) => sum + width, 0) - nav.clientWidth) <= 2 ] })()))).to eq [ true, true, true ]
     end
 
     # WHY: #484 AC11. The tabs and the chips paint differently in each theme.

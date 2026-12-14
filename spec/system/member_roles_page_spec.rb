@@ -57,7 +57,7 @@ RSpec.describe "The member roles page", type: :system do
     on_tab = description_start("#roles table")
     visit edit_group_member_roles_path(target.group, target)
 
-    expect([ on_tab, description_start("main form table"), page.evaluate_script("document.querySelector('label[for=member_roles_members_administrator]').getClientRects().length") ]).to eq [ 192, 192, 1 ]
+    expect([ on_tab, description_start("main form table"), measure("document.querySelector('label[for=member_roles_members_administrator]').getClientRects().length") ]).to eq [ 192, 192, 1 ]
   end
 
   # WHY: GHI-547 AC5, pressed in a browser: the switches post what they show, and the save lands back on the member's Roles tab.
@@ -171,18 +171,17 @@ RSpec.describe "The member roles page", type: :system do
     expect(page).to have_button("No changes to save", disabled: true)
   end
 
-  # WHY: a switch paints its knob and edge in its `--input-color`, over the page's own colour, so whether it paints success green is its computed colour against a probe of the theme's token in the same place, as the request sheet's email switch is checked; its transition is waited out first.
+  # WHY: a switch paints its knob and edge in its `--input-color`, over the page's own colour, so whether it paints success green is its computed colour against a probe of the theme's token in the same place, as the request sheet's email switch is checked; read once the page has settled, so its transition has run.
   def role_switch_colour(name)
-    page.evaluate_async_script(<<~JS)
-      const done = arguments[0]
-      const toggle = document.querySelector(`main input[role=switch][value=#{name}]`)
-      Promise.all(toggle.getAnimations().map(animation => animation.finished)).then(() => {
+    settled.evaluate_script(<<~JS)
+      (() => {
+        const toggle = document.querySelector(`main input[role=switch][value=#{name}]`)
         const probe = toggle.parentElement.appendChild(document.createElement("span"))
         probe.style.color = "var(--color-success)"
         const same = getComputedStyle(probe).color === getComputedStyle(toggle).color
         probe.remove()
-        done([ toggle.checked, same ])
-      })
+        return [ toggle.checked, same ]
+      })()
     JS
   end
 
@@ -195,6 +194,6 @@ RSpec.describe "The member roles page", type: :system do
 
   # WHY: how far a roles table's Description column starts from the table's left edge, as laid out.
   def description_start(table)
-    page.evaluate_script(%((() => { const table = document.querySelector("#{table}"); return table.querySelectorAll("thead th")[1].getBoundingClientRect().left - table.getBoundingClientRect().left })()))
+    measure(%((() => { const table = document.querySelector("#{table}"); return table.querySelectorAll("thead th")[1].getBoundingClientRect().left - table.getBoundingClientRect().left })()))
   end
 end

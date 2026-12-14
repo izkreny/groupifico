@@ -2,7 +2,7 @@
 module RolesTableHelper
   # WHY: a roles table as laid out: the heading row's words where it shows, how many cells of a row show, and the line under each row's first cell.
   def roles_layout(table)
-    page.evaluate_script(<<~JS)
+    measure(<<~JS)
       (() => {
         const rows = [...document.querySelectorAll("#{table} tbody tr")]
         const head = [...document.querySelectorAll("#{table} thead th")].filter((th) => th.offsetParent).map((th) => th.innerText.trim())

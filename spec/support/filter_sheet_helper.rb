@@ -10,13 +10,13 @@ module FilterSheetHelper
 
   # Whether the funnel paints the named ink, read against a probe carrying that class, which must itself differ from the ink around it so a class that compiled to nothing cannot pass, and still clears 3:1 as an icon.
   def funnel_ink(ink)
-    painted = page.evaluate_script(%((() => { const button = document.querySelector("#{FUNNEL}"), probe = document.createElement("span"); probe.className = "#{ink}"; button.parentElement.append(probe); const ink = getComputedStyle(probe).color, painted = getComputedStyle(button).color == ink && ink != getComputedStyle(button.parentElement).color; probe.remove(); return painted })()))
+    painted = settled.evaluate_script(%((() => { const button = document.querySelector("#{FUNNEL}"), probe = document.createElement("span"); probe.className = "#{ink}"; button.parentElement.append(probe); const ink = getComputedStyle(probe).color, painted = getComputedStyle(button).color == ink && ink != getComputedStyle(button.parentElement).color; probe.remove(); return painted })()))
     [ painted, text_contrast(FUNNEL) >= ContrastHelper::WCAG_NON_TEXT ]
   end
 
   # Clear all and "Show N", the sheet's last two labelled buttons, each as its rounded top and left.
   def sheet_buttons
-    find(SHEET).evaluate_script(<<~JS).map { Data.define(:top, :left).new(*it) }
+    settled.find(SHEET).evaluate_script(<<~JS).map { Data.define(:top, :left).new(*it) }
       [ ...this.querySelectorAll("button.btn:not([aria-label])") ].slice(-2).map(button => button.getBoundingClientRect()).map(rect => [ Math.round(rect.top), Math.round(rect.left) ])
     JS
   end

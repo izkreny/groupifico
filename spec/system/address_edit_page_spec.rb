@@ -57,7 +57,7 @@ RSpec.describe "The address edit page", type: :system do
     # one thing no request spec can see. The icon's `shrink-0` is not covered: this page's messages
     # are short enough that nothing competes with the glyph for width.
     it "draws the warning triangle beside the message at its full width" do
-      triangle = page.evaluate_script "document.querySelector('#error_explanation svg').getBoundingClientRect().width"
+      triangle = measure "document.querySelector('#error_explanation svg').getBoundingClientRect().width"
 
       expect(triangle).to be_within(0.5).of(24)
     end

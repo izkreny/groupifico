@@ -52,20 +52,21 @@ RSpec.describe "The styleguide", type: :system do
     visit styleguide_path
 
     light, dark = %w[ organic organic-dark ].map do |theme|
-      within("section", text: "Colour tokens") { find("[data-theme=#{theme}]").evaluate_script("this.getBoundingClientRect().toJSON()") }
+      within("section", text: "Colour tokens") { settled.find("[data-theme=#{theme}]").evaluate_script("this.getBoundingClientRect().toJSON()") }
     end
     expect(dark["top"]).to be >= light["bottom"]
   end
 
+  # WHY: a literal name for the user signed in, because the member switcher is as wide as its longest option, which is that user's name, so a long Faker draw ran the page past a phone.
   it "fits a phone's width, the token tables scrolling inside their twins" do
     plant_styleguide_group
-    sign_in_as create(:user)
+    sign_in_as create(:user, first_name: "Ben", last_name: "Cole")
     page.current_window.resize_to(390, 844)
 
     visit styleguide_path
 
     expect(page).to have_css "h1", text: "Styleguide"
-    expect(page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth")).to be <= 0
+    expect(measure("document.documentElement.scrollWidth - window.innerWidth")).to be <= 0
   end
 
   # The views set body text on all three surfaces, where the token table tags the base content against the page alone and leaves the surfaces' own rows untagged. Probes rather than the page's own markup, so what is measured is the palette and not whichever section happens to sit on a surface.
@@ -183,7 +184,7 @@ RSpec.describe "The styleguide", type: :system do
 
     visit styleguide_path
 
-    alert = first("[data-theme=organic] .alert:has(button)", text: "Event was successfully updated.")
+    alert = settled.first("[data-theme=organic] .alert:has(button)", text: "Event was successfully updated.")
     expect(alert.evaluate_script("[ this.querySelector(':scope > svg'), this.querySelector('button svg') ].map(icon => icon.getBoundingClientRect().width)")).to eq [ 24, 24 ]
   end
 
@@ -194,7 +195,7 @@ RSpec.describe "The styleguide", type: :system do
 
     visit styleguide_path
 
-    alert = first("[data-theme=organic] .alert:has(button)", text: "Event was successfully updated.")
+    alert = settled.first("[data-theme=organic] .alert:has(button)", text: "Event was successfully updated.")
     expect(alert.evaluate_script("Math.round(this.querySelector(':scope > div').getBoundingClientRect().left - this.querySelector(':scope > svg').getBoundingClientRect().right)")).to eq 16
   end
 
@@ -205,7 +206,7 @@ RSpec.describe "The styleguide", type: :system do
 
     visit styleguide_path
 
-    above, below, height = find("[data-theme=organic] .badge-sm", match: :first).evaluate_script(<<~JS)
+    above, below, height = settled.find("[data-theme=organic] .badge-sm", match: :first).evaluate_script(<<~JS)
       (probe => { probe.textContent = "x"; probe.style.cssText = "display: inline-block; text-box: inherit"; this.replaceChildren(probe); const box = this.getBoundingClientRect(), x = probe.getBoundingClientRect(); return [ x.top - box.top, box.bottom - x.bottom, x.height ] })(document.createElement("span"))
     JS
     expect([ (above - below).abs <= 0.5, height < 10 ]).to eq [ true, true ]
@@ -243,10 +244,10 @@ RSpec.describe "The styleguide", type: :system do
     sign_in_as create(:user)
 
     visit styleguide_path
-    page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+    settled.execute_script("window.scrollTo(0, document.body.scrollHeight)")
 
-    expect(find_by_id("member_switcher").evaluate_script("this.getBoundingClientRect().top")).to eq 0
-    expect(page.evaluate_script("window.scrollY")).to be > 0
+    expect(settled.find_by_id("member_switcher").evaluate_script("this.getBoundingClientRect().top")).to eq 0
+    expect(measure("window.scrollY")).to be > 0
   end
 
   # The owner's Edit group link is drawn by the server alone, so it appearing is what proves the pick submitted.
@@ -268,11 +269,11 @@ RSpec.describe "The styleguide", type: :system do
     member_rows_top = "[...document.querySelectorAll('section')].find(section => section.querySelector('h2').textContent == 'Member rows, owner, paused and invited').getBoundingClientRect().top"
 
     visit styleguide_path
-    page.execute_script("window.scrollBy(0, #{member_rows_top} - 100)")
+    settled.execute_script("window.scrollBy(0, #{member_rows_top} - 100)")
     select "Ana Horvat - owner, active", from: "Signed in as"
 
     expect(page).to have_css "a[aria-label='Edit group']"
-    expect(page.evaluate_script(member_rows_top)).to be_within(1).of(100)
+    expect(measure(member_rows_top)).to be_within(1).of(100)
   end
 
   context "with a section folded" do

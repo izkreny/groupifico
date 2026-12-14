@@ -86,7 +86,7 @@ RSpec.describe "The group home", type: :system do
     sign_in_as member.user
 
     visit group_path(member.group)
-    x, y = find("[id^=next_up] [aria-label='yes']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("[id^=next_up] [aria-label='yes']").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_event_path(member.group, event)
@@ -99,7 +99,7 @@ RSpec.describe "The group home", type: :system do
     sign_in_as member.user
 
     visit group_path(member.group)
-    x, y = find("[id^=next_up] p", text: "Confirmed rehearsal").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("[id^=next_up] p", text: "Confirmed rehearsal").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_event_path(member.group, event)
@@ -113,7 +113,7 @@ RSpec.describe "The group home", type: :system do
     resize_to [ 1280, 900 ]
 
     visit group_path(member.group)
-    x, y = find("[id^=next_up] p", text: "Community Hall").evaluate_script("(box => [ box.right - 4, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    x, y = settled.find("[id^=next_up] p", text: "Community Hall").evaluate_script("(box => [ box.right - 4, box.top + box.height / 2 ])(this.getBoundingClientRect())")
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_current_path group_event_path(member.group, event)
@@ -157,7 +157,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(gig, :next_up)).find_link("All upcoming gigs").evaluate_script(<<~JS)).to eq [ 44, "1px", true ]
+    expect(settled.find_by_id(ActionView::RecordIdentifier.dom_id(gig, :next_up)).find_link("All upcoming gigs").evaluate_script(<<~JS)).to eq [ 44, "1px", true ]
       ((box, style) => [ Math.round(box.height), style.borderTopWidth, style.borderTopStyle === "solid" && style.borderTopColor !== getComputedStyle(this.closest(".card")).backgroundColor ])(this.getBoundingClientRect(), getComputedStyle(this))
     JS
   end
@@ -172,7 +172,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    topmost = find("[id^=next_up]").evaluate_script(<<~JS)
+    topmost = settled.find("[id^=next_up]").evaluate_script(<<~JS)
       [...this.querySelectorAll("a, button")].filter(control => !control.closest("h2")).map(control => (box => [ control.getAttribute("aria-label") || control.textContent.replace(/\\s+/g, " ").trim(), control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ])(control.getBoundingClientRect()))
     JS
     expect(topmost).to eq [ [ "Duplicate Tuesday rehearsal", true ], [ "Edit Tuesday rehearsal", true ], [ "Yes", true ], [ "Maybe", true ], [ "No", true ] ]
@@ -186,7 +186,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    gaps = find("[id^=next_up] p > span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
+    gaps = settled.find("[id^=next_up] p > span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
       (label => { const items = [ label, ...[ "yes", "maybe" ].map(l => label.parentElement.querySelector(`[aria-label='${l}']`).parentElement) ]; return items.slice(1).map((el, i) => el.getBoundingClientRect().left - items[i].getBoundingClientRect().right) })(this)
     JS
     expect(gaps).to all(be_within(0.5).of(12))
@@ -202,7 +202,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    tops = find("[id^=next_up] p > span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
+    tops = settled.find("[id^=next_up] p > span", exact_text: "Who’s coming?").evaluate_script(<<~JS)
       (label => [ label, ...label.parentElement.querySelectorAll("svg[role=img]") ].map(el => Math.round(el.getBoundingClientRect().top)))(this)
     JS
     expect([ tops.drop(1).uniq.size, tops[0] < tops[1] ]).to eq [ 1, true ]
@@ -217,7 +217,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    gap = find("[id^=next_up] p", text: "Are you coming?").evaluate_script("(words => { words.selectNodeContents(this); return this.nextElementSibling.getBoundingClientRect().left - words.getBoundingClientRect().right })(document.createRange())")
+    gap = settled.find("[id^=next_up] p", text: "Are you coming?").evaluate_script("(words => { words.selectNodeContents(this); return this.nextElementSibling.getBoundingClientRect().left - words.getBoundingClientRect().right })(document.createRange())")
     expect(gap).to be_within(0.5).of(16)
   end
 
@@ -228,7 +228,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    gaps = find("[id^=next_up] .card-body").evaluate_script(<<~JS)
+    gaps = settled.find("[id^=next_up] .card-body").evaluate_script(<<~JS)
       (rows => rows.slice(-3).map((row, i, last) => i && Math.round(row.getBoundingClientRect().top - last[i - 1].getBoundingClientRect().bottom)).slice(1))([ ...this.children ].filter(row => row.getClientRects().length))
     JS
     expect(gaps).to eq [ 8, 14 ]
@@ -356,7 +356,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    expect(find_by_id(ActionView::RecordIdentifier.dom_id(event, :next_up)).evaluate_script(<<~JS)).to eq [ 20, 20, 20 ]
+    expect(settled.find_by_id(ActionView::RecordIdentifier.dom_id(event, :next_up)).evaluate_script(<<~JS)).to eq [ 20, 20, 20 ]
       ((duplicate, edit) => [ duplicate.width, edit.width, Math.round(edit.left - duplicate.right) ])(...["Duplicate", "Edit"].map(verb => this.querySelector(`a[aria-label^='${verb} '] svg`).getBoundingClientRect()))
     JS
   end
@@ -415,7 +415,7 @@ RSpec.describe "The group home", type: :system do
 
     visit group_path(member.group)
 
-    expect([ page.has_text?("NO CONFIRMED GIG COMING UP"), find_by_id("no_gig").find_link("All upcoming gigs (1)").evaluate_script("Math.round(this.getBoundingClientRect().height)") ]).to eq [ true, 44 ]
+    expect([ page.has_text?("NO CONFIRMED GIG COMING UP"), settled.find_by_id("no_gig").find_link("All upcoming gigs (1)").evaluate_script("Math.round(this.getBoundingClientRect().height)") ]).to eq [ true, 44 ]
     expect(page).to paint "#no_gig"
     expect(page).to be_accessible
   end
@@ -443,7 +443,7 @@ RSpec.describe "The group home", type: :system do
     visit group_path(actor.group)
 
     expect(page).to have_link "You have 99+ events in To do."
-    expect(page.evaluate_script("(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#to_do_reminder a')); return range.getClientRects().length })()")).to eq 1
+    expect(measure("(() => { const range = document.createRange(); range.selectNodeContents(document.querySelector('#to_do_reminder a')); return range.getClientRects().length })()")).to eq 1
   end
 
   # WHY: GHI-556 AC2. That the reminder's link arrives on To do is what only a browser shows.
@@ -462,7 +462,7 @@ RSpec.describe "The group home", type: :system do
 
   # Whether the page scrolls sideways, which is the one overflow a reader on a phone notices first.
   def overflowing?
-    page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+    measure("document.documentElement.scrollWidth > document.documentElement.clientWidth")
   end
 
   # The card states its own copy, so an event here has a fixed name, place and hour rather than the factory's random ones: a confirmed one, upcoming, so `Group#featured_event` answers it rather than whatever the factory rolled.
@@ -490,6 +490,6 @@ RSpec.describe "The group home", type: :system do
 
   # The rendered box of an event's hero card, as the browser laid it out.
   def card_box(event)
-    page.evaluate_script("document.getElementById('#{ActionView::RecordIdentifier.dom_id(event, :next_up)}').getBoundingClientRect().toJSON()")
+    measure("document.getElementById('#{ActionView::RecordIdentifier.dom_id(event, :next_up)}').getBoundingClientRect().toJSON()")
   end
 end

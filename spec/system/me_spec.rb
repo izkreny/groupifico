@@ -45,7 +45,7 @@ RSpec.describe "The Me menu", type: :system do
     open_me_menu
 
     expect(horizontal_overflow).to eq 0
-    expect(page.evaluate_script("document.querySelector('#me-menu .dropdown-content').getBoundingClientRect().left")).to be >= 0
+    expect(measure("document.querySelector('#me-menu .dropdown-content').getBoundingClientRect().left")).to be >= 0
   end
 
   # WHY: #368; the menu is fixed-height chrome, so a long name and email each trim to their line, and the Me screen a tap on Edit profile opens draws the name whole.
