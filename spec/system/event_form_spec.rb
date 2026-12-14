@@ -252,6 +252,19 @@ RSpec.describe "The event form", type: :system do
     expect(page).to have_current_path(left, url: true).and have_css("body[data-scroll-drift='0']")
   end
 
+  # WHY: GHI-676 AC3. A row's pencil opens the edit form, not the event, so the list is handed to the event's own path for the save to land on.
+  it "returns the event's chevron to the list after an edit opened from its row is saved" do
+    actor = create(:member, :active, :events_administrator)
+    create(:event, group: actor.group, creator: actor, name: "Concert", starts_at: Time.utc(2030, 1, 2, 18), ends_at: Time.utc(2030, 1, 2, 19))
+    sign_in_as actor.user
+
+    visit group_events_path(actor.group, category: [ "other" ])
+    settled.click_link "Edit Concert"
+    rename_the_edited_event_and_go_back
+
+    expect(page).to have_current_path group_events_path(actor.group, category: [ "other" ])
+  end
+
   # That one choice replaces the other is what only a browser's radio group does. The duplicate screen, because filling the list is a new event's choice and the copy arrives with its dates already filled.
   it "takes one way of filling the list" do
     actor = create(:member, :active, :events_administrator)
@@ -714,6 +727,10 @@ RSpec.describe "The event form", type: :system do
 
     def rename_the_open_event_and_go_back
       settled.click_link "Edit"
+      rename_the_edited_event_and_go_back
+    end
+
+    def rename_the_edited_event_and_go_back
       settled.fill_in "event_name", with: "Renamed"
       settled.click_button "Save changes"
       # WHY: the edit form's chevron is a "Back" too, so the event's own title is waited for before its chevron is pressed.
