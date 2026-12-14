@@ -145,21 +145,27 @@ RSpec.describe Member::StatusChangePolicy, type: :policy do
       end
     end
 
-    # WHY: #582 AC3; editing and deleting their own change answer alike.
-    %i[ update? destroy? ].each do |rule|
-      describe_rule rule do
-        let(:record) { actor.status_changes.sole }
+    # WHY: #582 AC3; editing and deleting their own change answer alike, so both rules share these cells.
+    shared_examples "a write on their own change" do
+      let(:record) { actor.status_changes.sole }
 
-        failed "for a member holding no role"
+      failed "for a member holding no role"
 
-        failed "for an events administrator" do
-          let(:actor) { create(:member, :events_administrator, group:) }
-        end
-
-        succeed "for a members administrator" do
-          let(:actor) { create(:member, :members_administrator, group:) }
-        end
+      failed "for an events administrator" do
+        let(:actor) { create(:member, :events_administrator, group:) }
       end
+
+      succeed "for a members administrator" do
+        let(:actor) { create(:member, :members_administrator, group:) }
+      end
+    end
+
+    describe_rule :update? do
+      it_behaves_like "a write on their own change"
+    end
+
+    describe_rule :destroy? do
+      it_behaves_like "a write on their own change"
     end
   end
 
