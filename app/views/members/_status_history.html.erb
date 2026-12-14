@@ -1,7 +1,8 @@
 <%# locals: (group:, member:, changes:, namespace: nil) %>
 <%#
-  The history for the columns that may change a status, per docs/AUTHORIZATION.md: a timeline on a phone and, from `sm` up, a table shaped like the event roster's, because five columns do not fit a phone and a timeline wastes a desktop's width. Both walk the one preloaded list, and each hides at the other's width.
+  The history for the columns that may change a status, and for every member on their own page, per docs/AUTHORIZATION.md: a timeline on a phone and, from `sm` up, a table shaped like the event roster's, because five columns do not fit a phone and a timeline wastes a desktop's width. Both walk the one preloaded list, and each hides at the other's width.
   Each entry's one control is its pencil, asked of `edit?` per change; removing a change happens on its edit page.
+  An updater's name links to their page only where the reader may open it, as an event's credits do, so a member reading their own history is never sent to the 404 of an updater who has left.
 %>
 <%# WHY: `namespace` prefixes the ids, because the styleguide draws the history once per theme on one page. %>
 <% id = [ namespace, "status_history" ].compact.join("_") %>
@@ -27,7 +28,7 @@
             <span class="font-semibold"><%= change.status.capitalize %></span>
             <span class="text-xs"><%= status_period(change.starts_on, ends_on) %></span>
             <% if change.updater %>
-              <span class="text-xs text-muted">Updated by <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link" %></span>
+              <span class="text-xs text-muted">Updated by <%= link_to_if allowed_to?(:show?, change.updater), change.updater.short_name, group_member_path(group, change.updater), class: "link" %></span>
             <% end %>
           </div>
 
@@ -67,9 +68,9 @@
                 <span aria-hidden="true">—</span><span class="sr-only">no end yet</span>
               <% end %>
             </td>
-            <td class="px-0 py-2 text-muted">
+            <td class="px-0 py-2">
               <% if change.updater %>
-                <%= link_to change.updater.short_name, group_member_path(group, change.updater), class: "link" %>
+                <%= link_to_if allowed_to?(:show?, change.updater), change.updater.short_name, group_member_path(group, change.updater), class: "link" %>
               <% end %>
             </td>
             <td class="px-0 py-2 text-end">

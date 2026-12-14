@@ -252,6 +252,20 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: #582 AC1 and AC5; a member holding no role reads their own history, its updater in the text colour the dates beside it use.
+  it "sets the table's updater in the text colour on a member's own history, with no accessibility violations" do
+    reader = create(:member, :active, :with_all_attributes)
+    sign_in_as reader.user
+    resize_to [ 1280, 800 ]
+
+    visit group_member_path(reader.group, reader, tab: "status_history")
+    expect(page).to have_css("#status_history table a.link")
+
+    colours = page.evaluate_script("(() => { const row = document.querySelector('#status_history table tbody tr'); return [ getComputedStyle(row.querySelector('a.link')).color, getComputedStyle(row.children[1]).color ] })()")
+    expect(colours.uniq.size).to eq 1
+    expect(page).to be_accessible
+  end
+
   # WHY: GHI-594 AC7, AC9; the open tab's underline is drawn as the lists draw theirs, and picking a tab has to land in a browser; that the picked panel shows alone is the request spec's.
   it "picks the Status history tab, landing on its panel under the underlined tab" do
     actor  = create(:member, :active, :members_administrator)

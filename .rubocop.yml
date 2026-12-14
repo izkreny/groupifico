@@ -72,6 +72,16 @@ RSpec/ExpectActual:
   Exclude:
     - "spec/policies/**/*_spec.rb"
 
+# A policy spec writes one `describe_rule` per rule, and two rules that
+# answer alike share their cells through shared examples, so their bodies
+# are the same `it_behaves_like` line by design. The cop reads that as a
+# copy to merge, which is right in general and wrong where each rule must
+# stay its own block. Scoped to policy specs so the cop keeps working
+# everywhere else.
+RSpec/RepeatedExampleGroupBody:
+  Exclude:
+    - "spec/policies/**/*_spec.rb"
+
 # These cops guard code that runs under Puma's threads and Solid Queue's
 # workers. The spec process runs one example at a time, and a spec that
 # mutates process-wide state on purpose, such as a callback set and

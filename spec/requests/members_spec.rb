@@ -632,10 +632,10 @@ RSpec.describe "Members", type: :request do
   end
 
   describe "GET /groups/:group_id/members/:id" do
-    # A member active from 2 Jan, paused from 1 Jun and active again from 14 Sep 2026, each change written by `updater`, with today 28 Nov 2026.
-    def three_periods(updater)
+    # A member active from 2 Jan, paused from 1 Jun and active again from 14 Sep 2026, each change written by `updater`, with today 28 Nov 2026, built with `traits`.
+    def three_periods(updater, *traits)
       travel_to Time.zone.local(2026, 1, 2, 12)
-      member = create(:member, :active, group: updater.group)
+      member = create(:member, :active, *traits, group: updater.group)
       travel_to Time.zone.local(2026, 11, 28, 12)
       member.change_status(:paused, starts_on: Date.new(2026, 6, 1), updater:)
       member.change_status(:active, starts_on: Date.new(2026, 9, 14), updater:)
@@ -1403,6 +1403,111 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target)
 
         expect(response).to have_http_status :ok
+      end
+    end
+
+    context "when a member reads their own page" do
+      # A member built with `traits` whose last two changes `writer` wrote, an owner so that the group keeps one while an owning reader is paused.
+      def own_history(*traits)
+        writer = create(:member, :active, :owner)
+        [ three_periods(writer, *traits), writer ]
+      end
+
+      def own_rows(reader, writer) = [
+        [ "active", "14 Sep 2026", "—no end yet", writer.short_name ],
+        [ "paused", "1 Jun 2026", "13 Sep 2026", writer.short_name ],
+        [ "active", "2 Jan 2026", "31 May 2026", reader.short_name ]
+      ]
+
+      # WHY: #582 AC1 and AC4, the "See their own status history" row's member column.
+      it "shows a member holding no role their own status history" do
+        reader, writer = own_history
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the owner column.
+      it "shows an owner their own status history" do
+        reader, writer = own_history(:owner)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the administrator column.
+      it "shows an administrator their own status history" do
+        reader, writer = own_history(:administrator)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the events administrator column.
+      it "shows an events administrator their own status history" do
+        reader, writer = own_history(:events_administrator)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1 and AC4, the members administrator column.
+      it "shows a members administrator their own status history" do
+        reader, writer = own_history(:members_administrator)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq own_rows(reader, writer)
+      end
+
+      # WHY: #582 AC1, a paused member included, because seeing it is a read.
+      it "shows a paused member their own status history, the pause on top" do
+        reader, writer = own_history
+        reader.change_status(:paused, starts_on: Date.new(2026, 11, 1), updater: writer)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        expect(history_rows(Nokogiri::HTML(response.body))).to eq [
+          [ "paused", "1 Nov 2026", "—no end yet", writer.short_name ],
+          [ "active", "14 Sep 2026", "31 Oct 2026", writer.short_name ],
+          [ "paused", "1 Jun 2026", "13 Sep 2026", writer.short_name ],
+          [ "active", "2 Jan 2026", "31 May 2026", reader.short_name ]
+        ]
+      end
+
+      # WHY: #582 AC6; an updater who has left has a page that answers this reader 404, so their name is not a link to it.
+      it "names an updater who has left without a link, on a member's own history" do
+        writer = create(:member, :inactive, :members_administrator)
+        reader = three_periods(writer)
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(history_rows(html).map(&:last)).to eq [ writer.short_name, writer.short_name, reader.short_name ]
+        expect(html.css("#status_history a.link").map { it["href"] }).to eq [ group_member_path(reader.group, reader), group_member_path(reader.group, reader) ]
+      end
+
+      # WHY: #582 AC3.
+      it "offers a member holding no role neither Add status change nor a pencil on their own history" do
+        reader, _writer = own_history
+        sign_in_as(reader.user)
+
+        get group_member_path(reader.group, reader, tab: "status_history")
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("#status_history table tbody tr").size).to eq 3
+        expect(html.css("#status_history a[href='#{new_group_member_status_change_path(reader.group, reader)}'], #status_history a[aria-label^='Edit']")).to be_empty
       end
     end
 
