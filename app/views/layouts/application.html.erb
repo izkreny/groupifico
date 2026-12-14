@@ -20,7 +20,7 @@
   <% header_tabs = shell_header_tabs?(group) %>
   <% dock = shell_dock?(group) %>
 
-  <body>
+  <body data-controller="list-return" data-action="turbo:before-visit@document->list-return#leave turbo:visit@document->list-return#visit turbo:load@document->list-return#arrive">
     <div class="w-full max-w-[40rem] mx-auto min-h-dvh flex flex-col <%= "max-sm:pb-20" if dock %>">
       <%= render "layouts/header",
             memberships: memberships,
@@ -32,6 +32,7 @@
             editable: (group.present? && allowed_to?(:edit?, group)),
             switcher_id: switcher_id,
             back_path: content_for(:back_path) || (section_root_path(group) if pushed_screen?(group)),
+            back_to_list: content_for?(:back_to_list),
             tabs: header_tabs,
             section: shell_section %>
 

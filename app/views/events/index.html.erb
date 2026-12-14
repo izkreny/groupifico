@@ -7,7 +7,7 @@
 <%# WHY: the sheet's "Show N events" counts the open tab's whole list, never the rows loaded so far. %>
 <%= render layout: "shared/filter_bar", locals: { group: @group, filter: @filter, counts: @counts, count: @counts.fetch(@filter.tab), add_label: "New event", add_path: } do %>
   <%# WHY: the "Load more" controller sits on what holds both the list and its frame, so the rows' name links are among its targets for focus to land on. %>
-  <div id="events" data-controller="load-more" data-action="turbo:before-stream-render->load-more#focus turbo:fetch-request-error->load-more#release">
+  <div id="events" data-list-return-target="list" data-controller="load-more" data-action="turbo:before-stream-render->load-more#focus turbo:fetch-request-error->load-more#release">
     <% if @page.records.any? %>
       <%= render layout: "shared/filter_list", locals: { id: "events_list" } do %>
         <%= event_rows @page.records, @filter %>

@@ -1537,6 +1537,100 @@ RSpec.describe "The event detail", type: :system do
     let_go_elsewhere
   end
 
+  # WHY: GHI-676 AC4. The list belongs to the history entry that opened the event from it, so the same event opened from the home in a later visit has none.
+  it "points the chevron at the events list's root for an event opened from the group's home" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Concert", category: :gig, status: :confirmed, starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    sign_in_as member.user
+
+    visit group_events_path(member.group, category: [ "gig" ])
+    settled.click_link "Concert"
+    visit group_path(member.group)
+    settled.click_link "Concert"
+    expect(page).to have_current_path group_event_path(member.group, event)
+    settled.click_link "Back"
+
+    expect(page).to have_current_path group_events_path(member.group)
+  end
+
+  # WHY: GHI-676 AC4. Turbo caches the event's snapshot by its URL, so Back to an opening from the home restores the page the later opening from To do left, chevron included.
+  it "points the chevron at the events list's root on Back to an event opened from the group's home before it was opened from a list" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Concert", category: :gig, status: :confirmed, starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    create(:registration, event:, member:, status: :response_requested)
+    sign_in_as member.user
+
+    visit group_path(member.group)
+    settled.click_link "Concert"
+    reopen_from_to_do_and_go_back "Concert"
+
+    expect(page).to have_link("Back", href: group_events_path(member.group))
+  end
+
+  # WHY: GHI-676 AC1. A visit in the same tab starts Turbo's history indexes again, so a member opened from it lands on the index the event holds, and Back into the event has to read the event's own list.
+  it "returns the chevron to the events list on Back across a later visit that opened a member" do
+    owner = create(:member, :active, :owner)
+    create(:event, group: owner.group, creator: owner, name: "Concert", starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
+    sign_in_as owner.user
+
+    visit group_events_path(owner.group, category: [ "other" ])
+    settled.click_link "Concert"
+    open_in_a_later_visit_and_go_back group_members_path(owner.group), "Ben Cole", back_to: group_event_path(owner.group, Event.sole)
+
+    expect(page).to have_link("Back", href: /category/)
+  end
+
+  # WHY: GHI-676 AC1. A later visit in the same tab counts Turbo's history indexes again, so the same event opened there from another list must not take the place of the first opening's list.
+  it "returns the chevron to its own list on Back across a later visit that opened it from another" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Concert", starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    sign_in_as member.user
+
+    visit group_events_path(member.group, category: [ "other" ])
+    settled.click_link "Concert"
+    open_in_a_later_visit_and_go_back group_events_path(member.group), "Concert", back_to: group_event_path(member.group, event)
+
+    expect(page).to have_link("Back", href: /category/)
+  end
+
+  # WHY: GHI-676 AC4. The list the event was opened from belongs to that history entry, so a fresh visit to the same event starts with none.
+  it "points the chevron at the events list's root on a fresh visit to an event opened from the list before" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, name: "Gig", starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
+    sign_in_as member.user
+
+    visit group_events_path(member.group, category: [ "other" ])
+    settled.click_link "Gig"
+    expect(page).to have_current_path group_event_path(member.group, event)
+    visit group_event_path(member.group, event)
+    settled.click_link "Back"
+
+    expect(page).to have_current_path group_events_path(member.group)
+  end
+
+  # Visits a list afresh, opens a row from it, then goes Back into the screen before that visit and reloads it, as a Back the browser could not serve from its back-forward cache does.
+  def open_in_a_later_visit_and_go_back(list, name, back_to:)
+    visit list
+    settled.click_link name
+    expect(page).to have_link("Back", href: /#{Regexp.escape(list)}\z/)
+    settled.go_back
+    settled.go_back
+    expect(page).to have_current_path(back_to)
+    settled.refresh
+  end
+
+  # Opens the event again from To do, then goes Back to the opening before, which Turbo restores from the snapshot the second opening left.
+  def reopen_from_to_do_and_go_back(name)
+    settled.click_link "Events"
+    settled.click_link "To do"
+    settled.click_link name
+    expect(page).to have_link("Back", href: /scope=to_do/)
+    settled.go_back
+    settled.go_back
+    settled.go_back
+  end
+
   # Pointed at, so the glyph is read on the face the tint gives it.
   def tinted_glyph_contrast(button)
     point_at button
