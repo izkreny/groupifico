@@ -108,7 +108,7 @@ RSpec.describe "The members list", type: :system do
 
     visit group_members_path(owner.group, status: "paused", role: [ "events_administrator" ])
     left = open_from_the_list "Žarko Zorić", list: group_members_path(owner.group)
-    click_link "Back"
+    settled.click_link "Back"
 
     expect(page).to have_current_path(left, url: true).and have_css("body[data-scroll-drift='0']")
   end

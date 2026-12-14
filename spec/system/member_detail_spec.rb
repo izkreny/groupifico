@@ -535,10 +535,10 @@ RSpec.describe "The member detail page", type: :system do
     sign_in_as owner.user
 
     visit group_members_path(owner.group, role: [ "events_administrator" ])
-    click_link "Ben Cole"
+    settled.click_link "Ben Cole"
     expect(page).to have_current_path group_member_path(owner.group, target)
     visit group_member_path(owner.group, target)
-    click_link "Back"
+    settled.click_link "Back"
 
     expect(page).to have_current_path group_members_path(owner.group)
   end

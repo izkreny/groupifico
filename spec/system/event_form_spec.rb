@@ -708,17 +708,17 @@ RSpec.describe "The event form", type: :system do
   private
     # WHY: the list's URL takes the cursor once the next rows have landed, so the URL left behind is read only after it does.
     def load_more
-      click_link "Load more"
+      settled.click_link "Load more"
       expect(page).to have_current_path(/after=/)
     end
 
     def rename_the_open_event_and_go_back
-      click_link "Edit"
-      fill_in "event_name", with: "Renamed"
-      click_button "Save changes"
+      settled.click_link "Edit"
+      settled.fill_in "event_name", with: "Renamed"
+      settled.click_button "Save changes"
       # WHY: the edit form's chevron is a "Back" too, so the event's own title is waited for before its chevron is pressed.
       find "h1", exact_text: "Event"
-      click_link "Back"
+      settled.click_link "Back"
     end
 
     # WHY: the submission is recorded where Turbo starts it, so a submit the sheet stopped never appears, and reading the database instead would race a request still in flight.

@@ -739,11 +739,11 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group, scope: "to_do", category: [ "other" ])
-    click_link "Load more"
+    settled.click_link "Load more"
     expect(page).to have_css("#events_list > li", count: 20)
     left = open_from_the_list "Day 15", list: group_events_path(member.group)
     expect(page).to have_current_path group_event_path(member.group, days[14])
-    click_link "Back"
+    settled.click_link "Back"
 
     expect(page).to have_current_path(left, url: true).and have_css("#events_list > li", count: 20).and have_css("body[data-scroll-drift='0']")
   end

@@ -180,15 +180,15 @@ RSpec.describe "The member roles page", type: :system do
     visit group_members_path(owner.group, role: [ "events_administrator" ])
     left = open_from_the_list "Ben Cole", list: group_members_path(owner.group)
     revoke_on_the_open_member "Events administrator"
-    click_link "Back"
+    settled.click_link "Back"
 
     expect(page).to have_current_path(left, url: true)
   end
 
   def revoke_on_the_open_member(role)
-    click_link "Edit roles"
-    uncheck role
-    click_button "Save changes"
+    settled.click_link "Edit roles"
+    settled.uncheck role
+    settled.click_button "Save changes"
     # WHY: the roles form's chevron is a "Back" too, so the member's own title is waited for before the next press.
     find "h1", exact_text: "Member"
   end

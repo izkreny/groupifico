@@ -1544,11 +1544,11 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group, category: [ "gig" ])
-    click_link "Concert"
+    settled.click_link "Concert"
     visit group_path(member.group)
-    click_link "Concert"
+    settled.click_link "Concert"
     expect(page).to have_current_path group_event_path(member.group, event)
-    click_link "Back"
+    settled.click_link "Back"
 
     expect(page).to have_current_path group_events_path(member.group)
   end
@@ -1561,7 +1561,7 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as member.user
 
     visit group_path(member.group)
-    click_link "Concert"
+    settled.click_link "Concert"
     reopen_from_to_do_and_go_back "Concert"
 
     expect(page).to have_link("Back", href: group_events_path(member.group))
@@ -1575,7 +1575,7 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as owner.user
 
     visit group_events_path(owner.group, category: [ "other" ])
-    click_link "Concert"
+    settled.click_link "Concert"
     open_in_a_later_visit_and_go_back group_members_path(owner.group), "Ben Cole", back_to: group_event_path(owner.group, Event.sole)
 
     expect(page).to have_link("Back", href: /category/)
@@ -1588,7 +1588,7 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group, category: [ "other" ])
-    click_link "Concert"
+    settled.click_link "Concert"
     open_in_a_later_visit_and_go_back group_events_path(member.group), "Concert", back_to: group_event_path(member.group, event)
 
     expect(page).to have_link("Back", href: /category/)
@@ -1601,10 +1601,10 @@ RSpec.describe "The event detail", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group, category: [ "other" ])
-    click_link "Gig"
+    settled.click_link "Gig"
     expect(page).to have_current_path group_event_path(member.group, event)
     visit group_event_path(member.group, event)
-    click_link "Back"
+    settled.click_link "Back"
 
     expect(page).to have_current_path group_events_path(member.group)
   end
@@ -1612,23 +1612,23 @@ RSpec.describe "The event detail", type: :system do
   # Visits a list afresh, opens a row from it, then goes Back into the screen before that visit and reloads it, as a Back the browser could not serve from its back-forward cache does.
   def open_in_a_later_visit_and_go_back(list, name, back_to:)
     visit list
-    click_link name
+    settled.click_link name
     expect(page).to have_link("Back", href: /#{Regexp.escape(list)}\z/)
-    go_back
-    go_back
+    settled.go_back
+    settled.go_back
     expect(page).to have_current_path(back_to)
-    refresh
+    settled.refresh
   end
 
   # Opens the event again from To do, then goes Back to the opening before, which Turbo restores from the snapshot the second opening left.
   def reopen_from_to_do_and_go_back(name)
-    click_link "Events"
-    click_link "To do"
-    click_link name
+    settled.click_link "Events"
+    settled.click_link "To do"
+    settled.click_link name
     expect(page).to have_link("Back", href: /scope=to_do/)
-    go_back
-    go_back
-    go_back
+    settled.go_back
+    settled.go_back
+    settled.go_back
   end
 
   # Pointed at, so the glyph is read on the face the tint gives it.
