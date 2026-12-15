@@ -152,6 +152,42 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: GHI-562 AC1. Chrome on Android sends no click after a long press, so the answer is saved at the long press itself, and the menu Chrome would draw there is kept shut.
+  it "saves an answer held past a long press" do
+    owner, event, ben = rostered_event
+    sign_in_as ben.user
+
+    visit group_event_path(owner.group, event)
+    pressed = long_press(find_button("Yes"))
+
+    expect(pressed).to eq(submits: 1, menu_opens: false)
+    expect(page).to have_css "form.button_to button[aria-current='true']", exact_text: "Yes"
+    expect(event.registration_for(ben).reload).to be_yes
+  end
+
+  # A quick tap still clicks on Android, so the long press must add no second submit to it.
+  it "saves an answer tapped with a finger once" do
+    owner, event, ben = rostered_event
+    sign_in_as ben.user
+
+    visit group_event_path(owner.group, event)
+    pressed = tap_with_a_finger(find_button("Yes"))
+
+    expect(pressed).to eq(submits: 1, menu_opens: nil)
+    expect(page).to have_css "form.button_to button[aria-current='true']", exact_text: "Yes"
+  end
+
+  # A right-click is a mouse asking for its menu, not a held finger, so it gets the menu and saves nothing.
+  it "leaves an answer right-clicked unsaved, its menu open" do
+    owner, event, ben = rostered_event
+    sign_in_as ben.user
+
+    visit group_event_path(owner.group, event)
+    pressed = right_click(find_button("Yes"))
+
+    expect(pressed).to eq(submits: 0, menu_opens: true)
+  end
+
   # An answer re-sorts the roster, and the browser's scroll anchoring would follow the moved row; the view stays where it was when the button was pressed. Five yeses ahead of fifteen maybes, the answered one mid-screen, is the shape it was seen jumping on.
   it "keeps the view where it was when an answer re-sorts the roster" do
     owner, event, = rostered_event

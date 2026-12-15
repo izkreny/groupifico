@@ -24,6 +24,38 @@ module PointerHelper
     });
   JAVASCRIPT
 
+  # WHY: headless Chromium does not run Android's long-press gesture, so a press is dispatched as the events Chrome on Android sends, as read in Chromium's source: `pointerdown`, then for a held press `contextmenu` where a tap would click, then `pointerup`. A press that is not held clicks. It answers how many submits the press started and whether the page let the menu open.
+  PRESS = <<~JAVASCRIPT.freeze
+    (function(button, pointerType, held) {
+      let submits = 0;
+      const count = () => submits++;
+      document.addEventListener("submit", count, true);
+
+      const pointer = { bubbles: true, cancelable: true, isPrimary: true, pointerType };
+      button.dispatchEvent(new PointerEvent("pointerdown", pointer));
+      const menuOpens = held ? button.dispatchEvent(new PointerEvent("contextmenu", pointer)) : null;
+      button.dispatchEvent(new PointerEvent("pointerup", pointer));
+      if (!held) button.click();
+
+      document.removeEventListener("submit", count, true);
+      return { submits, menu_opens: menuOpens };
+    })(arguments[0], arguments[1], arguments[2])
+  JAVASCRIPT
+
+  # A finger held on the button past Android's long-press timeout, then lifted.
+  def long_press(button)
+    press(button, pointer: "touch", held: true)
+  end
+
+  # A finger on the button and straight off it.
+  def tap_with_a_finger(button)
+    press(button, pointer: "touch", held: false)
+  end
+
+  def right_click(button)
+    press(button, pointer: "mouse", held: true)
+  end
+
   # Call it first: the session cookie `sign_in_as` sets belongs to the driver it was set through.
   def use_a_mouse
     driven_by :chromium_with_a_mouse
@@ -91,6 +123,13 @@ module PointerHelper
   # The colour its border shows, laid over that face, since the background reaches under the border; a border that draws no ring reads the same as the face.
   def rim(selector)
     page.evaluate_async_script(FACE, selector, true)
+  end
+
+  private
+
+  def press(button, pointer:, held:)
+    settle
+    page.evaluate_script(PRESS, button, pointer, held).symbolize_keys
   end
 end
 

@@ -22,6 +22,7 @@
               method: :patch,
               params: { registration: { status: answer } },
               class: "btn btn-sm relative z-1 #{current ? chosen[answer] : "btn-ghost"}",
+              data: { controller: "long-press", action: "pointerdown->long-press#track contextmenu->long-press#submit" },
               aria: (current ? { current: "true" } : {}) do %>
           <%= icon answer, class: "size-icon-control #{status_ink(answer) unless current}" %>
           <%= answer.capitalize %>
