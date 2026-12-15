@@ -8,6 +8,6 @@
   <%= turbo_stream.update "events_status", "#{pluralize(@page.next_records.size, "more event")} loaded" %>
 
   <% if @page.more? %>
-    <%= render "events/load_more", path: next_events_page_path(@group, @filter, @page) %>
+    <%= render "shared/load_more", path: next_events_page_path(@group, @filter, @page) %>
   <% end %>
 <% end %>
