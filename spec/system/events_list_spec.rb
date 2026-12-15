@@ -20,6 +20,21 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_no_css "##{ActionView::RecordIdentifier.dom_id(event)} form"
   end
 
+  # WHY: GHI-562 AC1. Chrome on Android sends no click after a long press, so a row's answer is saved at the long press itself.
+  it "answers a row held past a long press in place" do
+    member = create(:member, :owner)
+    next_event_for(member)
+    event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
+    create(:registration, event:, member:, status: :response_requested)
+    sign_in_as member.user
+
+    visit group_events_path(member.group)
+    long_press(find("##{ActionView::RecordIdentifier.dom_id(event)}").find_button("Maybe"))
+
+    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(event)} > svg[aria-label='you said maybe']"
+    expect(page).to have_current_path group_events_path(member.group)
+  end
+
   # WHY: #508 AC2. The status icon is no control, so pressing it is pressing the row. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the name's link is the point.
   it "lands on an event's screen from anywhere on its row" do
     member = create(:member, :owner)

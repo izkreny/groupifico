@@ -349,6 +349,22 @@ RSpec.describe "The group home", type: :system do
     expect(registration.reload).to be_yes
   end
 
+  # WHY: GHI-562 AC1. Chrome on Android sends no click after a long press, so the card's answer is saved at the long press itself.
+  it "writes the card's answer held past a long press and stays on the home" do
+    member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
+    event = next_event_for(member)
+    registration = create(:registration, event:, member:, status: :response_requested)
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(member.group)
+    long_press(find_button("Yes"))
+
+    expect(page).to have_css "[id^=next_up] button[aria-current='true']", exact_text: "Yes"
+    expect(page).to have_current_path group_path(member.group)
+    expect(registration.reload).to be_yes
+  end
+
   it "draws the card's Duplicate and Edit at 20px, 20px apart" do
     member = create(:member, :owner)
     event = next_event_for(member)
