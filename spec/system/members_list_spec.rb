@@ -707,4 +707,161 @@ RSpec.describe "The members list", type: :system do
       expect([ clear.top == show.top && clear.left < show.left, narrow_show.top < narrow_clear.top ]).to eq [ true, true ]
     end
   end
+
+  context "with the Inactive tab paged" do
+    # WHY: GHI-609 AC1 and AC2. "Load more" appends the next members below the ones shown, in the same list and in the Croatian alphabet's order, and goes once the last is shown.
+    it "appends the next inactive members in order and drops Load more once the last is shown" do
+      owner = create(:member, :active, :owner)
+      croatian_inactive(owner.group)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      click_link "Load more"
+
+      expect(page).to have_css("#members_list > li", count: 14)
+      expect([ member_names, page.has_no_link?("Load more") ]).to eq [ croatian_surnames.map { "Ana #{it}" }, true ]
+    end
+
+    # WHY: GHI-609 AC4. "Load more" leaves its cursor in the URL, so a reload draws the members the member had loaded.
+    it "keeps the loaded members through a reload" do
+      owner = create(:member, :active, :owner)
+      numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      click_link "Load more"
+      expect(page).to have_css("#members_list > li", count: 20)
+      refresh
+
+      expect(page).to have_css("#members_list > li", count: 20)
+      expect(page).to have_link "Load more"
+    end
+
+    # WHY: GHI-609 AC4. Back from a member lands on the list as it was loaded and where it was left, the page being exempt from Turbo's cache and drawn again from its URL.
+    it "keeps the loaded members and the scroll position on Back from a member" do
+      owner = create(:member, :active, :owner)
+      members = numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      settled.click_link "Load more"
+      expect(page).to have_css("#members_list > li", count: 20)
+      open_from_the_list "Member 15", list: group_members_path(owner.group)
+      expect(page).to have_current_path group_member_path(owner.group, members[14])
+      settled.go_back
+
+      expect(page).to have_css("#members_list > li", count: 20).and have_css("body[data-scroll-drift='0']")
+    end
+
+    # WHY: GHI-609 AC4. The chevron makes an advance visit to the list's URL as it was left, which brings back the tab and the loaded members, and the position comes back by hand.
+    it "returns the chevron to the loaded members at the same scroll position" do
+      owner = create(:member, :active, :owner)
+      members = numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      settled.click_link "Load more"
+      expect(page).to have_css("#members_list > li", count: 20)
+      left = open_from_the_list "Member 15", list: group_members_path(owner.group)
+      expect(page).to have_current_path group_member_path(owner.group, members[14])
+      settled.click_link "Back"
+
+      expect(page).to have_current_path(left, url: true).and have_css("#members_list > li", count: 20).and have_css("body[data-scroll-drift='0']")
+    end
+
+    # WHY: GHI-609 AC6. As on the events list, while a page loads the link stays focusable, says it is busy, shows its spinner and starts no second load; the second press is Enter, since daisyUI takes pointer events off a busy button.
+    it "marks Load more busy with a spinner while its page loads, and ignores a second press" do
+      owner = create(:member, :active, :owner)
+      numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      hold_next_pages
+      click_link "Load more"
+      expect(page).to have_css("a[aria-disabled=true] .loading-spinner", visible: :visible)
+      find_link("Load more").send_keys(:enter)
+
+      expect(page.evaluate_script(%([ window.heldPages.length, document.querySelector("a[aria-disabled=true]").tabIndex ]))).to eq [ 1, 0 ]
+    end
+
+    # WHY: GHI-609 AC6. A load that never reaches the server leaves no page loading, so the link drops its busy mark and the next press loads.
+    it "frees Load more for another press when its page fails to load" do
+      owner = create(:member, :active, :owner)
+      numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      fail_the_next_page_once
+      click_link "Load more"
+      expect(page).to have_css("a.btn:not([aria-disabled])", text: "Load more")
+      click_link "Load more"
+
+      expect(page).to have_css("#members_list > li", count: 20)
+    end
+
+    # WHY: GHI-609 AC6. A Ctrl-click opens the next page somewhere else and loads nothing here, so the link is not marked busy by it.
+    it "leaves Load more free after a Ctrl-click" do
+      owner = create(:member, :active, :owner)
+      numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      find_link("Load more").click(:control)
+
+      expect(find_link("Load more")[:"aria-disabled"]).to be_nil
+    end
+
+    # WHY: GHI-609 AC6. The link pressed is gone once its page loads, so focus lands on the first new member's name, and the status region says what loaded.
+    it "moves focus to the first new member's name and says what loaded" do
+      owner = create(:member, :active, :owner)
+      croatian_inactive(owner.group)
+      sign_in_as owner.user
+
+      visit group_members_path(owner.group, status: "inactive")
+      click_link "Load more"
+
+      expect(page).to have_css("#members_status", text: "4 more members loaded", visible: :all)
+      expect(page.evaluate_script("document.activeElement.textContent")).to eq "Ana Sabo"
+    end
+
+    # WHY: GHI-609 AC6. The appended rows, the next link and the status region pass axe, in each theme.
+    it "passes axe after Load more, in organic" do
+      owner = create(:member, :active, :owner)
+      numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+      prefer_colour_scheme :light
+
+      visit group_members_path(owner.group, status: "inactive")
+      click_link "Load more"
+
+      expect(page).to have_css("#members_list > li", count: 20).and be_accessible
+    end
+
+    it "passes axe after Load more, in organic-dark" do
+      owner = create(:member, :active, :owner)
+      numbered_inactive(owner.group, 1..25)
+      sign_in_as owner.user
+      prefer_colour_scheme :dark
+
+      visit group_members_path(owner.group, status: "inactive")
+      click_link "Load more"
+
+      expect(page).to have_css("#members_list > li", count: 20).and be_accessible
+    end
+
+    # WHY: the Croatian alphabet's order, written out by hand: dž, lj and nj are letters of their own.
+    def croatian_surnames = %w[ Cvitan Čačić Ćurić Dukić Džaja Đurić Lukić Ljubić Novak Njegovan Sabo Šarić Zorić Žužul ]
+
+    # Inactive members named "Ana" and each surname, created in reverse so the `id` alone cannot pass for the alphabet.
+    def croatian_inactive(group)
+      croatian_surnames.reverse_each { create(:member, :inactive, group:, user: create(:user, first_name: "Ana", last_name: it)) }
+    end
+
+    # Inactive members named "Member 01" and on, whose names sort in their numbers' order.
+    def numbered_inactive(group, numbers)
+      numbers.map { create(:member, :inactive, group:, user: create(:user, first_name: "Member", last_name: format("%02d", it))) }
+    end
+
+    def member_names = all("#members_list > li div.flex-col > a").map(&:text)
+  end
 end

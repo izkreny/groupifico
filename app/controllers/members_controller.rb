@@ -1,4 +1,7 @@
 class MembersController < ApplicationController
+  # WHY: the frame "Load more" loads into on a tab that pages, which `index` answers with the next page alone.
+  NEXT_PAGE = "members_next_page".freeze
+
   include GroupScoped
   include OwnerlessGroupRefusal
 
@@ -11,8 +14,15 @@ class MembersController < ApplicationController
     @filter = Member::Filter.from(Current.member, params, oversees: allowed_to?(:oversee?, Member.new(group: @group)))
 
     members = authorized_scope(@group.members)
-    @counts = @filter.counts(members)
     @members = @filter.apply(members).preloaded.alphabetically
+    @page = Member::Page.new(@members, after: params[:after]) if @filter.paged?
+
+    # WHY: keyed on the frame's own id rather than on `turbo_frame_request?`, because the filter sheet's count is a frame on this same URL and needs the whole list's response to find its own frame in, and on the tab paging, since no other tab draws the frame.
+    if @page && turbo_frame_request_id == NEXT_PAGE
+      render :next_page, layout: "promoted_frame"
+    else
+      @counts = @filter.counts(members)
+    end
   end
 
   def show

@@ -1,0 +1,13 @@
+<%= members_list_head %>
+
+<%# WHY: the next page alone, for the frame "Load more" loads into. The rows join the list itself through a stream rather than sitting in the frame, so the list holds nothing but its rows and their links keep targeting the page; the stream removes itself once run, leaving the page shaped as a full request for its URL draws it. %>
+<%= turbo_frame_tag MembersController::NEXT_PAGE do %>
+  <%= turbo_stream.append "members_list" do %>
+    <%= member_rows @page.next_records, @filter, manages: allowed_to?(:create?, Member.new(group: @group)) %>
+  <% end %>
+  <%= turbo_stream.update "members_status", "#{pluralize(@page.next_records.size, "more member")} loaded" %>
+
+  <% if @page.more? %>
+    <%= render "shared/load_more", path: next_members_page_path(@group, @filter, @page) %>
+  <% end %>
+<% end %>

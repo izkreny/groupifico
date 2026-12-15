@@ -629,6 +629,159 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("nav[aria-label='Member lists'] a").map { it.text[/\A\w+/] }).to eq %w[ Active Paused ]
       end
     end
+
+    context "when the Inactive tab holds more than one page" do
+      # WHY: GHI-609 AC1. The Inactive tab opens on its first 10 members by name, with "Load more" below them while more follow.
+      it "lists the first 10 inactive members with Load more below them when an eleventh follows" do
+        actor = create(:member, :active, :members_administrator)
+        numbered_inactive(actor.group, 1..11)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive")
+
+        page = Nokogiri::HTML(response.body)
+        expect([ member_names(page), page.css("turbo-frame#members_next_page a").map { it.text.squish } ]).to eq [ (1..10).map { format("Member %02d", it) }, [ "Load more" ] ]
+      end
+
+      # WHY: GHI-609 AC1. Active, Paused and Invited list every member however many there are, with no "Load more".
+      it "lists every member on Active, Paused and Invited, with no Load more" do
+        actor = create(:member, :active, :members_administrator)
+        %i[ active paused invited ].each { |status| create_list(:member, 11, status, group: actor.group) }
+        sign_in_as(actor.user)
+
+        counts = [ nil, "paused", "invited" ].map do |status|
+          get group_members_path(actor.group, status:)
+          page = Nokogiri::HTML(response.body)
+          [ page.css("#members_list > li").size, page.css("turbo-frame#members_next_page").size ]
+        end
+
+        expect(counts).to eq [ [ 12, 0 ], [ 11, 0 ], [ 11, 0 ] ]
+      end
+
+      # WHY: GHI-609 AC4. A full request for the URL a "Load more" left draws every member through its cursor and the 10 after it, so reload and Back show the rows the member had loaded, and the next link carries on from the last of them.
+      it "lists every inactive member through the cursor and the 10 after it, Load more carrying on from the last" do
+        actor = create(:member, :active, :members_administrator)
+        members = numbered_inactive(actor.group, 1..25)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive", after: cursor_after(members[9]))
+
+        page = Nokogiri::HTML(response.body)
+        expect([ member_names(page), cursor_of(page.at_css("turbo-frame#members_next_page a")) ]).to eq [ (1..20).map { format("Member %02d", it) }, cursor_after(members[19]) ]
+      end
+
+      # WHY: GHI-609 AC3. Members who leave the tab above the cursor between two clicks skip nobody after it.
+      it "skips no inactive member when members above the cursor have left the tab" do
+        actor = create(:member, :active, :members_administrator)
+        members = numbered_inactive(actor.group, 1..25)
+        cursor = cursor_after(members[9])
+        members.first(3).each { it.update!(status: :active) }
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive", after: cursor)
+
+        expect(member_names(Nokogiri::HTML(response.body))).to eq (4..20).map { format("Member %02d", it) }
+      end
+
+      # WHY: GHI-609 AC4. A tab, a chip and Clear all each start their list again at the top, so none carries the cursor the URL holds, and neither does the sheet's form.
+      it "leaves the cursor off every tab, chip and Clear all link and out of the sheet's form" do
+        actor = create(:member, :active, :members_administrator)
+        members = (1..11).map { create(:member, :inactive, :events_administrator, group: actor.group, user: create(:user, first_name: "Member", last_name: format("%02d", it))) }
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive", role: %w[ events_administrator ], after: cursor_after(members[9]))
+
+        page = Nokogiri::HTML(response.body)
+        links = page.css("nav[aria-label='Member lists'] a, a[aria-label^='Remove ']") + page.xpath("//a[normalize-space()='Clear all']")
+        expect([ links.size, links.map { it[:href] }.grep(/after/), page.css("#member_filter_dialog [name=after]").size ]).to eq [ 6, [], 0 ]
+      end
+
+      # WHY: GHI-609 AC1 and AC6. The frame "Load more" loads into gets the 10 members after the cursor as a stream appending them to the list, the status line saying what loaded, and the next link, and nothing of the page around them.
+      it "answers the next page's frame with the members after the cursor, appended to the list, and the next link" do
+        actor = create(:member, :active, :members_administrator)
+        members = numbered_inactive(actor.group, 1..25)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive", after: cursor_after(members[9])), headers: { "Turbo-Frame" => "members_next_page" }
+
+        frame = Nokogiri::HTML(response.body).at_css("turbo-frame#members_next_page")
+        appended = frame.at_css("turbo-stream[action=append][target=members_list] template")
+        expect([ member_names(appended), frame.at_css("turbo-stream[action=update][target=members_status] template").text.squish, cursor_of(frame.at_xpath("./a")), response.body.include?("Member lists") ]).to eq [ (11..20).map { format("Member %02d", it) }, "10 more members loaded", cursor_after(members[19]), false ]
+      end
+
+      # WHY: GHI-609 AC1. Only a tab that pages draws the next page's frame, so a request naming it on Active gets the whole list.
+      it "answers a next page frame request on Active with the whole list" do
+        actor = create(:member, :active, :members_administrator)
+        create_list(:member, 11, :active, group: actor.group)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group), headers: { "Turbo-Frame" => "members_next_page" }
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.css("#members_list > li").size, page.css("turbo-stream").size ]).to eq [ 12, 0 ]
+      end
+
+      # WHY: GHI-609 AC1. A member who does not oversee the list is offered no Inactive tab and gets the Active list, so a next page frame request for Inactive gets that whole list too.
+      it "answers a next page frame request for Inactive from a member who does not oversee with the whole Active list" do
+        actor = create(:member, :active)
+        members = numbered_inactive(actor.group, 1..11)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive", after: cursor_after(members[9])), headers: { "Turbo-Frame" => "members_next_page" }
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.css("#members_list > li").size, page.css("turbo-stream").size ]).to eq [ 1, 0 ]
+      end
+
+      # WHY: GHI-609 AC5. The filter sheet's count is a frame on the same URL, so its request still gets the whole list, its count among it.
+      it "answers the filter sheet's count frame with the whole list" do
+        actor = create(:member, :active, :members_administrator)
+        numbered_inactive(actor.group, 1..11)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive"), headers: { "Turbo-Frame" => "member_filter_count" }
+
+        expect(Nokogiri::HTML(response.body).at_css("turbo-frame#member_filter_count button")&.text&.squish).to eq "Show 11 members"
+      end
+
+      # WHY: GHI-609 AC5. The tab's label and the sheet's "Show N members" count the tab's whole list, never the 10 rows loaded.
+      it "counts the whole Inactive tab on its label and on the sheet's button" do
+        actor = create(:member, :active, :members_administrator)
+        numbered_inactive(actor.group, 1..25)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive")
+
+        page = Nokogiri::HTML(response.body)
+        expect([ page.at_css("nav[aria-label='Member lists'] a[aria-current=page]").text, page.at_css("dialog#member_filter_dialog button.btn-primary").text.squish ]).to eq [ "Inactive (25)", "Show 25 members" ]
+      end
+
+      # WHY: GHI-609 AC5. A tab with nobody on it has no count of its own, and the sheet says 0.
+      it "counts 0 on the sheet's button when the Inactive tab is empty" do
+        actor = create(:member, :active, :members_administrator)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive")
+
+        expect(Nokogiri::HTML(response.body).at_css("dialog#member_filter_dialog button.btn-primary").text.squish).to eq "Show 0 members"
+      end
+
+      # WHY: GHI-609 AC6. As the events list's, the button's name is its visible text, it replaces the history entry, its frame never loads by itself, and the status region sits in the first markup outside every frame.
+      it "draws Load more named by its text, replacing the history entry, beside a status region outside its frame" do
+        actor = create(:member, :active, :members_administrator)
+        numbered_inactive(actor.group, 1..11)
+        sign_in_as(actor.user)
+
+        get group_members_path(actor.group, status: "inactive")
+
+        page = Nokogiri::HTML(response.body)
+        frame = page.at_css("turbo-frame#members_next_page")
+        link = frame.at_css("a")
+        status = page.at_css("#members_status")
+        expect([ link["aria-label"], link["data-turbo-action"], frame["loading"], frame["src"] ]).to eq [ nil, "replace", nil, nil ]
+        expect([ status["role"], status["aria-live"], status["aria-atomic"], status.ancestors("turbo-frame").size ]).to eq [ "status", "polite", "true", 0 ]
+      end
+    end
   end
 
   describe "GET /groups/:group_id/members/:id" do
@@ -2088,4 +2241,16 @@ RSpec.describe "Members", type: :request do
       expect([ response.body.include?("Members"), Nokogiri::HTML(response.body).at_css("#to_do_reminder") ]).to eq [ true, nil ]
     end
   end
+
+  # Inactive members named "Member 01" and on, whose names sort in their numbers' order.
+  def numbered_inactive(group, numbers)
+    numbers.map { create(:member, :inactive, group:, user: create(:user, first_name: "Member", last_name: format("%02d", it))) }
+  end
+
+  def member_names(node) = node.css("li.list-row > div.flex-col > a").map(&:text)
+
+  # WHY: the cursor as "Load more" writes it, the member's stored key in hex then its id, since the key is ICU's to make and no hand can derive it.
+  def cursor_after(member) = "#{member.reload.sort_key.unpack1("H*")}_#{member.id}"
+
+  def cursor_of(link) = Rack::Utils.parse_query(URI(link[:href]).query)["after"]
 end

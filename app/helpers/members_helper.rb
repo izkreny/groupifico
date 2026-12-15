@@ -116,6 +116,21 @@ module MembersHelper
     "#{consequence} This can't be undone."
   end
 
+  # WHY: the members list's head, set here once for the full list and for the next page "Load more" promotes into history, whose head Turbo merges into the list's, dropping what it lacks and swapping what differs. Never snapshotted, as the events list is not, so Back asks the server for the list as it stands rather than restoring the sheet's unapplied picks.
+  def members_list_head
+    content_for :title, "Members"
+    turbo_exempts_page_from_cache
+  end
+
+  # WHY: the members list's rows and its "Load more" path, drawn here once for the full list and for the next page "Load more" appends, so a row or a link can never differ between the two renders of one URL.
+  def member_rows(members, filter, manages:)
+    render partial: "members/member", collection: members, locals: { manages:, oversees: filter.oversees? }
+  end
+
+  def next_members_page_path(group, filter, page)
+    group_members_path(group, filter.params_with.merge(after: page.next_cursor))
+  end
+
   private
     # WHY: a module role's sentence is derived from its name, as `role_tag` is, so a further module role in `Role::NAMES` gets its description with no change here.
     def role_description(name)
