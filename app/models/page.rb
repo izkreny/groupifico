@@ -36,14 +36,18 @@ class Page
     def cursor? = !@key.nil?
 
     def through_cursor
-      cursor? ? compared(@descending ? ">=" : "<=").to_a : []
+      cursor? ? compared(@descending ? :gteq : :lteq).to_a : []
     end
 
     def after_cursor
-      compared(@descending ? "<" : ">")
+      compared(@descending ? :lt : :gt)
     end
 
+    # WHY: built from Arel nodes rather than a SQL string, so the column a subclass names reaches the query as a quoted attribute, never as interpolated text, and the cursor's values are quoted by the adapter.
     def compared(operator)
-      @rows.where("(#{column}, #{@rows.table_name}.id) #{operator} (?, ?)", @key, @id)
+      table = @rows.arel_table
+      row = Arel::Nodes::Grouping.new([ table[column], table[:id] ])
+      cursor = Arel::Nodes::Grouping.new([ Arel::Nodes.build_quoted(@key), Arel::Nodes.build_quoted(@id) ])
+      @rows.where(row.public_send(operator, cursor))
     end
 end

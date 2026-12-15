@@ -4,7 +4,7 @@ class Member::Page < Page
   CURSOR = /\A((?:\h\h)+)_(\d+)\z/
 
   private
-    def column = "members.sort_key"
+    def column = :sort_key
 
     # WHY: bound as binary, which the SQLite adapter quotes as a BLOB literal. A plain string binds as TEXT, which SQLite orders below every BLOB, so every member would follow the cursor and the next page would repeat the first.
     def read_cursor(after)

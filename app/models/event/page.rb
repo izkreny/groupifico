@@ -4,7 +4,7 @@ class Event::Page < Page
   CURSOR = /\A(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,6})?)_(\d+)\z/
 
   private
-    def column = "events.starts_at"
+    def column = :starts_at
 
     def read_cursor(after)
       starts_at, id = CURSOR.match(after)&.captures
