@@ -845,16 +845,6 @@ RSpec.describe "The events list", type: :system do
     expect(page).to have_no_css "##{ActionView::RecordIdentifier.dom_id(event)}"
   end
 
-  # WHY: every fetch for a next page is held in the page, never answered, and counted in `window.heldPages`. It is held at the browser's network boundary because Cuprite continues an intercepted request itself; Turbo fetches through the global `fetch`, so wrapping it holds the frame's request.
-  def hold_next_pages
-    page.execute_script(%(window.heldPages = []; const fetch = window.fetch; window.fetch = (input, init) => String(input.url || input).includes("after=") ? new Promise(() => window.heldPages.push(input)) : fetch(input, init)))
-  end
-
-  # WHY: the first fetch for a next page fails as a dropped connection does, before any response, and every fetch after it goes through.
-  def fail_the_next_page_once
-    page.execute_script(%(const fetch = window.fetch; let failed = false; window.fetch = (input, init) => !failed && String(input.url || input).includes("after=") ? (failed = true, Promise.reject(new TypeError("Failed to fetch"))) : fetch(input, init)))
-  end
-
   # A Turbo visit away and Back, the way a member leaves the list and returns, where a `visit` would be a full page load.
   def leave_for_a_new_event_and_come_back(group)
     click_link "New event"
