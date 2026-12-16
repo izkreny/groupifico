@@ -3345,6 +3345,10 @@ RSpec.describe "Events", type: :request do
         "members.id=#{people.map(&:id).sort.join(",")}" => :both,
         "users.id=#{people.map(&:user_id).sort.join(",")}" => :their_users,
         "user_profiles.user_id=#{people.map(&:user_id).sort.join(",")}" => :their_profiles,
+        "users.id=#{event.creator.user_id}" => :creator_user,
+        "user_profiles.user_id=#{event.creator.user_id}" => :creator_profile,
+        "users.id=#{event.manager.user_id}" => :manager_user,
+        "user_profiles.user_id=#{event.manager.user_id}" => :manager_profile,
         "members.id=#{listed.id}" => :listed_member
       }
       preloads.filter_map { names[it] }.tally
