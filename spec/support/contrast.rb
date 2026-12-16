@@ -119,10 +119,10 @@ module ContrastHelper
     JAVASCRIPT
   end
 
-  # WHY: an icon button's glyph on the face a hover or press tints, with the ink laid over that face, because `label_contrast` reads the ink as it is and so overstates a translucent one such as `text-icon-muted`.
-  def glyph_contrast(selector)
-    page.evaluate_script(<<~JAVASCRIPT, selector)
-      (function(selector) {
+  # WHY: an icon button's glyph on the face a hover or press tints, with the ink laid over that face, because `label_contrast` reads the ink as it is and so overstates a translucent one such as `text-icon-muted`. `ink:` names the glyph inside a labelled button, whose icon carries its own ink on the button's face, since measuring the icon by itself would composite over the nearest opaque surface and skip a ghost button's translucent tint.
+  def glyph_contrast(selector, ink: nil)
+    page.evaluate_script(<<~JAVASCRIPT, selector, ink)
+      (function(selector, inkSelector) {
         const element = document.querySelector(selector);
         if (!element) return null;
 
@@ -135,11 +135,11 @@ module ContrastHelper
         fill(getComputedStyle(element).backgroundColor);
         const face = Array.from(pixel());
 
-        fill(getComputedStyle(element).color);
+        fill(getComputedStyle(inkSelector ? element.querySelector(inkSelector) : element).color);
         const ink = Array.from(pixel());
 
         return ratio(ink, face);
-      })(arguments[0])
+      })(arguments[0], arguments[1])
     JAVASCRIPT
   end
 
@@ -178,30 +178,6 @@ module ContrastHelper
 
         return ratio(one, other);
       })(arguments[0], arguments[1])
-    JAVASCRIPT
-  end
-
-  # WHY: a labelled button's icon on that button's face, because `glyph_contrast` on the icon itself would composite over the nearest opaque surface, and a ghost button's tint is translucent, so it would be skipped.
-  def icon_contrast(selector)
-    page.evaluate_script(<<~JAVASCRIPT, selector)
-      (function(selector) {
-        const element = document.querySelector(selector);
-        if (!element) return null;
-
-        #{Contrast::CANVAS}
-        #{Contrast::SURFACE}
-        #{Contrast::LUMINANCE}
-
-        context.clearRect(0, 0, 1, 1);
-        fill(surface);
-        fill(getComputedStyle(element).backgroundColor);
-        const face = Array.from(pixel());
-
-        fill(getComputedStyle(element.querySelector("svg")).color);
-        const ink = Array.from(pixel());
-
-        return ratio(ink, face);
-      })(arguments[0])
     JAVASCRIPT
   end
 end

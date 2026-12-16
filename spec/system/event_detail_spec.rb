@@ -1749,7 +1749,7 @@ RSpec.describe "The event detail", type: :system do
       %w[ Yes Maybe No ].each do |verb|
         face_pressed(own_answer(verb))
         labels << label_contrast(own_answer(verb))
-        icons << icon_contrast(own_answer(verb))
+        icons << glyph_contrast(own_answer(verb), ink: "svg")
         let_go_elsewhere
       end
     end

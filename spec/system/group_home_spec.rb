@@ -502,7 +502,7 @@ RSpec.describe "The group home", type: :system do
         button = "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} form:nth-child(#{place}) > .answer-button"
         face_pressed(button)
         labels << label_contrast(button)
-        icons << icon_contrast(button)
+        icons << glyph_contrast(button, ink: "svg")
         let_go_elsewhere
       end
     end
