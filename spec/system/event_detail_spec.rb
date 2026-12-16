@@ -1440,6 +1440,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2. Each answer is pressed with Yes, Maybe and No chosen in turn, so it is read chosen once and not chosen twice: its label against the 4.5:1 of text and its icon against the 3:1 of a glyph.
   it "keeps every answer readable on its pressed face with Yes chosen, in light" do
     owner, event, = rostered_event
+    event.registration_for(owner).update!(status: :yes)
     sign_in_as owner.user
     prefer_colour_scheme :light
 
@@ -1475,6 +1476,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2.
   it "keeps every answer readable on its pressed face with Yes chosen, in dark" do
     owner, event, = rostered_event
+    event.registration_for(owner).update!(status: :yes)
     sign_in_as owner.user
     prefer_colour_scheme :dark
 
