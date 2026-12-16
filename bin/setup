@@ -29,7 +29,8 @@ FileUtils.chdir APP_ROOT do
   # end
 
   puts "\n== Preparing database =="
-  system! "bin/rails db:prepare"
+  # WHY: members:rekey after the migrations, as `bin/docker-entrypoint` runs it, so a development database migrated past a sort-key change, or copied from another ICU, leaves no member without a key; the members list's cursor reads it.
+  system! "bin/rails db:prepare members:rekey"
   system! "bin/rails db:reset" if ARGV.include?("--reset")
 
   puts "\n== Checking for Chromium =="

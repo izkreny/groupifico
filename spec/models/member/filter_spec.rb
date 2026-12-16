@@ -61,6 +61,13 @@ RSpec.describe Member::Filter do
     end
   end
 
+  describe "#paged?" do
+    # WHY: GHI-609 AC1. Inactive pages, and Active, Paused and Invited list every member.
+    it "pages Inactive alone" do
+      expect([ nil, "paused", "invited", "inactive" ].map { described_class.new(reader, oversees: true, status: it).paged? }).to eq [ false, false, false, true ]
+    end
+  end
+
   describe "#apply" do
     # WHY: #484 AC2. Active is the tab a plain visit opens on.
     it "lists only the active members on the default tab" do

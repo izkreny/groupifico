@@ -1,6 +1,4 @@
-<% content_for :title, "Members" %>
-<%# WHY: never snapshotted, as the events list is not, so Back asks the server for the list as it stands rather than restoring the sheet's unapplied picks. %>
-<% turbo_exempts_page_from_cache %>
+<%= members_list_head %>
 
 <%#
   The group's roster, on the events list's structure so a member who has learned one list knows the other.
@@ -13,11 +11,23 @@
 <%# WHY: the list's + opens a dialog holding both ways in rather than linking to a page, so it is passed as the bar's `actions` with no `add_path`; the join link sits in it under the same `create?`, since the join link row marks the columns that add a person. %>
 <% add_member = render("members/add_dialog", group: @group, member: unattached, join_link: @group.join_link) if may_add %>
 
-<%= render layout: "shared/filter_bar", locals: { group: @group, filter: @filter, counts: @counts, count: @members.load.size, actions: add_member } do %>
-  <div id="members" data-list-return-target="list">
-    <% if @members.any? %>
-      <%= render layout: "shared/filter_list" do %>
-        <%= render partial: "members/member", collection: @members, locals: { manages: may_add, oversees: @filter.oversees? } %>
+<%# WHY: the sheet's "Show N members" counts the open tab's whole list, never the rows loaded so far; a tab with nobody on it has no key in `@counts`, so it reads 0. %>
+<% members = @page ? @page.records : @members %>
+<%= render layout: "shared/filter_bar", locals: { group: @group, filter: @filter, counts: @counts, count: @counts.fetch(@filter.tab, 0), actions: add_member } do %>
+  <%# WHY: the "Load more" controller sits on what holds both the list and its frame, so the rows' name links are among its targets for focus to land on. %>
+  <div id="members" data-list-return-target="list" data-controller="load-more" data-action="turbo:before-stream-render->load-more#focus turbo:fetch-request-error->load-more#release">
+    <% if members.any? %>
+      <%= render layout: "shared/filter_list", locals: { id: "members_list" } do %>
+        <%= member_rows members, @filter, manages: may_add %>
+      <% end %>
+
+      <%# WHY: after the list rather than inside it, so the list holds only its rows; never `loading="lazy"`, which would turn "Load more" into infinite scroll. `members/next_page` answers it with the next rows and the next link. %>
+      <% if @page %>
+        <%= turbo_frame_tag MembersController::NEXT_PAGE, class: "flex justify-center" do %>
+          <% if @page.more? %>
+            <%= render "shared/load_more", path: next_members_page_path(@group, @filter, @page) %>
+          <% end %>
+        <% end %>
       <% end %>
     <% elsif @filter.narrowed? %>
       <p class="text-meta">No members match these filters.</p>
@@ -25,4 +35,7 @@
       <p class="text-meta">No <%= @filter.offered_tabs[@filter.tab].downcase %> members.</p>
     <% end %>
   </div>
+
+  <%# WHY: in the page's first markup and outside every frame a load replaces, so a screen reader is already listening when "Load more" writes what it loaded here. %>
+  <p id="members_status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 <% end %>

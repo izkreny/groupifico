@@ -37,6 +37,9 @@ class Member::Filter
 
   def offered_tabs = oversees? ? TABS : TABS.except(*OVERSEER_TABS)
 
+  # WHY: Inactive alone, the scope #343 set and ADR 0009 records; every other tab keeps listing all of its members.
+  def paged? = status == "inactive"
+
   def apply(members) = narrow(members).where(status: status || "active")
 
   # WHY: every filter but the tab's own, as the events tabs count, so a tab never contradicts the rows it would list.
@@ -51,6 +54,11 @@ class Member::Filter
       (not_signed_in? ? [ [ MISCELLANEOUS["not_signed_in"], params_with(not_signed_in: false) ] ] : [])
   end
 
+  # WHY: the open tab and every filter on, as the URL names them, which "Load more" carries beside its cursor; a call naming a value replaces that one, and none of them carries a cursor, so a tab, a chip or Clear all starts again at the top.
+  def params_with(status: self.status, roles: self.roles, manages: manages?, not_signed_in: not_signed_in?)
+    { status:, role: roles, manages: ("1" if manages), not_signed_in: ("1" if not_signed_in) }.compact_blank
+  end
+
   private
     # WHY: each filter reads its rows by id, so a member holding several roles is one row matching each of them.
     def narrow(members)
@@ -58,9 +66,5 @@ class Member::Filter
       members = members.where(id: Event.where(group_id: member.group_id).select(:manager_id)) if manages?
       members = members.where(user_id: User.where(first_signed_in_at: nil).select(:id)) if not_signed_in?
       members
-    end
-
-    def params_with(status: self.status, roles: self.roles, manages: manages?, not_signed_in: not_signed_in?)
-      { status:, role: roles, manages: ("1" if manages), not_signed_in: ("1" if not_signed_in) }.compact_blank
     end
 end
