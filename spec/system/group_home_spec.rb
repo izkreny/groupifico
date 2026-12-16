@@ -349,6 +349,84 @@ RSpec.describe "The group home", type: :system do
     expect(registration.reload).to be_yes
   end
 
+  # WHY: GHI-563 AC2. The card's base-200 is the darker ground, where the translucent tint under an answer not chosen leaves its icon least room: a No on the dark card is the closest to 3:1. Each answer is pressed with Yes, Maybe and No chosen in turn.
+  it "keeps every answer readable on the card's pressed face with Yes chosen, in light" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :yes)
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with Maybe chosen, in light" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :maybe)
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with No chosen, in light" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :no)
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with Yes chosen, in dark" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :yes)
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with Maybe chosen, in dark" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :maybe)
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with No chosen, in dark" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :no)
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
   it "draws the card's Duplicate and Edit at 20px, 20px apart" do
     member = create(:member, :owner)
     event = next_event_for(member)
@@ -486,6 +564,17 @@ RSpec.describe "The group home", type: :system do
       status: :confirmed,
       starts_at: 1.day.from_now.change(hour: 20),
       ends_at: 1.day.from_now.change(hour: 22))
+  end
+
+  # Each answer on an event's next-up card pressed in turn, by name, with its label's and its icon's contrast on the pressed face. The press is released off the button, so nothing is answered.
+  def pressed_card_contrasts(event)
+    %w[ Yes Maybe No ].each.with_index(1).to_h do |verb, place|
+      button = "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} form:nth-child(#{place}) > .answer-button"
+      face_pressed(button)
+      readings = [ label_contrast(button), glyph_contrast(button, ink: "svg") ]
+      let_go_elsewhere
+      [ verb, readings ]
+    end
   end
 
   # The rendered box of an event's hero card, as the browser laid it out.
