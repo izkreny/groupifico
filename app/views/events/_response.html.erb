@@ -21,7 +21,7 @@
         <%= button_to group_event_registration_path(event.group, event, registration),
               method: :patch,
               params: { registration: { status: answer } },
-              class: "btn btn-sm relative z-1 #{current ? chosen[answer] : "btn-ghost"}",
+              class: "btn btn-sm answer-button relative z-1 #{current ? chosen[answer] : "btn-ghost"}",
               aria: (current ? { current: "true" } : {}) do %>
           <%= icon answer, class: "size-icon-control #{status_ink(answer) unless current}" %>
           <%= answer.capitalize %>

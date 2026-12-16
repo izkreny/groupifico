@@ -1415,6 +1415,81 @@ RSpec.describe "The event detail", type: :system do
     expect(tinted_glyph_contrast("a[aria-label='Edit']")).to be >= ContrastHelper::WCAG_NON_TEXT
   end
 
+  # WHY: GHI-563 AC1. daisyUI's own press skips an `aria-current` button, so the chosen answer showed nothing under a finger; it steps at least as far as an answer not chosen does.
+  it "tints the chosen answer as visibly as one not chosen while a finger is on it, in light" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+
+    expect(press_step(own_answer("Yes"))).to be >= press_step(own_answer("No"))
+  end
+
+  # WHY: GHI-563 AC1.
+  it "tints the chosen answer as visibly as one not chosen while a finger is on it, in dark" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+
+    expect(press_step(own_answer("Yes"))).to be >= press_step(own_answer("No"))
+  end
+
+  # WHY: GHI-563 AC2. Each answer is read chosen and not chosen, its label against the 4.5:1 of text and its icon against the 3:1 of a glyph.
+  it "keeps every answer's label and icon readable on its pressed face, in light" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    labels, icons = pressed_answer_contrasts(owner, event)
+
+    expect(labels.min).to be >= ContrastHelper::WCAG_AA
+    expect(icons.min).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer's label and icon readable on its pressed face, in dark" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    labels, icons = pressed_answer_contrasts(owner, event)
+
+    expect(labels.min).to be >= ContrastHelper::WCAG_AA
+    expect(icons.min).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-563 N3. The answer buttons share the icon buttons' tint, so where a pointer hovers, the chosen answer and one not chosen each paint the face they paint pressed.
+  it "tints an answer of one's own alike when pointed at and when pressed" do
+    owner, event, = rostered_event
+    use_a_mouse
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    faces = %w[ Yes No ].map { hovered_and_pressed(own_answer(it)) }
+
+    expect(faces.map(&:last)).to eq faces.map(&:first)
+  end
+
+  # WHY: GHI-563 N2. Turbo disables the pressed answer while it saves, which daisyUI drew faded; the save is held so the busy answer can be read.
+  it "keeps a saving answer on its pressed face, its label readable, until the answer lands" do
+    owner, event, = rostered_event
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+    pressed = hovered_and_pressed(own_answer("No")).last
+    held = answer_held("No")
+
+    expect(page).to have_css "form[aria-busy] > .answer-button:disabled", exact_text: "No"
+    expect([ face(own_answer("No")), label_contrast(own_answer("No")) >= ContrastHelper::WCAG_AA ]).to eq [ pressed, true ]
+    release(held)
+    expect(page).to have_css ".answer-button[aria-current='true']", exact_text: "No"
+  end
+
   # WHY: GHI-646 AC1. daisyUI fills a pointed-at outline button and paints its edge in that fill, so the rim at rest is what the pointed-at rim is held to. The face is base-content at 8% over the card's base-200, blended by hand from the theme's hexes.
   it "tints a pointed-at outline button's face and keeps its outline, in light" do
     owner, event, = rostered_event
@@ -1636,6 +1711,48 @@ RSpec.describe "The event detail", type: :system do
     point_at button
     face(button)
     glyph_contrast(button)
+  end
+
+  # One of the reader's own answer buttons, by its place in the row, since each sits alone in its form.
+  def own_answer(verb)
+    "form:nth-child(#{%w[ Yes Maybe No ].index(verb) + 1}) > .answer-button"
+  end
+
+  # The face pointed at and the face pressed, read as `faces_at_rest_pointed_at_and_pressed` reads them, with the press then released off the button so nothing is answered. Under a pointer that cannot hover, the first is the face at rest.
+  def hovered_and_pressed(button)
+    _, hovered, pressed = faces_at_rest_pointed_at_and_pressed(button)
+    let_go_elsewhere
+    [ hovered, pressed ]
+  end
+
+  # Presses one of the reader's own answers with its save held, and returns the held request for `release`.
+  def answer_held(verb)
+    held = hold("*/registrations/*")
+    find(own_answer(verb)).click
+    held
+  end
+
+  # How far a finger moves the button's face, as the contrast between its face at rest and its face pressed. The press is released off the button, so nothing is answered.
+  def press_step(button)
+    settle
+    at_rest = face(button)
+    pressed = face_pressed(button)
+    let_go_elsewhere
+    face_contrast(at_rest, pressed)
+  end
+
+  # Every answer's label and icon contrast on its pressed face, with each answer chosen in turn, so each is read chosen once and not chosen twice.
+  def pressed_answer_contrasts(owner, event)
+    %w[ yes maybe no ].each_with_object([ [], [] ]) do |status, (labels, icons)|
+      event.registration_for(owner).update!(status:)
+      visit group_event_path(event.group, event)
+      %w[ Yes Maybe No ].each do |verb|
+        face_pressed(own_answer(verb))
+        labels << label_contrast(own_answer(verb))
+        icons << icon_contrast(own_answer(verb))
+        let_go_elsewhere
+      end
+    end
   end
 
   def answer(verb, member)

@@ -169,6 +169,41 @@ module ContrastHelper
       })(arguments[0])
     JAVASCRIPT
   end
+
+  # The contrast between two colours already read as pixels, such as a face at rest and the same face pressed.
+  def face_contrast(one, other)
+    page.evaluate_script(<<~JAVASCRIPT, one, other)
+      (function(one, other) {
+        #{Contrast::LUMINANCE}
+
+        return ratio(one, other);
+      })(arguments[0], arguments[1])
+    JAVASCRIPT
+  end
+
+  # WHY: a labelled button's icon on that button's face, because `glyph_contrast` on the icon itself would composite over the nearest opaque surface, and a ghost button's tint is translucent, so it would be skipped.
+  def icon_contrast(selector)
+    page.evaluate_script(<<~JAVASCRIPT, selector)
+      (function(selector) {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+
+        #{Contrast::CANVAS}
+        #{Contrast::SURFACE}
+        #{Contrast::LUMINANCE}
+
+        context.clearRect(0, 0, 1, 1);
+        fill(surface);
+        fill(getComputedStyle(element).backgroundColor);
+        const face = Array.from(pixel());
+
+        fill(getComputedStyle(element.querySelector("svg")).color);
+        const ink = Array.from(pixel());
+
+        return ratio(ink, face);
+      })(arguments[0])
+    JAVASCRIPT
+  end
 end
 
 RSpec.configure do |config|
