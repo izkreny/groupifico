@@ -7,7 +7,7 @@ class EventsController < ApplicationController
   # WHY: the frame "Load more" loads into, which the list draws after its rows and `index` answers with the next page alone.
   NEXT_PAGE = "events_next_page".freeze
 
-  # WHY: what each action reads off the event it finds, measured on #610, so no action fetches what its response never draws. `group` is on none, because an event found through `@group.events` already holds it; `update` reads the address only to draw a refused save again; `destroy` reads nothing here, because the event preloads what its own cascade reads.
+  # WHY: what each action reads off the event it finds, measured on #610, so no action fetches what its response never draws. `group` is on none, because an event found through `@group.events` already holds it; `update` reads the address on every save, which `touch: true` touches, and again to draw a refused save; `destroy` reads nothing here, because the event preloads what its own cascade reads.
   PRELOADS = {
     show: [ :address, :registrations, creator: :profile, manager: :profile ],
     duplicate: %i[ address manager ],
