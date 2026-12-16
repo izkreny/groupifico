@@ -349,30 +349,82 @@ RSpec.describe "The group home", type: :system do
     expect(registration.reload).to be_yes
   end
 
-  # WHY: GHI-563 AC2. The card's base-200 is the darker ground, where the translucent tint under an answer not chosen leaves its icon least room: a No on the dark card is the closest to 3:1.
-  it "keeps every answer's label and icon readable on the card's pressed face, in light" do
+  # WHY: GHI-563 AC2. The card's base-200 is the darker ground, where the translucent tint under an answer not chosen leaves its icon least room: a No on the dark card is the closest to 3:1. Each answer is pressed with Yes, Maybe and No chosen in turn.
+  it "keeps every answer readable on the card's pressed face with Yes chosen, in light" do
     member = create(:member, :owner)
     event = next_event_for(member)
+    create(:registration, event:, member:, status: :yes)
     sign_in_as member.user
     prefer_colour_scheme :light
 
-    labels, icons = pressed_card_answer_contrasts(member, event)
+    visit group_path(member.group)
 
-    expect(labels.min).to be >= ContrastHelper::WCAG_AA
-    expect(icons.min).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
   end
 
   # WHY: GHI-563 AC2.
-  it "keeps every answer's label and icon readable on the card's pressed face, in dark" do
+  it "keeps every answer readable on the card's pressed face with Maybe chosen, in light" do
     member = create(:member, :owner)
     event = next_event_for(member)
+    create(:registration, event:, member:, status: :maybe)
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with No chosen, in light" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :no)
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with Yes chosen, in dark" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :yes)
     sign_in_as member.user
     prefer_colour_scheme :dark
 
-    labels, icons = pressed_card_answer_contrasts(member, event)
+    visit group_path(member.group)
 
-    expect(labels.min).to be >= ContrastHelper::WCAG_AA
-    expect(icons.min).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with Maybe chosen, in dark" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :maybe)
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on the card's pressed face with No chosen, in dark" do
+    member = create(:member, :owner)
+    event = next_event_for(member)
+    create(:registration, event:, member:, status: :no)
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit group_path(member.group)
+
+    expect(pressed_card_contrasts(event)).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
   end
 
   it "draws the card's Duplicate and Edit at 20px, 20px apart" do
@@ -492,22 +544,6 @@ RSpec.describe "The group home", type: :system do
   end
 
   # The card states its own copy, so an event here has a fixed name, place and hour rather than the factory's random ones: a confirmed one, upcoming, so `Group#featured_event` answers it rather than whatever the factory rolled.
-  # Every answer's label and icon contrast on its pressed face on the next-up card, with each answer chosen in turn, so each is read chosen once and not chosen twice.
-  def pressed_card_answer_contrasts(member, event)
-    registration = create(:registration, event:, member:, status: :yes)
-    %w[ yes maybe no ].each_with_object([ [], [] ]) do |status, (labels, icons)|
-      registration.update!(status:)
-      visit group_path(member.group)
-      (1..3).each do |place|
-        button = "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} form:nth-child(#{place}) > .answer-button"
-        face_pressed(button)
-        labels << label_contrast(button)
-        icons << glyph_contrast(button, ink: "svg")
-        let_go_elsewhere
-      end
-    end
-  end
-
   def next_event_for(member)
     create(:event, :rehearsal,
       group: member.group,
@@ -528,6 +564,17 @@ RSpec.describe "The group home", type: :system do
       status: :confirmed,
       starts_at: 1.day.from_now.change(hour: 20),
       ends_at: 1.day.from_now.change(hour: 22))
+  end
+
+  # Each answer on an event's next-up card pressed in turn, by name, with its label's and its icon's contrast on the pressed face. The press is released off the button, so nothing is answered.
+  def pressed_card_contrasts(event)
+    %w[ Yes Maybe No ].each.with_index(1).to_h do |verb, place|
+      button = "##{ActionView::RecordIdentifier.dom_id(event, :next_up)} form:nth-child(#{place}) > .answer-button"
+      face_pressed(button)
+      readings = [ label_contrast(button), glyph_contrast(button, ink: "svg") ]
+      let_go_elsewhere
+      [ verb, readings ]
+    end
   end
 
   # The rendered box of an event's hero card, as the browser laid it out.
