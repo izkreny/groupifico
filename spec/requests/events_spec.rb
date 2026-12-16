@@ -3323,36 +3323,59 @@ RSpec.describe "Events", type: :request do
     end
   end
 
-  # WHY: GHI-610 AC1. Each action preloads only what its response reads, which strict loading cannot prove, since it complains about a missing preload and never an unused one.
+  # WHY: GHI-610 AC1. Each action preloads only what its response reads, which strict loading cannot prove, since it complains about a missing preload and never an unused one. Each example counts the preloads that touch the found event, so one association coming back changes a count even where the page preloads the same table for something else.
   describe "the preloads of the event an action finds" do
     let(:actor) { create(:member, :active, :events_administrator) }
     let(:event) { create(:event, group: actor.group, manager: create(:member, :active, group: actor.group), address: create(:address, :with_all_attributes)) }
-    let(:list) { "registrations.event_id=#{event.id}" }
-    let(:people) { "members.id=#{[ event.creator_id, event.manager_id ].sort.join(",")}" }
+    let(:listed) { create(:member, :active, group: actor.group) }
 
     before do
-      create(:registration, event:, member: event.manager)
+      create(:registration, event:, member: listed)
       sign_in_as(actor.user)
     end
 
-    # WHY: GHI-610 AC1.
-    it "preloads neither the list nor the creator on duplicate, which copies the place and asks the manager's status alone" do
-      expect(preloads_sent { get duplicate_group_event_path(event.group, event) }).not_to include(list, people)
+    # The preloads that touch the found event, by name, each with how many times it was sent.
+    def touching_the_event(preloads)
+      people = [ event.creator, event.manager ]
+      names = {
+        "addresses.id=#{event.address_id}" => :place,
+        "registrations.event_id=#{event.id}" => :list,
+        "members.id=#{event.creator_id}" => :creator,
+        "members.id=#{event.manager_id}" => :manager,
+        "members.id=#{people.map(&:id).sort.join(",")}" => :both,
+        "users.id=#{people.map(&:user_id).sort.join(",")}" => :their_users,
+        "user_profiles.user_id=#{people.map(&:user_id).sort.join(",")}" => :their_profiles,
+        "members.id=#{listed.id}" => :listed_member
+      }
+      preloads.filter_map { names[it] }.tally
     end
 
     # WHY: GHI-610 AC1.
-    it "preloads neither the list nor the people on edit, whose form reads the place alone" do
-      expect(preloads_sent { get edit_group_event_path(event.group, event) }).not_to include(list, people)
+    it "preloads the place, the list and both names on show, beside the roster's own read of the listed member" do
+      expect(touching_the_event(preloads_sent { get group_event_path(event.group, event) }))
+        .to eq(place: 1, list: 1, both: 1, their_users: 1, their_profiles: 1, listed_member: 1)
     end
 
     # WHY: GHI-610 AC1.
-    it "preloads neither the list nor the people on a refused update, which draws the form again" do
-      expect(preloads_sent { patch group_event_path(event.group, event), params: { event: { name: "" } } }).not_to include(list, people)
+    it "preloads the place and the manager alone on duplicate, which copies the place and asks the manager's status" do
+      expect(touching_the_event(preloads_sent { get duplicate_group_event_path(event.group, event) })).to eq(place: 1, manager: 1)
     end
 
     # WHY: GHI-610 AC1.
-    it "preloads not the people on destroy, which reads the list and the place for its cascade and touch alone" do
-      expect(preloads_sent { delete group_event_path(event.group, event) }).not_to include(people)
+    it "preloads the place alone on edit, beside the list fields' own read of the listed member" do
+      expect(touching_the_event(preloads_sent { get edit_group_event_path(event.group, event) })).to eq(place: 1, listed_member: 1)
+    end
+
+    # WHY: GHI-610 AC1.
+    it "preloads the place alone on a refused update, which draws the form again" do
+      expect(touching_the_event(preloads_sent { patch group_event_path(event.group, event), params: { event: { name: "" } } })).to eq(place: 1, listed_member: 1)
+    end
+
+    # WHY: GHI-610 AC1. The place and the list are the event's own preload for its touch and cascade, so the finder adds nothing.
+    it "preloads the place and the list alone on destroy, for its touch and cascade" do
+      preloads = preloads_sent { delete group_event_path(event.group, event) }
+
+      expect([ touching_the_event(preloads), Event.exists?(event.id) ]).to eq [ { place: 1, list: 1 }, false ]
     end
   end
 

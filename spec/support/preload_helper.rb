@@ -1,4 +1,4 @@
-# The preloads a block sends, each as `table.key=ids` with its bound ids sorted, told apart from its other queries by the shape `includes` gives one: every column of one table, filtered on one key, with no order and no limit.
+# The preloads a block sends, each as `table.key=ids` with its bound ids sorted and every repeat kept, told apart from its other queries by the shape `includes` gives one: every column of one table, filtered on one key, with no order and no limit.
 module PreloadHelper
   PRELOAD = /\ASELECT "(\w+)"\.\* FROM "\1" WHERE "\1"\."(\w+)" (?:= \?|IN \([?, ]+\))\z/
 
@@ -11,7 +11,7 @@ module PreloadHelper
       preloads << "#{table}.#{key}=#{(binds.respond_to?(:call) ? binds.call : binds).sort.join(",")}"
     end
     ActiveSupport::Notifications.subscribed(record, "sql.active_record") { yield }
-    preloads.uniq
+    preloads
   end
 end
 
