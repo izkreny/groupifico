@@ -2244,33 +2244,35 @@ RSpec.describe "Members", type: :request do
 
   # WHY: GHI-610 AC1. Each action preloads only what its response reads, which strict loading cannot prove, since it complains about a missing preload and never an unused one. Each example counts the preloads that touch the found member, so one association coming back changes a count even where the page preloads the same table for something else.
   describe "the preloads of the member an action finds" do
-    let(:target) { create(:member, :active) }
-
-    before { sign_in_as(create(:member, :active, :members_administrator, group: target.group).user) }
-
-    # The preloads that touch the found member, by name, each with how many times it was sent.
-    def touching_the_member(preloads)
+    # The preloads that touch the member, by name, each with how many times it was sent.
+    def touching(member, preloads)
       names = {
-        "users.id=#{target.user_id}" => :account,
-        "user_profiles.user_id=#{target.user_id}" => :profile,
-        "roles.member_id=#{target.id}" => :roles,
-        "registrations.member_id=#{target.id}" => :list,
-        "members.id=#{target.id}" => :updater
+        "users.id=#{member.user_id}" => :account,
+        "user_profiles.user_id=#{member.user_id}" => :profile,
+        "roles.member_id=#{member.id}" => :roles,
+        "registrations.member_id=#{member.id}" => :list,
+        "members.id=#{member.id}" => :updater
       }
       preloads.filter_map { names[it] }.tally
     end
 
     # WHY: GHI-610 AC1. The status history preloads its updater, the member themselves for their first change, with that updater's account and profile, so each of those is sent twice.
     it "preloads the account, the profile and the roles on show, beside the history's own read of its updater" do
-      expect(touching_the_member(preloads_sent { get group_member_path(target.group, target) }))
+      target = create(:member, :active)
+      sign_in_as(create(:member, :active, :members_administrator, group: target.group).user)
+
+      expect(touching(target, preloads_sent { get group_member_path(target.group, target) }))
         .to eq(account: 2, profile: 2, roles: 1, updater: 1)
     end
 
     # WHY: GHI-610 AC1. The roles and the list are the member's own preload for its guard and cascade, so the finder adds nothing.
     it "preloads the roles and the list alone on destroy, for its guard and cascade" do
+      target = create(:member, :active)
+      sign_in_as(create(:member, :active, :members_administrator, group: target.group).user)
+
       preloads = preloads_sent { delete group_member_path(target.group, target) }
 
-      expect([ touching_the_member(preloads), Member.exists?(target.id) ]).to eq [ { roles: 1, list: 1 }, false ]
+      expect([ touching(target, preloads), Member.exists?(target.id) ]).to eq [ { roles: 1, list: 1 }, false ]
     end
   end
 
