@@ -2242,6 +2242,18 @@ RSpec.describe "Members", type: :request do
     end
   end
 
+  # WHY: GHI-610 AC1. Each action preloads only what its response reads, which strict loading cannot prove, since it complains about a missing preload and never an unused one.
+  describe "the preloads of the member an action finds" do
+    # WHY: GHI-610 AC1.
+    it "preloads neither the account nor the name on destroy, which reads the roles and the list for its guard and cascade alone" do
+      target = create(:member, :active)
+      actor = create(:member, :active, :members_administrator, group: target.group)
+      sign_in_as(actor.user)
+
+      expect(preloads_sent { delete group_member_path(target.group, target) }).not_to include("users.id=#{target.user_id}", "user_profiles.user_id=#{target.user_id}")
+    end
+  end
+
   # Inactive members named "Member 01" and on, whose names sort in their numbers' order.
   def numbered_inactive(group, numbers)
     numbers.map { create(:member, :inactive, group:, user: create(:user, first_name: "Member", last_name: format("%02d", it))) }

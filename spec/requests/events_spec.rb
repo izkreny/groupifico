@@ -3323,6 +3323,39 @@ RSpec.describe "Events", type: :request do
     end
   end
 
+  # WHY: GHI-610 AC1. Each action preloads only what its response reads, which strict loading cannot prove, since it complains about a missing preload and never an unused one.
+  describe "the preloads of the event an action finds" do
+    let(:actor) { create(:member, :active, :events_administrator) }
+    let(:event) { create(:event, group: actor.group, manager: create(:member, :active, group: actor.group), address: create(:address, :with_all_attributes)) }
+    let(:list) { "registrations.event_id=#{event.id}" }
+    let(:people) { "members.id=#{[ event.creator_id, event.manager_id ].sort.join(",")}" }
+
+    before do
+      create(:registration, event:, member: event.manager)
+      sign_in_as(actor.user)
+    end
+
+    # WHY: GHI-610 AC1.
+    it "preloads neither the list nor the creator on duplicate, which copies the place and asks the manager's status alone" do
+      expect(preloads_sent { get duplicate_group_event_path(event.group, event) }).not_to include(list, people)
+    end
+
+    # WHY: GHI-610 AC1.
+    it "preloads neither the list nor the people on edit, whose form reads the place alone" do
+      expect(preloads_sent { get edit_group_event_path(event.group, event) }).not_to include(list, people)
+    end
+
+    # WHY: GHI-610 AC1.
+    it "preloads neither the list nor the people on a refused update, which draws the form again" do
+      expect(preloads_sent { patch group_event_path(event.group, event), params: { event: { name: "" } } }).not_to include(list, people)
+    end
+
+    # WHY: GHI-610 AC1.
+    it "preloads not the people on destroy, which reads the list and the place for its cascade and touch alone" do
+      expect(preloads_sent { delete group_event_path(event.group, event) }).not_to include(people)
+    end
+  end
+
   # Runs the block with the row the request is about to write already landing from inside the request, after `arriving_members` has read the set, which is the only place a spec can reach that window. The lambda is held in a local so `skip_callback` is handed the object `set_callback` was given.
   def racing_on(event)
     insert = ->(registration) {
