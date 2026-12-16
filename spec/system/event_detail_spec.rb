@@ -1437,28 +1437,74 @@ RSpec.describe "The event detail", type: :system do
     expect(press_step(own_answer("Yes"))).to be >= press_step(own_answer("No"))
   end
 
-  # WHY: GHI-563 AC2. Each answer is read chosen and not chosen, its label against the 4.5:1 of text and its icon against the 3:1 of a glyph.
-  it "keeps every answer's label and icon readable on its pressed face, in light" do
+  # WHY: GHI-563 AC2. Each answer is pressed with Yes, Maybe and No chosen in turn, so it is read chosen once and not chosen twice: its label against the 4.5:1 of text and its icon against the 3:1 of a glyph.
+  it "keeps every answer readable on its pressed face with Yes chosen, in light" do
     owner, event, = rostered_event
     sign_in_as owner.user
     prefer_colour_scheme :light
 
-    labels, icons = pressed_answer_contrasts(owner, event)
+    visit group_event_path(event.group, event)
 
-    expect(labels.min).to be >= ContrastHelper::WCAG_AA
-    expect(icons.min).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(pressed_contrasts).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
   end
 
   # WHY: GHI-563 AC2.
-  it "keeps every answer's label and icon readable on its pressed face, in dark" do
+  it "keeps every answer readable on its pressed face with Maybe chosen, in light" do
+    owner, event, = rostered_event
+    event.registration_for(owner).update!(status: :maybe)
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+
+    expect(pressed_contrasts).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on its pressed face with No chosen, in light" do
+    owner, event, = rostered_event
+    event.registration_for(owner).update!(status: :no)
+    sign_in_as owner.user
+    prefer_colour_scheme :light
+
+    visit group_event_path(event.group, event)
+
+    expect(pressed_contrasts).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on its pressed face with Yes chosen, in dark" do
     owner, event, = rostered_event
     sign_in_as owner.user
     prefer_colour_scheme :dark
 
-    labels, icons = pressed_answer_contrasts(owner, event)
+    visit group_event_path(event.group, event)
 
-    expect(labels.min).to be >= ContrastHelper::WCAG_AA
-    expect(icons.min).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(pressed_contrasts).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on its pressed face with Maybe chosen, in dark" do
+    owner, event, = rostered_event
+    event.registration_for(owner).update!(status: :maybe)
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+
+    expect(pressed_contrasts).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
+  end
+
+  # WHY: GHI-563 AC2.
+  it "keeps every answer readable on its pressed face with No chosen, in dark" do
+    owner, event, = rostered_event
+    event.registration_for(owner).update!(status: :no)
+    sign_in_as owner.user
+    prefer_colour_scheme :dark
+
+    visit group_event_path(event.group, event)
+
+    expect(pressed_contrasts).to all(satisfy { |_, (label, icon)| label >= ContrastHelper::WCAG_AA && icon >= ContrastHelper::WCAG_NON_TEXT })
   end
 
   # WHY: GHI-563 N3. The answer buttons share the icon buttons' tint, so where a pointer hovers, the chosen answer and one not chosen each paint the face they paint pressed.
@@ -1741,17 +1787,13 @@ RSpec.describe "The event detail", type: :system do
     face_contrast(at_rest, pressed)
   end
 
-  # Every answer's label and icon contrast on its pressed face, with each answer chosen in turn, so each is read chosen once and not chosen twice.
-  def pressed_answer_contrasts(owner, event)
-    %w[ yes maybe no ].each_with_object([ [], [] ]) do |status, (labels, icons)|
-      event.registration_for(owner).update!(status:)
-      visit group_event_path(event.group, event)
-      %w[ Yes Maybe No ].each do |verb|
-        face_pressed(own_answer(verb))
-        labels << label_contrast(own_answer(verb))
-        icons << glyph_contrast(own_answer(verb), ink: "svg")
-        let_go_elsewhere
-      end
+  # Each of the reader's own answers pressed in turn, by name, with its label's and its icon's contrast on the pressed face. The press is released off the button, so nothing is answered.
+  def pressed_contrasts
+    %w[ Yes Maybe No ].to_h do |verb|
+      face_pressed(own_answer(verb))
+      readings = [ label_contrast(own_answer(verb)), glyph_contrast(own_answer(verb), ink: "svg") ]
+      let_go_elsewhere
+      [ verb, readings ]
     end
   end
 
