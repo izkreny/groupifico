@@ -2,6 +2,9 @@ class MembersController < ApplicationController
   # WHY: the frame "Load more" loads into on a tab that pages, which `index` answers with the next page alone.
   NEXT_PAGE = "members_next_page".freeze
 
+  # WHY: what each action reads off the member it finds, measured on #610, so no action fetches what its response never draws. `group` is on neither, because a member found through `@group.members` already holds it; `destroy` reads nothing here, because the member preloads what its own guard and cascade read.
+  PRELOADS = { show: %i[ user profile roles ], destroy: [] }.freeze
+
   include GroupScoped
   include OwnerlessGroupRefusal
 
@@ -70,6 +73,6 @@ class MembersController < ApplicationController
 
   private
     def set_member
-      @member = @group.members.preloaded.find(params.expect(:id))
+      @member = @group.members.includes(PRELOADS.fetch(action_name.to_sym)).find(params.expect(:id))
     end
 end
