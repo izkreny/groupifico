@@ -4,8 +4,9 @@
     <% events.each do |event| %>
       <li class="list-row">
         <%# WHY: the event's name trims rather than wraps, because it links to the event's screen, which draws it whole; `min-w-0` lets the row's cell shrink so the trim can happen. %>
+        <%# WHY: the name's link is stretched over the whole row, daisyUI's `list-row` being its positioned container, so pressing anywhere on it opens the event as an events list row does, while a screen reader still meets one link. %>
         <div class="min-w-0">
-          <%= trimmed event.name, :a, href: group_event_path(group, event), class: "link link-hover block" %>
+          <%= trimmed event.name, :a, href: group_event_path(group, event), class: "link link-hover block after:absolute after:inset-0" %>
           <div class="text-xs"><%= event_schedule_start(event) %></div>
         </div>
       </li>

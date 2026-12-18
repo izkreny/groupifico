@@ -118,6 +118,18 @@ RSpec.describe "Addresses", type: :request do
         expect(Nokogiri::HTML(response.body).at_xpath("//a[normalize-space()='Extra gig']")["href"]).to eq group_event_path(group, later)
       end
 
+      # WHY: GHI-576 AC3. The whole row opens the event's screen through its name's stretched link, so it still carries that one link and nothing new for a screen reader or the Tab order to meet.
+      it "links each Used by row to its event's screen once, by the name" do
+        address = create(:address)
+        group   = create(:group)
+        event   = create(:event, group:, address:, name: "Spring concert")
+        sign_in_as(create(:member, group:).user)
+
+        get address_path(address)
+
+        expect(Nokogiri::HTML(response.body).css("[aria-labelledby=used_by] li a").map { [ it["href"], it.text ] }).to eq [ [ group_event_path(group, event), "Spring concert" ] ]
+      end
+
       # WHY: #368; a Used by event's name trims, since it links to the event's screen, so the link carries it whole in the `title`.
       it "carries each event's whole name in its link's title" do
         address = create(:address)
