@@ -39,4 +39,4 @@ None.
 
 ## Settled
 
-None yet.
+- Does a manager's move of an invitee to active fold into the invitation's change too, keeping its date? Yes: it fires the same `join`, and the date stays the invitation's; a manager who wants another day edits that change afterwards.
