@@ -1,6 +1,4 @@
 module MembersHelper
-  JOINED_FORMAT = "%-d %b %Y"
-
   RoleChoice = Data.define(:name, :label, :description, :implied)
 
   # The Roles tab's table and the roles form's, styled as one. WHY the body's classes: the last row keeps its divider from `sm` up, written as daisyUI mixes it, as the Status history table does; on a phone the list ends on its last row.
@@ -55,8 +53,8 @@ module MembersHelper
     end
   end
 
-  def member_joined_on(member)
-    member.created_at.strftime(JOINED_FORMAT)
+  def member_since(member)
+    "#{member.invited? ? "Invited" : "Joined"} #{member.started_on.strftime(Member::StatusChange::DATE_FORMAT)}"
   end
 
   # Each change, newest first, beside the day its period ends: the day before the next newer change starts, and none for the current one, per ADR 0008.

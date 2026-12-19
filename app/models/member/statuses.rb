@@ -79,6 +79,11 @@ module Member::Statuses
     @status_updater || Current.member
   end
 
+  # WHY: the earliest change rather than `created_at`, because a manager can move the first change's day on the status history, and a member is dated from where that history starts.
+  def started_on
+    status_changes.minimum(:starts_on)
+  end
+
   private
     def not_moved_into_invited
       errors.add(:status, "cannot be changed to invited") if status_changed? && invited?
