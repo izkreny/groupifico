@@ -4,7 +4,7 @@
 
 ## Status
 
-Accepted, 2026-10-08. Amended 2026-12-16 by #610, under `## Amendments`: the single-record finders of `EventsController` and `MembersController` preload per action rather than through the scopes.
+Accepted, 2026-10-08. Amended 2026-12-16 by #610, under `## Amendments`: the single-record finders of `EventsController` and `MembersController` preload per action rather than through the scopes. Amended 2026-12-19 by #702, under the same heading: the survey under *Alternatives considered* names posse_party as running strict in its test environment.
 
 Records the decisions #261 builds, so that #261 and the issues that follow from it cite this file rather than each carrying the reasoning. The rule a spec author follows lives in `.agents/testing.md`, under *Lazy loading*; this record is why the rule is what it is. #343 and #345 pick up the two costs it leaves open.
 
@@ -58,7 +58,7 @@ Rows from a strict relation run in `:all` mode whatever the class default is, wh
 
 **No strict loading, as the 37signals applications do**, preloading by hand through named scopes. That is the house style's default, and the reason to depart from it is #261's own: the lists #246 brings are where a missing preload creeps in, and a spec that fails the first time one does is cheap here.
 
-Across the 196 applications surveyed, 8 use strict loading at all, one of them with this mode as its default; none enables it in a test environment, and none enforces the per-query call.
+Across the 196 applications surveyed, 8 use strict loading at all. One of them, posse_party, makes this mode its default in `config/application.rb` with no environment overriding it, so it runs strict in every environment, test included; none enforces the per-query call. **Amended by #702**, per `## Amendments`.
 
 ## Consequences
 
@@ -79,3 +79,5 @@ What each action reads was measured, by running every request and system spec wi
 A list beside the finder rather than a named scope per action, because each scope would have one caller and what an action reads is a fact about the view its controller pairs it with. The `preloaded` scopes keep every other load this record sends through them: the lists, the helpers, `addresses#show`, the styleguide, and the `EventScoped` and `MemberScoped` finders of the nested controllers.
 
 So a new action on either controller adds its line to `PRELOADS`, which `fetch` enforces by raising on an action it does not name. Strict loading still complains only about a missing preload, so the request examples tagged `GHI-610 AC1` are what catch an unused one coming back.
+
+**2026-12-19, #702.** The survey under *Alternatives considered* said no surveyed application enables strict loading in a test environment. posse_party, the one it counts with `:n_plus_one_only` as its default, sets `strict_loading_by_default = true` in `config/application.rb` and no environment file overrides it, so its test environment runs strict; the sentence now says so. The other applications that configure strict loading set only `action_on_strict_loading_violation`, which turns nothing on, so the rest of the survey stands.
