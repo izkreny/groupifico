@@ -17,7 +17,7 @@ RSpec.describe Group::Import do
     expect(history("ana@example.com")).to eq [ [ "active", Date.new(2019, 1, 8) ], [ "paused", Date.new(2021, 9, 1) ], [ "active", Date.new(2022, 3, 1) ] ]
   end
 
-  # WHY: GHI-478 AC1. A member page's "Joined" reads the membership's `created_at`.
+  # WHY: GHI-478 AC1. The membership's `created_at` is the day they joined, as their first change is.
   it "dates each membership from the first row, the day they joined" do
     import(file).save
 

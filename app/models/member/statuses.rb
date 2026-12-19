@@ -49,6 +49,7 @@ module Member::Statuses
       audit_trail class: Member::StatusChange, context: %i[ status_starts_on status_updater ], if: :starts_a_new_day?
 
       before_transition do: :find_the_days_change
+      before_transition on: :join, do: :take_over_the_invitation
       after_transition  do: :fold_into_the_days_change
 
       # WHY: before the save rather than after it, inside the transition's transaction, per ADR 0008, so a change a validation refuses rolls the removal back with it.
@@ -79,6 +80,11 @@ module Member::Statuses
     @status_updater || Current.member
   end
 
+  # WHY: the earliest change rather than `created_at`, because a manager can move the first change's day on the status history, and a member is dated from where that history starts.
+  def started_on
+    status_changes.minimum(:starts_on)
+  end
+
   private
     def not_moved_into_invited
       errors.add(:status, "cannot be changed to invited") if status_changed? && invited?
@@ -99,6 +105,11 @@ module Member::Statuses
     # A change on a day that already has one takes that row over rather than adding a second, so the audit trail writes a row only for a day that has none. Read before the transition, since the audit trail's own row is on the day by the time it runs.
     def find_the_days_change
       @days_change = status_changes.find_by(starts_on: status_starts_on)
+    end
+
+    # WHY: joining turns the invitation's own change active and keeps its day, rather than writing a change of its own, because how long an invitation waited is not worth a row in the history.
+    def take_over_the_invitation
+      @days_change = latest_status_change
     end
 
     def starts_a_new_day?

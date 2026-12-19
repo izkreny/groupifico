@@ -216,15 +216,16 @@ RSpec.describe Member::StatusChange, type: :model do
       expect([ owner.reload.status, history(owner) ]).to eq [ "active", [ [ Date.new(2026, 1, 2), "active" ] ] ]
     end
 
+    # WHY: paused straight from the invitation, since joining takes the invitation's change over and leaves nothing before it.
     it "refuses removing the latest change when the one before it is the invitation, since nobody goes back to invited" do
       on(2026, 3, 1)
       invitee = create(:member, :invited, group: owner.group)
       on(2026, 3, 4)
-      invitee.change_status(:active, updater: invitee)
+      invitee.change_status(:paused, updater: owner)
       change = change_on(invitee, Date.new(2026, 3, 4))
 
       expect([ change.removable?, change.remove(updater: owner) ]).to eq [ false, false ]
-      expect(invitee.reload.status).to eq "active"
+      expect(invitee.reload.status).to eq "paused"
     end
 
     # WHY: #586 AC2, the invitation's own day being the date the form starts an added change on.
