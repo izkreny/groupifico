@@ -3,7 +3,7 @@
 #
 # Docs: https://herb-tools.dev/configuration
 
-# WHY: this number locks the rule set to the rules that shipped in this release, so a rule introduced later stays off until it is bumped, the opposite of `.rubocop.yml`'s `NewCops: enable`, and bumping the package alone leaves new rules inactive. `node_modules/.bin/herb-lint --upgrade` raises it, enables each newly arrived rule that has no offenses and writes `enabled: false` for each one that has; *The update order* in `.agents/dependencies.md` owns when that runs and how each arrived rule is decided.
+# WHY: this number locks the rule set to the rules that shipped in this release, so a rule introduced later stays off until it is bumped, the opposite of `.rubocop.yml`'s `NewCops: enable`, and bumping the package alone leaves new rules inactive. `node_modules/.bin/herb-lint --upgrade` raises it and writes `enabled: false` only for a newly arrived rule with `error` or `warning` offenses, so one whose offenses are `info` or `hint` arrives enabled and fails the gate under this file's `failLevel: hint`; *The update order* in `.agents/dependencies.md` owns when that runs and how each arrived rule is decided.
 version: 0.11.3
 
 # These templates are ActionView's, not plain ERB rendered by a script, so the
