@@ -33,4 +33,4 @@ None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Which size and ✕ position should the thumbnails take, after the owner asked for 90px tiles and compared the positions on a canvas? Decided in the terminal on 2026-12-19: option C5, so each picked screenshot and the Add screenshot tile grow to 90 by 90 CSS px with 20px between them, and the ✕ becomes a 24px circle whose centre sits 4px in from the top-right corner along each edge, its press still a 44px square. That square reaches 18px past the tile, inside the 20px gap, covers 8% of the picture and stops 19px short of its middle; the issue's title and criteria were rescoped to match.
