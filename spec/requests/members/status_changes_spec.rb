@@ -280,11 +280,12 @@ RSpec.describe "Members::StatusChanges", type: :request do
         expect(Nokogiri::HTML(response.body).css("main button").map { it.text.strip }).to eq [ "Save change" ]
       end
 
-      it "offers no Remove for a joined member's latest change when the one before it is the invitation" do
+      # WHY: paused straight from the invitation, since joining takes the invitation's change over and leaves nothing before it.
+      it "offers no Remove for a paused invitee's latest change when the one before it is the invitation" do
         actor   = create(:member, :active, :members_administrator)
         invitee = create(:member, :invited, group: actor.group)
         travel 1.day
-        invitee.change_status(:active, updater: invitee)
+        invitee.change_status(:paused, updater: actor)
         sign_in_as actor.user
 
         get edit_group_member_status_change_path(actor.group, invitee, change_on(invitee, Date.current))
