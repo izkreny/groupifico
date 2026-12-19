@@ -999,6 +999,18 @@ RSpec.describe "Members", type: :request do
         expect(Nokogiri::HTML(response.body).css("#manages li a").map(&:text)).to eq [ "Tuesday rehearsal", "Autumn concert" ]
       end
 
+      # WHY: GHI-576 AC3. The whole row opens the event's screen through its name's stretched link, so it still carries that one link and nothing new for a screen reader or the Tab order to meet.
+      it "links each Manages row to its event's screen once, by the name" do
+        reader = create(:member, :active)
+        target = create(:member, group: reader.group)
+        event  = create(:event, group: reader.group, manager: target, name: "Spring concert")
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target, tab: "manages")
+
+        expect(Nokogiri::HTML(response.body).css("#manages li a").map { [ it["href"], it.text ] }).to eq [ [ group_event_path(reader.group, event), "Spring concert" ] ]
+      end
+
       # WHY: #368; a managed event's name trims, since it links to the event's screen, so the link carries it whole in the `title`.
       it "carries each managed event's whole name in its link's title" do
         reader = create(:member, :active)
