@@ -927,10 +927,12 @@ RSpec.describe "Members", type: :request do
         expect(lines).to eq [ "Joined 2 May 2025" ] * 2
       end
 
-      # WHY: GHI-675 AC3. Joined is where the member's status history starts, not the day their record was made.
-      it "reads Joined with the start of the member's first status change rather than the record's creation" do
+      # WHY: GHI-675 AC3. Joined is where the member's status history starts, not the day their record was made nor their latest change.
+      it "reads Joined with the start of the member's first status change rather than the record's creation or a later change" do
         actor  = create(:member, :active, :members_administrator)
         target = create(:member, :active, group: actor.group, status_starts_on: Date.new(2024, 3, 14), created_at: Time.zone.local(2026, 12, 10))
+        target.change_status(:paused, starts_on: Date.new(2025, 1, 6), updater: actor)
+        target.change_status(:active, starts_on: Date.new(2025, 6, 2), updater: actor)
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
