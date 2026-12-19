@@ -87,6 +87,45 @@ RSpec.describe "Sending feedback", type: :system do
     expect(page).to have_text "Add screenshot"
   end
 
+  # WHY: GHI-565 AC2. The circle draws 32px, so a press 21px from its centre lands on the button only through the invisible square around it, which is what makes the target 44px.
+  it "takes a press at each corner of a 44px square around a screenshot's remove button on a phone" do
+    sign_in_as create(:user)
+    resize_to ViewportHelper::MOBILE
+
+    visit new_feedback_path
+    pick_screenshot_made_in_page
+
+    expect(settled.find_button("Remove screenshot 1").evaluate_script(<<~JS)).to eq [ "Remove screenshot 1" ] * 4
+      (box => [ [ -21, -21 ], [ 21, -21 ], [ -21, 21 ], [ 21, 21 ] ].map(([ dx, dy ]) => document.elementFromPoint(box.left + box.width / 2 + dx, box.top + box.height / 2 + dy)?.closest("button")?.getAttribute("aria-label")))(this.getBoundingClientRect())
+    JS
+  end
+
+  # WHY: GHI-565 AC2. A press 4px below and left of the button's box falls 28px from the circle's centre, outside its 16px radius, so it removes the screenshot only through the square. Pressed by its coordinates, because a click on the button would land on its centre.
+  it "removes a screenshot pressed just outside its remove button's circle on a phone" do
+    sign_in_as create(:user)
+    resize_to ViewportHelper::MOBILE
+
+    visit new_feedback_path
+    pick_screenshot_made_in_page
+    x, y = settled.find_button("Remove screenshot 1").evaluate_script("(box => [ box.left - 4, box.bottom + 4 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_no_button "Remove screenshot 1"
+  end
+
+  # WHY: GHI-565 AC1. Only the corner removes, so a press meant for the picture keeps it.
+  it "keeps a screenshot pressed in the middle of its thumbnail on a phone" do
+    sign_in_as create(:user)
+    resize_to ViewportHelper::MOBILE
+
+    visit new_feedback_path
+    pick_screenshot_made_in_page
+    x, y = settled.find("[data-screenshots-target~=thumbnail]").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_button "Remove screenshot 1"
+  end
+
   it "draws no picked screenshot when the member comes back to the form" do
     sign_in_as create(:user)
 
