@@ -22,6 +22,7 @@
             </div>
           </template>
 
+          <%# WHY: `px-2` keeps "Add screenshot" on two lines, as the 80px tile drew it, since at 90px one line runs almost into the dashed border. %>
           <label class="size-22.5 px-2 rounded-field border-2 border-dashed border-base-content/50 flex flex-col items-center justify-center gap-1 text-icon-muted cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary" data-screenshots-target="add">
             <%= icon :new, class: "size-icon-control" %>
             <span class="text-meta text-center leading-tight text-base-content">Add screenshot</span>
