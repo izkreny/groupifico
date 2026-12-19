@@ -3,14 +3,8 @@
 #
 # Docs: https://herb-tools.dev/configuration
 
-# Locks the rule set to the rules that shipped in this release. A rule
-# introduced later stays off until this number is bumped, which is the
-# opposite of `.rubocop.yml`'s `NewCops: enable`. So bumping the package alone
-# leaves new rules inactive: on a Dependabot pull request, run
-# `node_modules/.bin/herb-lint --upgrade`, which raises this number and writes
-# an explicit `enabled: false` for each newly arrived rule, then decide each of
-# those on its own rather than leaving the whole batch off.
-version: 0.11.1
+# WHY: this number locks the rule set to the rules that shipped in this release, so a rule introduced later stays off until it is bumped, the opposite of `.rubocop.yml`'s `NewCops: enable`, and bumping the package alone leaves new rules inactive. `node_modules/.bin/herb-lint --upgrade` raises it, enables each newly arrived rule that has no offenses and writes `enabled: false` for each one that has; *The update order* in `.agents/dependencies.md` owns when that runs and how each arrived rule is decided.
+version: 0.11.3
 
 # These templates are ActionView's, not plain ERB rendered by a script, so the
 # `actionview-*` rules are reading the right dialect. Declarative only: the
@@ -49,3 +43,7 @@ linter:
     html-no-nested-forms:
       exclude:
         - 'app/views/styleguides/show.html.erb'
+
+    # WHY: arrived with 0.11.2 and kept on, because under Erubi a Ruby comment that runs to `%>` also comments out the code compiled after the tag, so the template raises a `SyntaxError` or silently drops what follows it.
+    erb-no-trailing-comment:
+      enabled: true
