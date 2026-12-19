@@ -113,7 +113,7 @@ RSpec.describe "Sending feedback", type: :system do
     expect(page).to have_no_button "Remove screenshot 1"
   end
 
-  # WHY: GHI-565 AC1. Only the corner removes, so a press meant for the picture keeps it.
+  # WHY: GHI-565 AC1. The square covers only the picture's top-right corner, so a press on its middle keeps it.
   it "keeps a screenshot pressed in the middle of its thumbnail on a phone" do
     sign_in_as create(:user)
     resize_to ViewportHelper::MOBILE
