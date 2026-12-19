@@ -57,6 +57,8 @@ class Event < ApplicationRecord
     default: -> { Current.member if new_record? }
   belongs_to :manager, class_name: "Member", foreign_key: "manager_id", inverse_of: :managed_events, optional: true
   has_many :registrations, dependent: :destroy
+  # WHY: `dependent: :destroy` loads this event's registrations and `touch: true` its address, which an event found through `group.events` may not do lazily. Preloaded here, so only a destroy pays for them rather than every action that finds the event; `prepend: true` because the association registered its own callback above, which would otherwise run first.
+  before_destroy :preload_what_destroying_reads, prepend: true
 
   enum :status, %i[ unconfirmed confirmed concluded canceled ], default: :unconfirmed, validate: true
   enum :category, %i[ other rehearsal gig ], default: :other, validate: true
@@ -256,4 +258,8 @@ class Event < ApplicationRecord
   private
     def active_members_reserved_registrations = registrations.reserved.where(member: group.members.active).preloaded
     def unregistered_active_members = group.members.active.without_registration_for(self)
+
+    def preload_what_destroying_reads
+      ActiveRecord::Associations::Preloader.new(records: [ self ], associations: %i[ address registrations ]).call
+    end
 end

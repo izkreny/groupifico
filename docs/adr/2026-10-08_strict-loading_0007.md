@@ -4,7 +4,7 @@
 
 ## Status
 
-Accepted, 2026-10-08.
+Accepted, 2026-10-08. Amended 2026-12-16 by #610, under `## Amendments`: the single-record finders of `EventsController` and `MembersController` preload per action rather than through the scopes.
 
 Records the decisions #261 builds, so that #261 and the issues that follow from it cite this file rather than each carrying the reasoning. The rule a spec author follows lives in `.agents/testing.md`, under *Lazy loading*; this record is why the rule is what it is. #343 and #345 pick up the two costs it leaves open.
 
@@ -38,7 +38,7 @@ Rows from a strict relation run in `:all` mode whatever the class default is, wh
 
 ### Each model's preloads live in its `preloaded` scope
 
-`Event.preloaded`, `Member.preloaded` and `Registration.preloaded` hold what each model's screens read, and every display load in the controllers, the helpers, the layout and the models' own methods goes through them; the specs that read an association use the same scopes. This is the named-scope shape the 37signals applications use (`Card.preloaded` in Fizzy), applied to every load rather than to lists only. Fizzy loads a single record with a plain `find` and reads it lazily, which works there because it runs no strict loading; here the record would raise, so the scope is what lets the page load, at the same cost of one query per association. Each scope is the union of what its screens read, so a site can fetch an association it does not draw - measured at one or two queries a page and under a millisecond.
+`Event.preloaded`, `Member.preloaded` and `Registration.preloaded` hold what each model's screens read, and every display load in the controllers, the helpers, the layout and the models' own methods goes through them; the specs that read an association use the same scopes. This is the named-scope shape the 37signals applications use (`Card.preloaded` in Fizzy), applied to every load rather than to lists only. Fizzy loads a single record with a plain `find` and reads it lazily, which works there because it runs no strict loading; here the record would raise, so the scope is what lets the page load, at the same cost of one query per association. Each scope is the union of what its screens read, so a site can fetch an association it does not draw - measured at one or two queries a page and under a millisecond. **Amended by #610**: the two finders that fetch one event or one member for their own controller's actions no longer go through them, per `## Amendments`.
 
 ### A destroy cascade preloads before it runs
 
@@ -69,3 +69,13 @@ Across the 196 applications surveyed, 8 use strict loading at all, one of them w
 **Production is silent about violations**, because `:log` writes at debug level. #345 decides how they reach anyone.
 
 **A new screen that reads an association adds it to the model's `preloaded` scope**, and a new list goes through `authorized_scope`, or it carries `.strict_loading` itself where it cannot.
+
+## Amendments
+
+**2026-12-16, #610.** `EventsController#set_event` and `MembersController#set_member` preload from a `PRELOADS` list beside them, one entry per action naming what that action's response reads, rather than from the `preloaded` scope.
+
+What each action reads was measured, by running every request and system spec with no preload and the violation action at `:log`, then read off the views for the nested levels the log cannot see. `group` is on no list, because a record found through `@group.events` or `@group.members` already holds it, and a destroy reads nothing there, because `Event` and `Member` preload what their own cascade, `touch` and guard read in a prepended `before_destroy`, as this record decided for cascades.
+
+A list beside the finder rather than a named scope per action, because each scope would have one caller and what an action reads is a fact about the view its controller pairs it with. The `preloaded` scopes keep every other load this record sends through them: the lists, the helpers, `addresses#show`, the styleguide, and the `EventScoped` and `MemberScoped` finders of the nested controllers.
+
+So a new action on either controller adds its line to `PRELOADS`, which `fetch` enforces by raising on an action it does not name. Strict loading still complains only about a missing preload, so the request examples tagged `GHI-610 AC1` are what catch an unused one coming back.
