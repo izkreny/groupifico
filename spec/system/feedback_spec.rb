@@ -154,6 +154,20 @@ RSpec.describe "Sending feedback", type: :system do
     JS
   end
 
+  # WHY: GHI-565 AC5. In a 320px window three 90px tiles and their gaps no longer fit one row, so the third wraps below the first; a press near the first picture's bottom-right is where the third's square would reach if the rows sat closer than its 18px. Pressed by its coordinates, because the press is meant for the picture.
+  it "keeps every screenshot when the first is pressed near its bottom-right above a wrapped row in a 320px window" do
+    sign_in_as create(:user)
+    resize_to [ 320, 700 ]
+
+    visit new_feedback_path
+    3.times { pick_screenshot_made_in_page }
+    expect(page).to have_button "Remove screenshot 3"
+    x, y = settled.first("[data-screenshots-target~=thumbnail]").evaluate_script("(box => [ box.right - 10, box.bottom - 4 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_button "Remove screenshot 3"
+  end
+
   it "draws no picked screenshot when the member comes back to the form" do
     sign_in_as create(:user)
 
