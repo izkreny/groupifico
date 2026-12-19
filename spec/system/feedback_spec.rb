@@ -87,7 +87,7 @@ RSpec.describe "Sending feedback", type: :system do
     expect(page).to have_text "Add screenshot"
   end
 
-  # WHY: GHI-565 AC2. The circle draws 32px, so a press 21px from its centre lands on the button only through the invisible square around it, which is what makes the target 44px.
+  # WHY: GHI-565 AC2. The circle draws 24px, so a press 21px from its centre lands on the button only through the invisible square around it, which is what makes the target 44px.
   it "takes a press at each corner of a 44px square around a screenshot's remove button on a phone" do
     sign_in_as create(:user)
     resize_to ViewportHelper::MOBILE
@@ -100,7 +100,7 @@ RSpec.describe "Sending feedback", type: :system do
     JS
   end
 
-  # WHY: GHI-565 AC2. A press 4px below and left of the button's box falls 28px from the circle's centre, outside its 16px radius, so it removes the screenshot only through the square. Pressed by its coordinates, because a click on the button would land on its centre.
+  # WHY: GHI-565 AC2. A press 4px below and left of the button's box falls 23px from the circle's centre, outside its 12px radius, so it removes the screenshot only through the square. Pressed by its coordinates, because a click on the button would land on its centre.
   it "removes a screenshot pressed just outside its remove button's circle on a phone" do
     sign_in_as create(:user)
     resize_to ViewportHelper::MOBILE
@@ -113,7 +113,7 @@ RSpec.describe "Sending feedback", type: :system do
     expect(page).to have_no_button "Remove screenshot 1"
   end
 
-  # WHY: GHI-565 AC1. The square covers only the picture's top-right corner, so a press on its middle keeps it.
+  # WHY: GHI-565 AC1 and AC5. The square covers only the picture's top-right corner, so a press on its middle keeps it.
   it "keeps a screenshot pressed in the middle of its thumbnail on a phone" do
     sign_in_as create(:user)
     resize_to ViewportHelper::MOBILE
@@ -124,6 +124,34 @@ RSpec.describe "Sending feedback", type: :system do
     page.driver.browser.mouse.click(x:, y:)
 
     expect(page).to have_button "Remove screenshot 1"
+  end
+
+  # WHY: GHI-565 AC4. Two picked screenshots and the Add screenshot tile, measured as drawn, since the size and the gap are the point.
+  it "draws each screenshot and the add tile 90px square, 20px apart, on a phone" do
+    sign_in_as create(:user)
+    resize_to ViewportHelper::MOBILE
+
+    visit new_feedback_path
+    pick_screenshot_made_in_page
+    pick_screenshot_made_in_page
+
+    expect(page).to have_button "Remove screenshot 2"
+    expect(settled.find("[role=group][aria-label=Screenshots]").evaluate_script(<<~JS)).to eq({ "sizes" => [ [ 90, 90 ] ] * 3, "gaps" => [ 20, 20 ] })
+      (tiles => ({ sizes: tiles.map(box => [ box.width, box.height ]), gaps: tiles.slice(1).map((box, index) => box.left - tiles[index].right) }))([ ...this.querySelectorAll("[data-screenshots-target~=thumbnail], [data-screenshots-target=add]") ].map(tile => tile.getBoundingClientRect()))
+    JS
+  end
+
+  # WHY: GHI-565 AC5. The circle's size and where its centre sits against the thumbnail's top-right corner, measured as drawn.
+  it "draws a screenshot's remove button as a 24px circle centred 4px in from its top-right corner on a phone" do
+    sign_in_as create(:user)
+    resize_to ViewportHelper::MOBILE
+
+    visit new_feedback_path
+    pick_screenshot_made_in_page
+
+    expect(settled.find_button("Remove screenshot 1").evaluate_script(<<~JS)).to eq [ 24, 24, 4, 4 ]
+      ((button, tile) => [ button.width, button.height, tile.right - (button.left + button.width / 2), button.top + button.height / 2 - tile.top ])(this.getBoundingClientRect(), this.closest("[data-screenshots-target~=thumbnail]").getBoundingClientRect())
+    JS
   end
 
   it "draws no picked screenshot when the member comes back to the form" do

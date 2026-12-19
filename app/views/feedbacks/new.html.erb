@@ -8,19 +8,19 @@
 <%= form_with model: @feedback, class: "contents", data: { controller: "feedback-context feedback-draft", feedback_draft_key_value: "feedback-draft-#{Current.user.id}" } do |form| %>
   <%= form.with_error_summary do %>
     <fieldset class="fieldset">
-      <div class="flex flex-wrap gap-2 mb-2.5" role="group" aria-label="Screenshots" data-controller="screenshots" data-action="turbo:before-cache@document->screenshots#reset" data-screenshots-limit-value="<%= Feedback::SCREENSHOT_LIMIT %>" data-screenshots-max-size-value="<%= Feedback::SCREENSHOT_MAX_SIZE %>" data-screenshots-types-value="<%= Feedback::SCREENSHOT_TYPES.to_json %>" data-screenshots-errors-value="<%= Feedback::SCREENSHOT_ERRORS.to_json %>">
+      <div class="flex flex-wrap gap-x-5 gap-y-2 mb-2.5" role="group" aria-label="Screenshots" data-controller="screenshots" data-action="turbo:before-cache@document->screenshots#reset" data-screenshots-limit-value="<%= Feedback::SCREENSHOT_LIMIT %>" data-screenshots-max-size-value="<%= Feedback::SCREENSHOT_MAX_SIZE %>" data-screenshots-types-value="<%= Feedback::SCREENSHOT_TYPES.to_json %>" data-screenshots-errors-value="<%= Feedback::SCREENSHOT_ERRORS.to_json %>">
         <template data-screenshots-target="template">
-          <div class="relative size-20" data-screenshots-target="thumbnail">
+          <div class="relative size-22.5" data-screenshots-target="thumbnail">
             <%# WHY: the picture rounds and clips itself rather than the tile, because a tile clipping its content clips a press too, and the ✕'s press has to reach past the tile's corner. %>
             <img class="size-full object-cover rounded-field bg-base-300 border border-base-300" alt="">
-            <%# WHY: the ✕ keeps its 32px circle and an invisible `after:` square widens its press to 44px, Apple's default hit target and WCAG's 2.5.5, so a thumb finds it on a phone. The square is laid out from the button's padding box, inside its 1px border, hence 7px a side. The button sits 2px past the tile's corner so the square reaches 8px past it, the row's gap, so the square covers only the picture's top-right corner and stops 4px short of its middle, where a press never removes it. %>
-            <button type="button" class="btn btn-circle btn-sm absolute -top-0.5 -right-0.5 after:absolute after:-inset-1.75" aria-label="Remove screenshot" data-action="screenshots#remove">
+            <%# WHY: the ✕ draws a 24px circle, near the size apps draw theirs, and an invisible `after:` square widens its press to 44px, Apple's default hit target and WCAG's 2.5.5, so a thumb finds it on a phone. `size-6` overrides the 32px box every other icon button takes, and keeps their press tint. The square is laid out from the button's padding box, inside its 1px border, hence 11px a side. The circle's centre sits 4px in from the tile's corner along each edge, so the square reaches 18px past the tile, inside the row's 20px gap, and covers only the picture's top-right corner, stopping 19px short of its middle, where a press never removes it. %>
+            <button type="button" class="btn btn-circle btn-sm size-6 absolute -top-2 -right-2 after:absolute after:-inset-2.75" aria-label="Remove screenshot" data-action="screenshots#remove">
               <%= icon :remove, class: "size-icon-inline" %>
             </button>
           </div>
         </template>
 
-        <label class="size-20 rounded-field border-2 border-dashed border-base-content/50 flex flex-col items-center justify-center gap-1 text-icon-muted cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary" data-screenshots-target="add">
+        <label class="size-22.5 px-2 rounded-field border-2 border-dashed border-base-content/50 flex flex-col items-center justify-center gap-1 text-icon-muted cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary" data-screenshots-target="add">
           <%= icon :new, class: "size-icon-control" %>
           <span class="text-meta text-center leading-tight text-base-content">Add screenshot</span>
           <%= form.file_field :screenshots, multiple: true, accept: Feedback::SCREENSHOT_TYPES.join(","), class: "sr-only", data: { screenshots_target: "input", action: "screenshots#add" } %>
