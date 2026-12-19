@@ -24,8 +24,8 @@ module Member::Statuses
     attribute :status_starts_on, :date, default: STARTS_TODAY
     attr_writer :status_updater
 
-    # WHY: states by name beside the enum and never with `value:`, which breaks creation, per ADR 0008; the enum keeps the integers.
-    state_machine :status do
+    # WHY: states by name beside the enum and never with `value:`, which breaks creation, per ADR 0008; the enum keeps the integers. `prefix: false` stops the integration generating `status_*` duplicates of the enum's own methods, which nothing calls.
+    state_machine :status, enum: { prefix: false } do
       state :invited, :active, :paused, :inactive
 
       event :join do
