@@ -1,7 +1,7 @@
 # Use accessory services (secrets come from .kamal/secrets.production).
 accessories:
   litestream:
-    image: litestream/litestream:0.5.19
+    image: litestream/litestream:0.5.21
     roles:
       - web
     cmd: replicate -config /etc/litestream.yml -restore-if-db-not-exists
