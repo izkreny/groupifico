@@ -411,6 +411,37 @@ RSpec.describe "The event detail", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
+  # WHY: GHI-523 AC4 and AC7. The name links to the member's screen, which draws it whole, so a name with no space or hyphen breaks inside its cell and clamps at two lines.
+  it "clamps a long one-word name on the roster at two lines on a phone" do
+    owner = create(:member, :active, :owner)
+    long = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
+    event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    create(:registration, event:, member: long, status: :reserved)
+    sign_in_as owner.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(clamped_lines("##{roster_row(long)} td:first-child a")).to eq 2
+  end
+
+  # WHY: GHI-523 AC4.
+  it "clamps a long multi-word name on the roster at two lines on a phone, with no accessibility violations" do
+    owner = create(:member, :active, :owner)
+    long = create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))
+    event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    create(:registration, event:, member: long, status: :reserved)
+    sign_in_as owner.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+    open_roster
+
+    expect(clamped_lines("##{roster_row(long)} td:first-child a")).to eq 2
+    expect(page).to be_accessible
+  end
+
   # WHY: #368; the plane's dialog names the member in its heading, so it wraps a long name inside the box, read off the box's own scroll width because the dialog sits in the top layer, outside the document's.
   it "wraps a long one-word name in Send again's dialog on a phone" do
     owner = create(:member, :active, :owner)

@@ -159,7 +159,8 @@ class Event < ApplicationRecord
   def roster(order: ROSTER_ORDERS.first, descending: false)
     statuses = Registration::ANSWERS + (Registration.statuses.keys - Registration::ANSWERS).reverse
 
-    sorted = registrations.preloaded.joins(:member)
+    # WHY: each member's group too, which the roster's per-row `allowed_to?(:show?, member)` reads, so the list loads the group once rather than once a row.
+    sorted = registrations.preloaded.includes(member: :group).joins(:member)
     sorted = sorted.in_order_of(:status, statuses) if order == "status"
     sorted = sorted.merge(Member.alphabetically)
     (descending ? sorted.reverse_order : sorted).to_a
