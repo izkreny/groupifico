@@ -168,6 +168,36 @@ RSpec.describe "Sending feedback", type: :system do
     expect(page).to have_button "Remove screenshot 3"
   end
 
+  # WHY: GHI-565 AC6. The ✕ sits half over the page, so its face has to stand apart from the page, and its glyph from its face, by WCAG's 3:1 for a control's parts.
+  it "draws a screenshot's remove button apart from the page with a legible ✕ in light" do
+    sign_in_as create(:user)
+    prefer_colour_scheme :light
+    resize_to ViewportHelper::MOBILE
+
+    visit new_feedback_path
+    pick_screenshot_made_in_page
+    button = "[data-screenshots-target~=thumbnail] button"
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(face_contrast(face(button), face("body"))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(glyph_contrast(button)).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
+  # WHY: GHI-565 AC6. The ✕ sits half over the page, so its face has to stand apart from the page, and its glyph from its face, by WCAG's 3:1 for a control's parts.
+  it "draws a screenshot's remove button apart from the page with a legible ✕ in dark" do
+    sign_in_as create(:user)
+    prefer_colour_scheme :dark
+    resize_to ViewportHelper::MOBILE
+
+    visit new_feedback_path
+    pick_screenshot_made_in_page
+    button = "[data-screenshots-target~=thumbnail] button"
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(face_contrast(face(button), face("body"))).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(glyph_contrast(button)).to be >= ContrastHelper::WCAG_NON_TEXT
+  end
+
   it "draws no picked screenshot when the member comes back to the form" do
     sign_in_as create(:user)
 
