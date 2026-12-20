@@ -4,7 +4,7 @@
 
 ## Status
 
-Accepted, 2026-11-21. Amended 2026-12-19 by #675, under `## Amendments`: an invitee's Join turns the invitation's own change active rather than writing a change of its own.
+Accepted, 2026-11-21. Amended 2026-12-19 by #675, under `## Amendments`: an invitee's Join turns the invitation's own change active rather than writing a change of its own. Amended 2026-12-21 by #715, under `## Amendments`: `Registration` takes the shape ADR 0012 records rather than the one planned here.
 
 Records what #329 decided about how a member's status changes, so #126 and the issues that hang off it cite this file rather than each carrying the reasoning. It was proposed on 2026-11-18 with one choice open, plain Rails or the `state_machines` gem family, and the owner chose the gem family on 2026-11-21, on the evidence below and before its maintainers had answered the questions put to them.
 
@@ -119,3 +119,5 @@ The evidence, from reading the repositories and running the gems against this ap
 ## Amendments
 
 **2026-12-19, #675.** An invitee's Join no longer writes a change of its own: `join` takes the invitation's change over, which turns `active` and keeps its day, and the joiner becomes its updater. How long an invitation waited is not worth a row, and a member page's "Joined" reads the first change's day, which for an invitee is the day they were invited, since an invitee is already a member who has only not signed in yet. Pausing an invitee before they join still writes a change of its own, so the invitation can still stand before a later change, and the rules guarding it stay.
+
+**2026-12-21, #715.** `Registration` no longer takes the pattern "The pattern carries over to `Event` and `Registration`" sets out. Its column holds only the member's answer, a request is a time beside it, and #480 keeps a history of answer changes with no state machine, since any answer may follow any other. `docs/adr/2026-12-20_registration-statuses_0012.md` records the shape and why. `Event` keeps the plan.
