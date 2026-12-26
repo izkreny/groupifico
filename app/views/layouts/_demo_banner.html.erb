@@ -1,6 +1,7 @@
-<%# Drawn by both layouts where `config.x.demo_banner` is on, so every page of a demo says it is one. WHY: a literal `/mailbin` rather than a route helper, because test neither loads nor mounts Mailbin. The sign-up link is offered only to a visitor who is not signed in, since a member already reaches their groups. %>
+<%# locals: (offer_sign_up:) %>
+<%# Drawn by the app's layouts and the mailbox's where `config.x.demo_banner` is on, so every page of a demo says it is one. WHY: a literal `/mailbin` rather than a route helper, because test neither loads nor mounts Mailbin. `offer_sign_up` is the caller's because the mailbox's controller cannot tell who is signed in; the app's layouts offer it only to a visitor who is not, since a member already reaches their groups. %>
 <div class="px-4 pt-3">
   <%= render layout: "shared/alert", locals: { kind: :warning, id: "demo_banner", role: nil } do %>
-    <p>This is a demo with sample data. You <strong>MUST NOT</strong> use private email addresses! Use fake ones instead (e.g. <em>owner.one@example.com</em> to sign in as owner with all privileges), as all sent emails will end up in a <a href="/mailbin" class="link">public mailbox</a> that anybody can read.<% unless authenticated? %> Create your own group <%= link_to "here", new_sign_up_path, class: "link" %>.<% end %></p>
+    <p>This is a demo with sample data. You <strong>MUST NOT</strong> use private email addresses! Use fake ones instead (e.g. <em>owner.one@example.com</em> to sign in as owner with all privileges), as all sent emails will end up in a <a href="/mailbin" class="link">public mailbox</a> that anybody can read.<% if offer_sign_up %> Create your own group <%= link_to "here", new_sign_up_path, class: "link" %>.<% end %></p>
   <% end %>
 </div>
