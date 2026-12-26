@@ -1,6 +1,6 @@
 <%# Drawn by both layouts where `config.x.demo_banner` is on, so every page of a demo says it is one. WHY: a literal `/mailbin` rather than a route helper, because test neither loads nor mounts Mailbin. %>
 <div class="px-4 pt-3">
   <%= render layout: "shared/alert", locals: { kind: :warning, id: "demo_banner", role: nil } do %>
-    <p>This is a demo with sample data. DO NOT use private email addresses, use fake ones on "example.com" domain, as all emails sent end up in <a href="/mailbin" class="link">mailbox</a> that anybody can read.</p>
+    <p>This is a demo with sample data. You <strong>MUST NOT</strong> use private email addresses! Use fake ones instead (e.g. <em>alex@example.com</em>), as all sent emails will end up in a <a href="/mailbin" class="link">public mailbox</a> that anybody can read.</p>
   <% end %>
 </div>
