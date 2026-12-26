@@ -357,7 +357,7 @@ form[aria-busy] .answer-button:disabled {
   width: 100%;
 }
 
-/* WHY: Mailbin's markup is the engine's, so its pages are styled by element under the `mailbin` class its layout override in app/views/layouts/mailbin sets, with the theme's tokens, and nothing here reaches any other page. Its buttons already carry `btn`, so daisyUI draws them. The email itself keeps a white ground, since an email is written for one whatever the page's theme. */
+/* WHY: Mailbin's markup is the engine's, so its pages are styled by element under the `mailbin` class its layout override in app/views/layouts/mailbin sets, with the theme's tokens, and nothing here reaches any other page. Its buttons already carry `btn`, so daisyUI draws them. The email's frame sets no colours, because the browser draws a plain-text email in the page's light or dark scheme and a ground forced under it hides its ink; config/initializers/mailbin.rb gives an HTML email its white ground. */
 .mailbin {
   nav { @apply flex items-center justify-between gap-4 pb-4; }
   nav h1 { @apply text-2xl; }
@@ -377,5 +377,5 @@ form[aria-busy] .answer-button:disabled {
   dd { @apply min-w-0 wrap-anywhere; }
   .headers th { @apply pr-2 text-right font-normal text-base-content/70 whitespace-nowrap; }
 
-  iframe { @apply w-full h-[70dvh] rounded-box border border-base-300 bg-white; }
+  iframe { @apply w-full h-[70dvh] rounded-box border border-base-300; }
 }
