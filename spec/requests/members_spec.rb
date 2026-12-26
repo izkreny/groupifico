@@ -892,7 +892,7 @@ RSpec.describe "Members", type: :request do
       # WHY: GHI-594 AC1; the avatar beside three rows: the name, Joined with its calendar fact icon, then the badges.
       it "heads the page with the avatar beside the name, the joined date, then the badges" do
         actor  = create(:member, :active, :members_administrator)
-        target = create(:member, :active, group: actor.group, created_at: Time.zone.local(2024, 3, 14))
+        target = create(:member, :active, group: actor.group, status_starts_on: Date.new(2024, 3, 14))
         sign_in_as(actor.user)
 
         get group_member_path(target.group, target)
@@ -900,6 +900,44 @@ RSpec.describe "Members", type: :request do
         rows = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(target)} > .avatar + div > *")
         expect(rows.map { it.text.squish }).to eq [ target.full_name, "Joined 14 Mar 2024", "active" ]
         expect(rows[1].at_css("svg.size-icon-inline.text-icon-muted")).to be_present
+      end
+
+      # WHY: GHI-675 AC1. The invitation's own change is dated the day it was made, which a later record's `created_at` would not be.
+      it "reads Invited with the invitation's date on an invited member's page" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :invited, group: actor.group, status_starts_on: Date.new(2026, 12, 3), created_at: Time.zone.local(2026, 12, 10))
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(date_line(target)).to eq "Invited 3 Dec 2026"
+      end
+
+      # WHY: GHI-675 AC2. Only an invitee reads Invited; every other status reads Joined.
+      it "reads Joined on a paused member's page and an inactive member's" do
+        actor   = create(:member, :active, :members_administrator)
+        targets = %i[ paused inactive ].map { create(:member, it, group: actor.group, status_starts_on: Date.new(2025, 5, 2)) }
+        sign_in_as(actor.user)
+
+        lines = targets.map do |target|
+          get group_member_path(target.group, target)
+          date_line(target)
+        end
+
+        expect(lines).to eq [ "Joined 2 May 2025" ] * 2
+      end
+
+      # WHY: GHI-675 AC3. Joined is where the member's status history starts, not the day their record was made nor their latest change.
+      it "reads Joined with the start of the member's first status change rather than the record's creation or a later change" do
+        actor  = create(:member, :active, :members_administrator)
+        target = create(:member, :active, group: actor.group, status_starts_on: Date.new(2024, 3, 14), created_at: Time.zone.local(2026, 12, 10))
+        target.change_status(:paused, starts_on: Date.new(2025, 1, 6), updater: actor)
+        target.change_status(:active, starts_on: Date.new(2025, 6, 2), updater: actor)
+        sign_in_as(actor.user)
+
+        get group_member_path(target.group, target)
+
+        expect(date_line(target)).to eq "Joined 14 Mar 2024"
       end
 
       # WHY: GHI-594 AC2; the status in its own colour, alone now that GHI-547 moved the roles to the Roles tab.
@@ -997,6 +1035,18 @@ RSpec.describe "Members", type: :request do
         get group_member_path(target.group, target, tab: "manages")
 
         expect(Nokogiri::HTML(response.body).css("#manages li a").map(&:text)).to eq [ "Tuesday rehearsal", "Autumn concert" ]
+      end
+
+      # WHY: GHI-576 AC3. The whole row opens the event's screen through its name's stretched link, so it still carries that one link and nothing new for a screen reader or the Tab order to meet.
+      it "links each Manages row to its event's screen once, by the name" do
+        reader = create(:member, :active)
+        target = create(:member, group: reader.group)
+        event  = create(:event, group: reader.group, manager: target, name: "Spring concert")
+        sign_in_as(reader.user)
+
+        get group_member_path(target.group, target, tab: "manages")
+
+        expect(Nokogiri::HTML(response.body).css("#manages li a").map { [ it["href"], it.text ] }).to eq [ [ group_event_path(reader.group, event), "Spring concert" ] ]
       end
 
       # WHY: #368; a managed event's name trims, since it links to the event's screen, so the link carries it whole in the `title`.
@@ -2275,6 +2325,9 @@ RSpec.describe "Members", type: :request do
       expect([ touching(target, preloads), Member.exists?(target.id) ]).to eq [ { roles: 1, list: 1 }, false ]
     end
   end
+
+  # The date line under a member's name on their page.
+  def date_line(member) = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(member)} > .avatar + div > p").text.squish
 
   # Inactive members named "Member 01" and on, whose names sort in their numbers' order.
   def numbered_inactive(group, numbers)

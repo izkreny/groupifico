@@ -4,7 +4,7 @@
 
 ## Status
 
-Accepted, 2026-11-21.
+Accepted, 2026-11-21. Amended 2026-12-19 by #675, under `## Amendments`: an invitee's Join turns the invitation's own change active rather than writing a change of its own.
 
 Records what #329 decided about how a member's status changes, so #126 and the issues that hang off it cite this file rather than each carrying the reasoning. It was proposed on 2026-11-18 with one choice open, plain Rails or the `state_machines` gem family, and the owner chose the gem family on 2026-11-21, on the evidence below and before its maintainers had answered the questions put to them.
 
@@ -27,7 +27,7 @@ The history is a hard requirement rather than a nice-to-have. A group's reports 
 ### The rules of a history
 
 - `starts_on` is a date and never after today, so a status never switches on by itself on a later day and the copy cannot go stale.
-- At most one change per member starts on any day. A second change on the same day folds into that day's row, which takes the new status, so an invitee who joins the day they were invited reads as `active` from that day.
+- At most one change per member starts on any day. A second change on the same day folds into that day's row, which takes the new status, so an invitee who joins the day they were invited reads as `active` from that day. **Amended by #675**: an invitee who joins on any later day takes the invitation's row over too, per `## Amendments`.
 - A new change never starts before the latest change's `starts_on`, so it always becomes the latest row and the copy follows it. A row added further back is a history edit, which leaves the current status alone.
 - An edit keeps a row's date strictly between its neighbours' dates, so the history never reorders.
 - When a delete or a status edit leaves two neighbouring rows with the same status, they merge and the earlier row is kept.
@@ -115,3 +115,7 @@ The evidence, from reading the repositories and running the gems against this ap
 **The vocabulary** is status change for the stored row, period for the derived span, and updater for whoever last wrote it. #353 carries the terms into the glossary.
 
 **`Event` and `Registration` each get a draft** for their history, naming the timing question.
+
+## Amendments
+
+**2026-12-19, #675.** An invitee's Join no longer writes a change of its own: `join` takes the invitation's change over, which turns `active` and keeps its day, and the joiner becomes its updater. How long an invitation waited is not worth a row, and a member page's "Joined" reads the first change's day, which for an invitee is the day they were invited, since an invitee is already a member who has only not signed in yet. Pausing an invitee before they join still writes a change of its own, so the invitation can still stand before a later change, and the rules guarding it stay.

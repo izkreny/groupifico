@@ -38,7 +38,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_css("main nav.tabs").and have_css("#status_history .timeline").and be_accessible
   end
 
-  # WHY: GHI-594 AC13; on a desktop the member manages an event, and the Manages tab is open.
+  # WHY: GHI-594 AC13 and GHI-576 AC4; on a desktop the member manages an event, and the Manages tab is open.
   it "has no accessibility violations in light on a desktop, the Manages tab open" do
     reader = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
@@ -53,7 +53,7 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_css("main nav.tabs").and have_css("#manages").and be_accessible
   end
 
-  # WHY: GHI-594 AC13.
+  # WHY: GHI-594 AC13 and GHI-576 AC4.
   it "has no accessibility violations in dark on a desktop, the Manages tab open" do
     reader = create(:member, :active, :members_administrator, :with_all_attributes)
     target = create(:member, :active, :events_administrator, :with_all_attributes, group: reader.group)
@@ -467,6 +467,36 @@ RSpec.describe "The member detail page", type: :system do
     expect(page).to have_css "#manages"
     expect(truncated?("#manages li a")).to be true
     expect(horizontal_overflow).to eq 0
+  end
+
+  # WHY: GHI-576 AC2. The date is no control, so pressing it is pressing the row. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the name's link is the point.
+  it "lands on an event from its Manages row's date on a phone" do
+    owner = create(:member, :active, :owner)
+    target = create(:member, :active, group: owner.group)
+    event = create(:event, group: owner.group, creator: owner, manager: target)
+    sign_in_as owner.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_member_path(target.group, target, tab: "manages")
+    x, y = settled.find("#manages li .text-xs").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_current_path group_event_path(owner.group, event)
+  end
+
+  # WHY: GHI-576 AC2. The row's right column holds nothing, so the press lands on the row itself rather than on its name or date.
+  it "lands on an event from its Manages row's empty end on a desktop" do
+    owner = create(:member, :active, :owner)
+    target = create(:member, :active, group: owner.group)
+    event = create(:event, group: owner.group, creator: owner, manager: target)
+    sign_in_as owner.user
+    resize_to [ 1280, 800 ]
+
+    visit group_member_path(target.group, target, tab: "manages")
+    x, y = settled.find("#manages li").evaluate_script("(box => [ box.right - 8, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_current_path group_event_path(owner.group, event)
   end
 
   # WHY: the gap between letters is what reads, so Joined's row sits 8px from the name's while the badges sit 12px from Joined's. A literal name, because a long Faker name, as Wendolyn Anderson, wraps onto a second line at 390px and doubles the name row.

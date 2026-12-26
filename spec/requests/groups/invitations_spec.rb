@@ -100,7 +100,8 @@ RSpec.describe "Groups::Invitations", type: :request do
         expect(response).to redirect_to group_path(member.group)
       end
 
-      it "records their joining as an active change from the day they join, made by them rather than whoever invited them (#126 AC3)" do
+      # WHY: GHI-675 AC4. Joining turns the invitation's own change active, keeping its day, since how long an invitation waited is not worth a row.
+      it "records their joining on the invitation's own change, active from the day they were invited, made by them rather than whoever invited them (#126 AC3)" do
         travel_to Time.zone.local(2026, 11, 2, 12)
         inviter = create(:member, :active, :members_administrator)
         member  = create(:member, :invited, group: inviter.group, status_updater: inviter)
@@ -109,7 +110,7 @@ RSpec.describe "Groups::Invitations", type: :request do
 
         patch group_invitation_path(member.group)
 
-        expect(Member::StatusChange.where(member:).order(:starts_on).pluck(:status, :starts_on, :updater_id)).to eq [ [ "invited", Date.new(2026, 11, 2), inviter.id ], [ "active", Date.new(2026, 11, 9), member.id ] ]
+        expect(Member::StatusChange.where(member:).order(:starts_on).pluck(:status, :starts_on, :updater_id)).to eq [ [ "active", Date.new(2026, 11, 2), member.id ] ]
       end
 
       # WHY: #505 AC4, the group refused until they join, and reached once they have.

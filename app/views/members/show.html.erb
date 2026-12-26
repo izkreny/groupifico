@@ -34,7 +34,7 @@
       </div>
 
       <p class="flex items-center gap-icon-text text-sm">
-        <%= icon :when, class: "size-icon-inline flex-none text-icon-muted" %>Joined <%= member_joined_on @member %>
+        <%= icon :when, class: "size-icon-inline flex-none text-icon-muted" %><%= member_since @member %>
       </p>
 
       <%# WHY: `mt-1` because the name's 30px line keeps room under its baseline and Joined sits low in its own line, so even line gaps read as a wider gap above Joined than below it; 4px more above the badges evens the gaps between the letters. %>

@@ -116,4 +116,54 @@ RSpec.describe "The place screen", type: :system do
 
     expect(page).to have_current_path group_event_path(member.group, event)
   end
+
+  # WHY: GHI-576 AC1. The date is no control, so pressing it is pressing the row. Pressed by its coordinates, because Cuprite refuses to click an element something else covers, and being covered by the name's link is the point.
+  it "lands on an event from its Used by row's date on a phone" do
+    event = create(:event, group: member.group, address: member.group.address, name: "Tuesday rehearsal")
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit address_path(member.group.address)
+    x, y = settled.find("section[aria-labelledby='used_by'] li .text-xs").evaluate_script("(box => [ box.left + box.width / 2, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_current_path group_event_path(member.group, event)
+  end
+
+  # WHY: GHI-576 AC1. The row's right column holds nothing, so the press lands on the row itself rather than on its name or date.
+  it "lands on an event from its Used by row's empty end on a desktop" do
+    event = create(:event, group: member.group, address: member.group.address, name: "Tuesday rehearsal")
+    sign_in_as member.user
+    resize_to [ 1280, 800 ]
+
+    visit address_path(member.group.address)
+    x, y = settled.find("section[aria-labelledby='used_by'] li").evaluate_script("(box => [ box.right - 8, box.top + box.height / 2 ])(this.getBoundingClientRect())")
+    page.driver.browser.mouse.click(x:, y:)
+
+    expect(page).to have_current_path group_event_path(member.group, event)
+  end
+
+  # WHY: GHI-576 AC4; the place screen with an event in Used by, whose row the name's link now covers.
+  it "draws Used by in light with no accessibility violations" do
+    create(:event, group: member.group, address: member.group.address, name: "Tuesday rehearsal")
+    sign_in_as member.user
+    prefer_colour_scheme :light
+
+    visit address_path(member.group.address)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(page).to have_css("section[aria-labelledby='used_by'] li a").and be_accessible
+  end
+
+  # WHY: GHI-576 AC4.
+  it "draws Used by in dark with no accessibility violations" do
+    create(:event, group: member.group, address: member.group.address, name: "Tuesday rehearsal")
+    sign_in_as member.user
+    prefer_colour_scheme :dark
+
+    visit address_path(member.group.address)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(page).to have_css("section[aria-labelledby='used_by'] li a").and be_accessible
+  end
 end
