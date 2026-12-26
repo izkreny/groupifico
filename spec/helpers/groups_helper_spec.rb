@@ -17,12 +17,17 @@ RSpec.describe GroupsHelper, type: :helper do
   describe "#members_line" do
     # WHY: GHI-682 AC2.
     it "says everyone is active when nobody is paused" do
-      expect(helper.members_line(active: 14, paused: 0)).to eq "14 members (all active)"
+      expect(helper.members_line({ "active" => 14 })).to eq "14 members (all active)"
     end
 
     # WHY: GHI-682 AC3.
     it "is the bare count for a group of one" do
-      expect(helper.members_line(active: 1, paused: 0)).to eq "1 member"
+      expect(helper.members_line({ "active" => 1 })).to eq "1 member"
+    end
+
+    # WHY: GHI-682 RF1. The statuses come from `Member.current`, so one added to that scope is counted and named with no change here.
+    it "counts and names every status it is given" do
+      expect(helper.members_line({ "active" => 2, "invited" => 1 })).to eq "3 members (2 active, 1 invited)"
     end
   end
 end

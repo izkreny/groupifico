@@ -12,15 +12,15 @@ module GroupsHelper
   end
 
   # WHY: a group of one says nothing about status, because its only member is always active: a group never loses its last active owner.
-  def members_line(active:, paused:)
-    total = active + paused
+  def members_line(counts)
+    total = counts.values.sum
 
     if total == 1
       "1 member"
-    elsif paused.zero?
+    elsif counts["active"] == total
       "#{total} members (all active)"
     else
-      "#{total} members (#{active} active, #{paused} paused)"
+      "#{total} members (#{counts.map { |status, count| "#{count} #{status}" }.join(", ")})"
     end
   end
 end

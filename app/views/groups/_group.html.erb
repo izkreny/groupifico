@@ -1,4 +1,4 @@
-<%# locals: (group:, active:, paused:, membership: nil) %>
+<%# locals: (group:, member_counts:, membership: nil) %>
 <%#
   One group on the index. The whole card is the link rather than a control inside it, so the tap
   target is the thing a finger aims at.
@@ -31,6 +31,6 @@
       <% end %>
     </h2>
 
-    <p class="text-meta"><%= members_line(active:, paused:) %></p>
+    <p class="text-meta"><%= members_line(member_counts) %></p>
   </div>
 <% end %>

@@ -1,6 +1,5 @@
-<%# locals: (group:, members:, owner:, paused:) %>
-<% counts = { active: members.count(&:active?), paused: members.count(&:paused?) } %>
+<%# locals: (group:, member_counts:, owner:, paused:) %>
 <div class="flex flex-col gap-2">
-  <%= render "groups/group", group:, membership: owner, **counts %>
-  <%= render "groups/group", group:, membership: paused, **counts %>
+  <%= render "groups/group", group:, member_counts:, membership: owner %>
+  <%= render "groups/group", group:, member_counts:, membership: paused %>
 </div>
