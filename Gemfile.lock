@@ -451,7 +451,7 @@ GEM
       net-sftp (>= 2.1.2)
       net-ssh (>= 2.8.0)
       ostruct
-    state_machines (0.306.0)
+    state_machines (0.306.1)
     state_machines-activemodel (0.300.0)
       activemodel (>= 8.1)
       state_machines (>= 0.300.0)
@@ -729,7 +729,7 @@ CHECKSUMS
   sqlite3 (2.11.0-x86_64-linux-gnu) sha256=4f38857684e582f7c9c1558666b9edcf953c6ada7539c9d349bcc9605fd4755b
   sqlite3 (2.11.0-x86_64-linux-musl) sha256=946104f0b4990a145ae7e8c492ef7a0cdb1c1b8c377e513f901f083e31d18cc0
   sshkit (1.25.1) sha256=be3f10b9d6eb0b44d5eaba3f7cbe41bc6bb894bce4339688ac20124391455b78
-  state_machines (0.306.0) sha256=3ac4b3930d7adf0e9c9e743b60ca51d5bd323ceb46cedf764abde9e85db144f6
+  state_machines (0.306.1) sha256=0c97aeb9cb3463b84d35d0298891ad79fa577660db8b1c4d4b3b8ddd06423cc8
   state_machines-activemodel (0.300.0) sha256=b062ea240ae6cb95f873d355d8dfb8c72d61fb7bbafe9df086298551bcb9d9a4
   state_machines-activerecord (0.305.0) sha256=d5cce00e63e7b1d3e372f4463d75b96f378776c53e210d754da3309c6a14fdb2
   state_machines-audit_trail (4.1.0) sha256=9d985137ffe204fbbefc48984941718a850a9960fcc32f3e38a4d3ab146a8158
