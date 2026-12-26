@@ -212,7 +212,7 @@
   <% end %>
 
   <%= render layout: "styleguides/section", locals: { title: "Group cards, owner and paused" } do %>
-    <%= render "styleguides/app_partials/group_cards", group: @group, owner: @owner, paused: @paused %>
+    <%= render "styleguides/app_partials/group_cards", group: @group, members: @members, owner: @owner, paused: @paused %>
   <% end %>
 
   <% if allowed_to?(:edit?, @group) %>

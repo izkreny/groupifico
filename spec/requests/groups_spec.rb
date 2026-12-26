@@ -237,32 +237,48 @@ RSpec.describe "Groups", type: :request do
         expect(response.body).not_to include ">paused<"
       end
 
-      # The reader is named as the event's creator deliberately: the event factory's `creator` is a
-      # member of the same group, so letting it build its own would add a third person to a count
-      # this example is about.
-      it "counts the group's people and names the day it next meets" do
-        freeze_time do
-          member = create(:member, group: create(:group))
-          create(:member, group: member.group)
-          create(:member, :inactive, group: member.group) # has left, so is not one of the people
-          create(:event, :gig, group: member.group, creator: member, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-          create(:member, user: member.user)
-          sign_in_as(member.user)
+      # WHY: GHI-682 AC1. Two groups of different sizes, so a card that showed the other group's count would fail.
+      it "counts each group's members, split into active and paused" do
+        member = create(:member, :active)
+        create(:member, :active, group: member.group)
+        create(:member, :paused, group: member.group)
+        other = create(:member, :active, user: member.user)
+        create(:member, :paused, group: other.group)
+        sign_in_as(member.user)
 
-          get groups_path
+        get groups_path
 
-          expect(response.body).to include "2 members · next: #{2.days.from_now.strftime('%a %-d %b')}"
-        end
+        expect(info_line(member.group)).to eq "3 members (2 active, 1 paused)"
+        expect(info_line(other.group)).to eq "2 members (1 active, 1 paused)"
       end
 
-      it "says nothing is scheduled for a group with no upcoming event" do
-        member = create(:member)
+      # WHY: GHI-682 AC4.
+      it "leaves invited and inactive members out of the counts" do
+        member = create(:member, :active)
+        create(:member, :active, group: member.group)
+        create(:member, :invited, group: member.group)
+        create(:member, :inactive, group: member.group)
         create(:member, user: member.user)
         sign_in_as(member.user)
 
         get groups_path
 
-        expect(response.body).to include "1 member · nothing scheduled"
+        expect(info_line(member.group)).to eq "2 members (all active)"
+      end
+
+      # WHY: GHI-682 N3. A card that counted its own members would send a query each.
+      it "counts the members of every card in one query" do
+        member = create(:member, :active)
+        create(:member, user: member.user)
+        create(:member, user: member.user)
+        sign_in_as(member.user)
+        statements = []
+
+        ActiveSupport::Notifications.subscribed(->(*, payload) { statements << payload[:sql] }, "sql.active_record") do
+          get groups_path
+        end
+
+        expect(statements.grep(/\ASELECT COUNT\(\*\).* FROM "members"/)).to contain_exactly(/GROUP BY "members"\."group_id", "members"\."status"/)
       end
     end
   end
@@ -1657,6 +1673,11 @@ RSpec.describe "Groups", type: :request do
 
       expect(response.body).not_to include "group_#{actor.group_id}"
     end
+  end
+
+  # The line under a group's name on its card on Your groups.
+  def info_line(group)
+    Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(group)} p").text.squish
   end
 
   # The ids of the hero cards the last response drew, in the order it drew them.

@@ -14,6 +14,8 @@ class GroupsController < ApplicationController
     # keyed by group, because a card that looked its own membership up would cost a query each -
     # the same association and the same preload the layout already makes for the switcher.
     @memberships = Current.user.current_memberships.preloaded.index_by(&:group_id)
+    # WHY: one query for every card, because a card that counted its own members would cost a query each.
+    @member_counts = Member.current.where(group: @groups).group(:group_id, :status).count
   end
 
   def show

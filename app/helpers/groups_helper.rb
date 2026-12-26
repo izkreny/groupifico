@@ -14,6 +14,19 @@ module GroupsHelper
     SEGMENT_ORDER.map { [ it.capitalize, it ] }
   end
 
+  # WHY: a group of one says nothing about status, because its only member is always active: a group never loses its last active owner.
+  def members_line(active:, paused:)
+    total = active + paused
+
+    if total == 1
+      "1 member"
+    elsif paused.zero?
+      "#{total} members (all active)"
+    else
+      "#{total} members (#{active} active, #{paused} paused)"
+    end
+  end
+
   # The index card's second fact: when this group next plays a gig, that it is playing one right now, or that it has none ahead. Gigs alone, because a weekly rehearsal would otherwise stand in for the date every card's reader is looking for. A day and no clock time, because a card in a list states that there is something on Tuesday and the screen behind it states at what hour - `EventsHelper` keeps the reading that carries both private for the same reason.
   #
   # The running case needs its own words rather than a date: `Group#featured_event` answers with a gig already under way where there is one, and "next: Tue 2 Sep" about a day that has arrived reads as a card that failed to refresh.

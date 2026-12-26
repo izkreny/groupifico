@@ -14,6 +14,18 @@ RSpec.describe GroupsHelper, type: :helper do
     end
   end
 
+  describe "#members_line" do
+    # WHY: GHI-682 AC2.
+    it "says everyone is active when nobody is paused" do
+      expect(helper.members_line(active: 14, paused: 0)).to eq "14 members (all active)"
+    end
+
+    # WHY: GHI-682 AC3.
+    it "is the bare count for a group of one" do
+      expect(helper.members_line(active: 1, paused: 0)).to eq "1 member"
+    end
+  end
+
   describe "#featured_event_line" do
     # `freeze_time` because `Group#featured_event` filters on the clock, so an example that names a
     # date without pinning now passes or fails on when the suite reaches this file.
