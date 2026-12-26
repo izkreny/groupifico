@@ -64,6 +64,31 @@ RSpec.describe "Changing a member's status history", type: :system do
     expect(page).to have_css "#status_history table td", text: "active"
   end
 
+  # WHY: #721 AC2, here and in the dark example below; the words' colour is what tells the kinds apart, since a soft alert of no kind still tints its background.
+  it "sets the unverified address warning in the light theme's warning colour" do
+    actor   = create(:member, :active, :members_administrator, :with_all_attributes)
+    invitee = create(:member, :invited, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    prefer_colour_scheme :light
+
+    visit new_group_member_status_change_path(invitee.group, invitee)
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(find(".alert", text: "has never signed in").evaluate_script("getComputedStyle(this).color")).to eq "rgb(103, 83, 1)"
+  end
+
+  it "sets the unverified address warning in the dark theme's warning colour" do
+    actor   = create(:member, :active, :members_administrator, :with_all_attributes)
+    invitee = create(:member, :invited, :with_all_attributes, group: actor.group)
+    sign_in_as actor.user
+    prefer_colour_scheme :dark
+
+    visit new_group_member_status_change_path(invitee.group, invitee)
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(find(".alert", text: "has never signed in").evaluate_script("getComputedStyle(this).color")).to eq "rgb(195, 169, 83)"
+  end
+
   # WHY: GHI-477 AC11; the browser's own `min` and `max` hold the date to its bounds, so the refusal a browser can reach is the owner's.
   it "draws a refused edit's message on its field" do
     owner = sole_owner_with_three_periods

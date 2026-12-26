@@ -37,6 +37,27 @@ RSpec.describe "Sending feedback", type: :system do
     expect(page).to be_accessible
   end
 
+  # WHY: #721 AC2, here and in the dark example below; the words' colour is what tells the kinds apart, since a soft alert of no kind still tints its background.
+  it "sets the hint atop the form in the light theme's info colour" do
+    sign_in_as create(:user)
+    prefer_colour_scheme :light
+
+    visit new_feedback_path
+
+    expect(rendered_colour_scheme).to eq "light"
+    expect(find(".alert", text: "Something looks wrong?").evaluate_script("getComputedStyle(this).color")).to eq "rgb(24, 90, 137)"
+  end
+
+  it "sets the hint atop the form in the dark theme's info colour" do
+    sign_in_as create(:user)
+    prefer_colour_scheme :dark
+
+    visit new_feedback_path
+
+    expect(rendered_colour_scheme).to eq "dark"
+    expect(find(".alert", text: "Something looks wrong?").evaluate_script("getComputedStyle(this).color")).to eq "rgb(121, 177, 224)"
+  end
+
   it "keeps a typed description when the member leaves the form and comes back" do
     sign_in_as create(:user)
 
