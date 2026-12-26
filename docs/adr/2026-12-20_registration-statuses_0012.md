@@ -6,7 +6,7 @@
 
 Accepted, 2026-12-21. Replaces, for `Registration`, the plan ADR 0008 makes under "The pattern carries over to `Event` and `Registration`", and ADR 0008's `## Amendments` points here.
 
-Records what #715 decided about what a registration holds. The owner settled each question on #716 after research on Mobbin and the web and an inventory of every reader of the column; the questions and their answers, Q1 to Q16, are under `## Settled` in `docs/plans/2026-12-20_GHI-715_evaluate-registration-statuses.md`.
+Records what #715 decided about what a registration holds. The owner settled each question on #716 after research on Mobbin and the web and an inventory of every reader of the column; the questions and their answers, Q1 to Q17, are under `## Settled` in `docs/plans/2026-12-20_GHI-715_evaluate-registration-statuses.md`.
 
 ## Context
 
@@ -41,7 +41,7 @@ One rule decides who owes an answer, where `Registration#response_due?`, `Event.
 
 ### A request is an email, stamped with its time
 
-`response_requested_at`, a nullable time, records when the last request went, and empty means none has. A request emails the member and sets the time. It may go to any active member on the list whose answer is `unanswered` or `maybe`, as often as needed, on an event still open to answers: Send again is the same action, and the bulk request reaches everyone who has not said yes or no.
+`answer_requested_at`, a nullable time, records when the last request went, and empty means none has. A request emails the member and sets the time. It may go to any active member on the list whose answer is `unanswered` or `maybe`, as often as needed, on an event still open to answers: Send again is the same action, and the bulk request reaches everyone who has not said yes or no.
 
 The time is what the roster's request dialog and the "Asked 3 days ago" line of #382 read, which `updated_at` stops carrying once an answer can overwrite the row.
 
@@ -51,7 +51,7 @@ The time is what the roster's request dialog and the "Asked 3 days ago" line of 
 
 The tally on the hero card, the event screen and the To do row draws `unanswered` as `question-mark-circle` in the page's ink, beside the coloured `yes`, `maybe` and `no`. The unconfirmed event status moves to `exclamation-circle`, since an unconfirmed event is waiting on somebody to confirm it, and so one glyph never carries two meanings on one card. The options were compared on [a design canvas](https://claude.ai/artifact/1agT5u3A5MhbgbwDA1hbPg).
 
-The roster draws only the `yes`, `maybe` and `no` icons, with no icon for `unanswered`, plus the paper plane wherever a request can be sent. The plane is muted while `response_requested_at` is empty and tinted in info once a request has gone. Every press asks for confirmation first, the first request included, because each one sends an email, and the dialog of a tinted plane says when the last one went.
+The roster draws only the `yes`, `maybe` and `no` icons, with no icon for `unanswered`, plus the paper plane wherever a request can be sent. The plane is muted while `answer_requested_at` is empty and tinted in info once a request has gone. Every press asks for confirmation first, the first request included, because each one sends an email, and the dialog of a tinted plane says when the last one went.
 
 ### After the event, the answer is whether they went
 
@@ -63,7 +63,7 @@ Once an event has ended, the same column says whether the member went, with only
 
 ### Existing rows and the import file
 
-The migration rewrites only `response_requested` rows, each to `unanswered` with `response_requested_at` taken from its `updated_at`. No `yes`, `maybe` or `no` row is touched.
+The migration rewrites only `response_requested` rows, each to `unanswered` with `answer_requested_at` taken from its `updated_at`. No `yes`, `maybe` or `no` row is touched.
 
 A group import file takes the new format only: an `answer` key holding `unanswered`, `yes`, `maybe` or `no`. An older file is converted before it is imported again. The form parameter is renamed with the column.
 
@@ -75,7 +75,7 @@ A group import file takes the new format only: an `answer` key holding `unanswer
 
 **Prompting only a member somebody has asked.** Not taken: a place on the list is the invitation, and a request is only the email.
 
-**A `response_requested` flag instead of a time.** Not taken: it costs the same column and loses the time two screens show.
+**An `answer_requested` flag instead of a time.** Not taken: it costs the same column and loses the time two screens show.
 
 **Keeping the name `status`.** Not taken: the column holds nothing but the answer, and `registration.status` beside `member.status` reads as one thing.
 
