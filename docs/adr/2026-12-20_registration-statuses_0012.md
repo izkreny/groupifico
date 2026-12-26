@@ -59,7 +59,7 @@ Once an event has ended, the same column says whether the member went, with only
 
 ### A history, without a state machine
 
-#480 keeps a row per answer change, with who made it and when, and no state machine: any answer may follow any other, so there are no transitions to refuse, and the one rule, an event still open to answers, stays a validation. When somebody was asked and how an answer moved are left to that history and to notifications (#147). ADR 0008's plan for `Event` stands.
+#480 keeps a row per answer change, with who made it and when, and no state machine: `yes`, `maybe` and `no` may follow one another freely, and the two rules, nobody setting an answer back to `unanswered` and an event still open to answers, stay validations. When somebody was asked and how an answer moved are left to that history and to notifications (#147). ADR 0008's plan for `Event` stands.
 
 ### Existing rows and the import file
 
