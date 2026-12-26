@@ -69,13 +69,13 @@ RSpec.describe "UserProfiles", type: :request do
 
     context "when successfully signed in" do
       # WHY: GHI-419 AC12, the banner drawn by the application layout as well as the sign-in pages' own.
-      it "shows a demo's banner" do
+      it "shows a demo's banner, offering no sign-up" do
         allow(Rails.configuration.x).to receive(:demo_banner).and_return(true)
         sign_in_as(create(:user))
 
         get edit_user_profile_path
 
-        expect(Nokogiri::HTML(response.body).at_css("#demo_banner a")["href"]).to eq "/mailbin"
+        expect(Nokogiri::HTML(response.body).css("#demo_banner a").pluck("href")).to eq [ "/mailbin" ]
       end
 
       it "shows no demo banner anywhere else" do

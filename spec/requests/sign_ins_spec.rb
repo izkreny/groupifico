@@ -75,14 +75,14 @@ RSpec.describe "SignIns", type: :request do
       end
 
       # WHY: GHI-419 AC12.
-      it "shows a demo's banner, linking to its mailbox" do
+      it "shows a demo's banner, linking to its mailbox and to sign-up" do
         allow(Rails.configuration.x).to receive(:demo_banner).and_return(true)
 
         get sign_in_path(token: SignInToken.mint(create(:user)))
 
         banner = Nokogiri::HTML(response.body).at_css("#demo_banner")
-        expect(banner.text.squish).to eq %(This is a demo with sample data. You MUST NOT use private email addresses! Use fake ones instead (e.g. alex@example.com), as all sent emails will end up in a public mailbox that anybody can read.)
-        expect([ banner.at_css("a").text, banner.at_css("a")["href"] ]).to eq [ "public mailbox", "/mailbin" ]
+        expect(banner.text.squish).to eq %(This is a demo with sample data. You MUST NOT use private email addresses! Use fake ones instead (e.g. alex@example.com), as all sent emails will end up in a public mailbox that anybody can read. Create your own group here.)
+        expect(banner.css("a").map { [ it.text, it["href"] ] }).to eq [ [ "public mailbox", "/mailbin" ], [ "here", new_sign_up_path ] ]
         expect([ banner.at_css("strong").text, banner.at_css("em").text ]).to eq [ "MUST NOT", "alex@example.com" ]
       end
 
