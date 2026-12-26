@@ -1378,6 +1378,20 @@ RSpec.describe "Events", type: :request do
     end
 
     context "when signed in as an owner" do
+      # WHY: GHI-523 AC2. An owner oversees the list, so a member who has left keeps their roster link.
+      it "links a member who has left on the roster to their screen" do
+        owner = create(:member, :active, :owner)
+        gone = create(:member, :inactive, group: owner.group, user: create(:user, :with_full_profile, first_name: "Dora", last_name: "Eck"))
+        event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        create(:registration, event:, member: gone, status: :yes)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        names = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(gone.registrations.sole, :roster)} td:first-child a[href='#{group_member_path(event.group, gone)}']")
+        expect(names.map(&:text)).to eq [ "Dora Eck" ]
+      end
+
       it "draws the event's facts under the pushed title" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
@@ -1450,7 +1464,7 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         fragment = Nokogiri::HTML(response.body)
-        ben, carla = [ "Ben Cole", "Carla Duke" ].map { fragment.at_xpath("//tr[td[text()='#{it}']]") }
+        ben, carla = [ "Ben Cole", "Carla Duke" ].map { fragment.at_xpath("//tr[td[normalize-space()='#{it}']]") }
         expect(ben.css("span[title]").map { it["title"] }).to eq [ "Spot reserved, no response requested yet" ]
         expect(ben.at_css("button[aria-label^='Request a response from Ben Cole']")["class"]).to include "text-icon-muted"
         expect(carla.css("span[title]")).to be_empty
@@ -1479,7 +1493,7 @@ RSpec.describe "Events", type: :request do
 
         travel_to(Time.zone.parse("2026-09-03 12:00")) { get group_event_path(event.group, event) }
 
-        carla = Nokogiri::HTML(response.body).at_xpath("//tr[td[text()='Carla Duke']]")
+        carla = Nokogiri::HTML(response.body).at_xpath("//tr[td[normalize-space()='Carla Duke']]")
         plane_form = carla.at_css("button[aria-label='Response requested from Carla Duke']").ancestors("form").first
         expect(carla.at_css("dialog").text.squish).to include "Ask Carla Duke again? The last request went out 2 days ago (1 Sep)."
         # WHY: a non-breaking space, so a phone never wraps the date between its day and its month.
@@ -1495,7 +1509,7 @@ RSpec.describe "Events", type: :request do
 
         get group_event_path(event.group, event)
 
-        ben = Nokogiri::HTML(response.body).at_xpath("//tr[td[text()='Ben Cole']]")
+        ben = Nokogiri::HTML(response.body).at_xpath("//tr[td[normalize-space()='Ben Cole']]")
         expect(ben.at_css("button[aria-label='Request a response from Ben Cole']")).to be_present
         expect(ben.at_css("dialog")).to be_nil
       end
@@ -1761,9 +1775,38 @@ RSpec.describe "Events", type: :request do
         expect(html.css("a[href='#{group_member_path(event.group, creator)}']").map(&:text)).to eq [ "Alice B." ]
       end
 
+      # WHY: GHI-523 AC1, AC2 and AC4. The roster names each member in full, clamped at two lines, so the name links to the member's screen, which draws it whole, and carries it whole in its title.
+      it "links each roster name to its member's screen, titled with the full name" do
+        member = create(:member, :active)
+        event = detailed_event(member)
+        ben = event.group.members.joins(user: :profile).find_by!(user_profiles: { first_name: "Ben" })
+        sign_in_as(member.user)
+
+        get group_event_path(event.group, event)
+
+        names = Nokogiri::HTML(response.body).css("tr[id^='roster_'] td:first-child a").map { [ it.text, it["title"], it["href"] ] }
+        expect(names).to include [ "Ben Cole", "Ben Cole", group_member_path(event.group, ben) ]
+      end
+
+      # WHY: GHI-523 AC2. A member who has left has a screen only the members who oversee the list may open, so to anyone else their roster name is plain text, clamped all the same.
+      it "names a member who has left on the roster without a link" do
+        member = create(:member, :active)
+        gone = create(:member, :inactive, group: member.group, user: create(:user, :with_full_profile, first_name: "Dora", last_name: "Eck"))
+        event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        create(:registration, event:, member: gone, status: :yes)
+        sign_in_as(member.user)
+
+        get group_event_path(event.group, event)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.css("##{ActionView::RecordIdentifier.dom_id(gone.registrations.sole, :roster)} td:first-child span[title]").map(&:text)).to eq [ "Dora Eck" ]
+        expect(html.css("a[href='#{group_member_path(event.group, gone)}']")).to be_empty
+      end
+
       # The owner's rows with every control gone: the order is `Event#roster`'s, asserted here only
       # as far as that this screen draws it, and a reserved row carries the bookmark because a
       # member's view has no paper plane to read the state from.
+      # WHY: GHI-523 AC5, which clamps each name without changing the order.
       it "draws the same rows in roster order as status icons, with nothing to press" do
         member = create(:member, :active, user: create(:user, first_name: "Dora"))
         event = detailed_event(member)

@@ -381,34 +381,33 @@ RSpec.describe "The event detail", type: :system do
   end
 
   # WHY: #368; the roster's name cell wraps a long name, so the row's pills stay inside the card.
-  it "fits the list inside the card on a phone when a member's name is long and one-word" do
-    owner = create(:member, :active, :owner)
-    long = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
-    event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    create(:registration, event:, member: long, status: :reserved)
+  # WHY: GHI-523 AC4 and AC7. The name links to the member's screen, which draws it whole, so a name with no space or hyphen breaks inside its cell and clamps at two lines.
+  it "clamps a long one-word name at two lines and fits the list inside the card on a phone" do
+    owner, event, long = long_named_roster(first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious")
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
     visit group_event_path(event.group, event)
     open_roster
 
+    expect(clamped_lines("##{roster_row(long)} td:first-child a")).to eq 2
     expect(gap_to_row_end("##{roster_row(long)} [aria-label^='No for']", ".card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
   end
 
-  it "fits the list inside the card on a phone when a member's name is long and multi-word" do
-    owner = create(:member, :active, :owner)
-    long = create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))
-    event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    create(:registration, event:, member: long, status: :reserved)
+  # WHY: GHI-523 AC4.
+  it "clamps a long multi-word name at two lines and fits the list inside the card on a phone, with no accessibility violations" do
+    owner, event, long = long_named_roster(first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe")
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
     visit group_event_path(event.group, event)
     open_roster
 
+    expect(clamped_lines("##{roster_row(long)} td:first-child a")).to eq 2
     expect(gap_to_row_end("##{roster_row(long)} [aria-label^='No for']", ".card-body")).to be >= 0
     expect(horizontal_overflow).to eq 0
+    expect(page).to be_accessible
   end
 
   # WHY: #368; the plane's dialog names the member in its heading, so it wraps a long name inside the box, read off the box's own scroll width because the dialog sits in the top layer, outside the document's.
@@ -1984,6 +1983,16 @@ RSpec.describe "The event detail", type: :system do
     create(:registration, event:, member: carla, status: :response_requested)
 
     [ owner, event, ben ]
+  end
+
+  # An open event whose roster holds one member under the given name, reserved, read by the group's owner.
+  def long_named_roster(first_name:, last_name:)
+    owner = create(:member, :active, :owner)
+    long = create(:member, :active, group: owner.group, user: create(:user, first_name:, last_name:))
+    event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    create(:registration, event:, member: long, status: :reserved)
+
+    [ owner, event, long ]
   end
 
   # An open event nobody is on yet, in a group of two active members.

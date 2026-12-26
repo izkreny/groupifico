@@ -14,9 +14,9 @@
     </div>
   </div>
 
-  <%# WHY: the name's link is stretched over the whole row, daisyUI's `list-row` being its positioned container, so pressing anywhere on it opens the member while a screen reader still meets one link; the plane, Call and Email are each lifted above that overlay with `relative z-1`, so the gaps between them still open the member. %>
+  <%# WHY: the name's link is stretched over the whole row, daisyUI's `list-row` being its positioned container, so pressing anywhere on it opens the member while a screen reader still meets one link; the plane, Call and Email are each lifted above that overlay with `relative z-1`, so the gaps between them still open the member. The link is also the element `trimmed` clamps at two lines, since the member's screen draws the name whole, and the clamp's `overflow: hidden` leaves the overlay alone, because the overlay's containing block is the row rather than the link. %>
   <div id="<%= dom_id member %>" class="flex flex-col gap-1">
-    <%= link_to name, group_member_path(member.group, member), class: "link link-hover after:absolute after:inset-0", data: { load_more_target: "name" } %>
+    <%= trimmed name, :a, lines: 2, href: group_member_path(member.group, member), class: "link link-hover after:absolute after:inset-0", data: { load_more_target: "name" } %>
 
     <div class="flex flex-wrap gap-1">
       <%= render "members/roles", member: %>
