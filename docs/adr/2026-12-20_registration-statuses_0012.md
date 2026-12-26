@@ -49,7 +49,7 @@ The time is what the roster's request dialog and the "Asked 3 days ago" line of 
 
 ### What the screens draw
 
-The tally on the hero card, the event screen and the To do row draws `unanswered` as `question-mark-circle` in the page's ink, beside the coloured `yes`, `maybe` and `no`. The unconfirmed event status moves to `exclamation-circle`, since an unconfirmed event is waiting on somebody to confirm it, and so one glyph never carries two meanings on one card. The options were compared on [a design canvas](https://claude.ai/artifact/1agT5u3A5MhbgbwDA1hbPg).
+The tally on the hero card, the event screen and the To do row draws `unanswered` as `question-mark-circle` in the page's ink, beside the coloured `yes`, `maybe` and `no`. The unconfirmed event status moves to `exclamation-circle`, since an unconfirmed event is waiting on somebody to confirm it, and so one glyph never carries two meanings on one card. The options were compared on a design canvas.
 
 The roster draws only the `yes`, `maybe` and `no` icons, with no icon for `unanswered`, plus the paper plane wherever a request can be sent. The plane is muted while `answer_requested_at` is empty and tinted in info once a request has gone. Every press asks for confirmation first, the first request included, because each one sends an email, and the dialog of a tinted plane says when the last one went.
 
