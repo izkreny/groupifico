@@ -8,8 +8,8 @@ Rails.application.routes.draw do
   # Two singular resources mirroring the sign-in pair, and split for the same reason: requesting a
   # link and redeeming one are different actions with different guards. `resource :sign_up` is the
   # counterpart of `resource :session`, and `resource :sign_up_confirmation` of `resource :sign_in`.
-  # WHY: nobody who is not signed in may create a group in production until the owner opens sign-up; the controllers, views and mailer stay, so reopening it is deleting this guard - #422.
-  if Rails.env.local?
+  # WHY: nobody who is not signed in may create a group in production until the owner opens sign-up; the controllers, views and mailer stay, so reopening it is deleting this guard - #422. Demo draws it too, since its mail lands in the public mailbox rather than anybody's inbox.
+  if Rails.env.local? || Rails.env.demo?
     resource :sign_up, only: %i[ new create ]
     resource :sign_up_confirmation, only: %i[ show create ]
   end
@@ -84,6 +84,9 @@ Rails.application.routes.draw do
 
   # The icon browser the `rails_icons` generator would mount unconditionally. It lists every synced glyph and answers to anyone, so it is development-only here.
   mount RailsIcons::Engine, at: "/rails_icons" if Rails.env.development?
+
+  # Every email the app sent, caught rather than delivered. Demo's is public, which is fine because it only ever holds sample addresses.
+  mount Mailbin::Engine, at: "/mailbin" if Rails.env.development? || Rails.env.demo?
 
   # Every shared partial on one page, drawn from sample records rather than anybody's data, so it is a developer's page and nobody else's. Test as well, because `spec/styleguide` drives it in a browser.
   #

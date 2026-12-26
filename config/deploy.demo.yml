@@ -1,0 +1,26 @@
+# The sample data at demo.groupifico.com, beside production on the same server, read over config/deploy.yml when a command passes `-d demo`. A hash here merges into the base file's, and a list replaces the base file's whole.
+
+# WHY: its own service, image and volume, because Kamal names containers after the service, refuses an image whose service label differs, and would otherwise mount production's databases.
+service: groupifico-demo
+image: izkreny/groupifico-demo
+
+proxy:
+  hosts:
+    - demo.groupifico.com
+
+volumes:
+  - "groupifico_demo_storage:/rails/storage"
+
+env:
+  clear:
+    RAILS_ENV: demo
+
+# WHY: the first boot seeds before Puma answers, and a boot stopped mid-seed rolls the seeds back and leaves a database the retry will not seed.
+deploy_timeout: 120
+
+builder:
+  args:
+    RAILS_GROUPS: demo
+
+aliases:
+  reseed: app exec --reuse "bin/rails demo:reseed"

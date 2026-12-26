@@ -194,4 +194,29 @@ RSpec.describe "SignUps", type: :request do
       expect { routes.recognize_path("/sign_up", method: :post) }.to raise_error ActionController::RoutingError
     end
   end
+
+  # WHY: drawn the same way as the production pair above, with `Rails.env` answering demo, which `config/routes.rb` opens sign-up to beside development and test; a demo route set also mounts Mailbin, which test never loads, so a bare Rack app stands in for its engine.
+  describe "its routes in demo" do
+    before { stub_const("Mailbin::Engine", ->(_env) { [ 200, {}, [] ] }) }
+
+    it "draws the form and requesting a link" do
+      routes = ActionDispatch::Routing::RouteSet.new
+      allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("demo"))
+      allow(Rails.application).to receive(:routes).and_return(routes)
+
+      load Rails.root.join("config/routes.rb")
+
+      expect([ routes.recognize_path("/sign_up/new"), routes.recognize_path("/sign_up", method: :post) ].pluck(:action)).to eq %w[ new create ]
+    end
+
+    it "draws the confirmation page and redeeming it" do
+      routes = ActionDispatch::Routing::RouteSet.new
+      allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("demo"))
+      allow(Rails.application).to receive(:routes).and_return(routes)
+
+      load Rails.root.join("config/routes.rb")
+
+      expect([ routes.recognize_path("/sign_up_confirmation"), routes.recognize_path("/sign_up_confirmation", method: :post) ].pluck(:action)).to eq %w[ show create ]
+    end
+  end
 end
