@@ -8,8 +8,8 @@ Rails.application.routes.draw do
   # Two singular resources mirroring the sign-in pair, and split for the same reason: requesting a
   # link and redeeming one are different actions with different guards. `resource :sign_up` is the
   # counterpart of `resource :session`, and `resource :sign_up_confirmation` of `resource :sign_in`.
-  # WHY: nobody who is not signed in may create a group in production until the owner opens sign-up; the controllers, views and mailer stay, so reopening it is deleting this guard - #422.
-  if Rails.env.local?
+  # WHY: nobody who is not signed in may create a group in production until the owner opens sign-up; the controllers, views and mailer stay, so reopening it is deleting this guard - #422. Demo draws it too, since its mail lands in the public mailbox rather than anybody's inbox.
+  if Rails.env.local? || Rails.env.demo?
     resource :sign_up, only: %i[ new create ]
     resource :sign_up_confirmation, only: %i[ show create ]
   end
