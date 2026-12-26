@@ -17,10 +17,9 @@ module GroupsHelper
 
     if total == 1
       "1 member"
-    elsif counts["active"] == total
-      "#{total} members (all active)"
     else
-      "#{total} members (#{counts.map { |status, count| "#{count} #{status}" }.join(", ")})"
+      breakdown = counts["active"] == total ? "all active" : counts.map { |status, count| "#{count} #{status}" }.join(", ")
+      safe_join [ "#{total} members ", tag.span("(#{breakdown})", class: "text-muted") ]
     end
   end
 end
