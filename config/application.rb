@@ -48,6 +48,9 @@ module Groupifico
     # WHY: development and production would share the private feedback repository and its `[F<id>]` markers while numbering feedback apart, so only production and test file issues; `production.rb` and `test.rb` turn it on.
     config.x.file_feedback = false
 
+    # WHY: an unset `config.x` key answers an empty, truthy options hash rather than nil, which would draw the demo banner everywhere, so it is declared off here and `config/environments/demo.rb` alone turns it on.
+    config.x.demo_banner = false
+
     # WHY: an unset `config.x` key answers an empty, truthy options hash rather than nil, so the element picker's switch is declared off here and `config/environments/development.rb` alone turns it on.
     config.x.picks_file = nil
 

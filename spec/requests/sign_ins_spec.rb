@@ -73,6 +73,24 @@ RSpec.describe "SignIns", type: :request do
         expect(response).to redirect_to new_session_path
         expect(flash[:alert]).to eq(SignInsController::INVALID_LINK)
       end
+
+      # WHY: GHI-419 AC12.
+      it "shows a demo's banner, linking to its mailbox and to sign-up" do
+        allow(Rails.configuration.x).to receive(:demo_banner).and_return(true)
+
+        get sign_in_path(token: SignInToken.mint(create(:user)))
+
+        banner = Nokogiri::HTML(response.body).at_css("#demo_banner")
+        expect(banner.text.squish).to eq %(This is a demo with sample data. You MUST NOT use private email addresses! Use fake ones instead (e.g. owner.one@example.com to sign in as owner with all privileges), as all sent emails will end up in a public mailbox that anybody can read. Create your own group here.)
+        expect(banner.css("a").map { [ it.text, it["href"] ] }).to eq [ [ "public mailbox", "/mailbin" ], [ "here", new_sign_up_path ] ]
+        expect([ banner.at_css("strong").text, banner.at_css("em").text ]).to eq [ "MUST NOT", "owner.one@example.com" ]
+      end
+
+      it "shows no demo banner anywhere else" do
+        get sign_in_path(token: SignInToken.mint(create(:user)))
+
+        expect(Nokogiri::HTML(response.body).at_css("#demo_banner")).to be_nil
+      end
     end
 
     context "when already signed in" do

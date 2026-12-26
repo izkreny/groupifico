@@ -9,7 +9,7 @@ namespace :mailpace do
     email = args[:email]
     abort "Usage: bin/rails 'mailpace:smoke[you@example.com]'" if email.blank?
 
-    # Development configures no delivery method at all, so both of these are the task's to set.
+    # Development delivers to Mailbin rather than to MailPace, so both of these are the task's to set.
     # `raise_delivery_errors` above all: development turns it off, which would swallow a rejected
     # token and let this task report success on a message MailPace never accepted.
     ActionMailer::Base.delivery_method       = :mailpace
