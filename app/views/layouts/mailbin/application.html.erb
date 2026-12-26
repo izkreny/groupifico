@@ -1,0 +1,18 @@
+<%# WHY: replaces the Mailbin engine's own layout, which Rails looks up in the app first, so the mailbox wears the app's theme. It links the app's stylesheets rather than overriding the engine's `mailbin/application.css`, because `stylesheet_link_tag :app` takes every file under app/assets and an override there would land on every page; the `mailbin` class scopes the rules in app/assets/tailwind/application.css to this layout. %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title>Mailbin</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags "application", importmap: Mailbin.importmap %>
+  </head>
+
+  <body class="mailbin">
+    <div class="w-full max-w-5xl mx-auto p-4">
+      <%= yield %>
+    </div>
+  </body>
+</html>
