@@ -53,6 +53,18 @@ RSpec.describe "Members", type: :request do
         expect(links.map(&:text)).to eq [ "Ana Horvat" ]
       end
 
+      # WHY: GHI-523 AC3 and AC4. The name is clamped at two lines, so its link carries the whole name in its title.
+      it "titles each row's name link with the member's full name" do
+        member = create(:member, :active)
+        other  = create(:member, group: member.group, user: create(:user, first_name: "Maximilijan-Aleksandar", last_name: "Konstantinović-Hadžiabdulahović"))
+        sign_in_as(member.user)
+
+        get group_members_path(member.group)
+
+        links = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(other, :row)} a[href='#{group_member_path(member.group, other)}']")
+        expect(links.map { it["title"] }).to eq [ "Maximilijan-Aleksandar Konstantinović-Hadžiabdulahović" ]
+      end
+
       it "does not say who has not signed in yet" do
         member = create(:member, :active)
         create(:member, group: member.group, user: create(:user, first_signed_in_at: nil))
@@ -63,7 +75,7 @@ RSpec.describe "Members", type: :request do
         expect(response.body).not_to include "not signed in yet"
       end
 
-      # WHY: GHI-614 AC1.
+      # WHY: GHI-614 AC1, and GHI-523 AC5, which clamps each name without changing the order.
       it "lists the members on the Active tab in Croatian alphabetical order" do
         reader = create(:member, :active, user: create(:user, first_name: "Ana", last_name: "Ljubić"))
         create(:member, group: reader.group, user: create(:user, first_name: "Ana", last_name: "Čačić"))

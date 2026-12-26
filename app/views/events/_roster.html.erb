@@ -55,7 +55,15 @@
         <% roster.each do |registration| %>
           <% name = registration.member.full_name %>
           <tr id="<%= dom_id registration, :roster %>">
-            <td class="px-0 py-2 wrap-anywhere"><%= name %></td>
+            <td class="px-0 py-2">
+              <%# WHY: clamped at two lines rather than wrapped whole, because the name links to the member's screen, which draws it whole; `wrap-anywhere` breaks a name with no space or hyphen inside those two lines instead of running it past the column. Only the name links, never the row, which holds the answer and request buttons. %>
+              <%# WHY: a member whose screen is closed to the reader, one who has left read by someone who may not oversee the list, is unlinked and clamped all the same, as `EventsHelper#event_credits` draws them, because the members who may open that screen can tell them the rest. %>
+              <% if allowed_to?(:show?, registration.member) %>
+                <%= trimmed name, :a, lines: 2, href: group_member_path(event.group, registration.member), class: "link link-hover wrap-anywhere" %>
+              <% else %>
+                <%= trimmed name, lines: 2, class: "wrap-anywhere" %>
+              <% end %>
+            </td>
 
             <td class="px-0 py-2">
               <%# WHY: one strip at one gap, so every status icon on the row sits the same distance from its neighbours whichever controls the reader gets. %>
