@@ -81,9 +81,9 @@ RSpec.describe "SignIns", type: :request do
         get sign_in_path(token: SignInToken.mint(create(:user)))
 
         banner = Nokogiri::HTML(response.body).at_css("#demo_banner")
-        expect(banner.text.squish).to eq %(This is a demo with sample data. You MUST NOT use private email addresses! Use fake ones instead (e.g. alex@example.com), as all sent emails will end up in a public mailbox that anybody can read. Create your own group here.)
+        expect(banner.text.squish).to eq %(This is a demo with sample data. You MUST NOT use private email addresses! Use fake ones instead (e.g. owner.one@example.com to sign in as owner with all privileges), as all sent emails will end up in a public mailbox that anybody can read. Create your own group here.)
         expect(banner.css("a").map { [ it.text, it["href"] ] }).to eq [ [ "public mailbox", "/mailbin" ], [ "here", new_sign_up_path ] ]
-        expect([ banner.at_css("strong").text, banner.at_css("em").text ]).to eq [ "MUST NOT", "alex@example.com" ]
+        expect([ banner.at_css("strong").text, banner.at_css("em").text ]).to eq [ "MUST NOT", "owner.one@example.com" ]
       end
 
       it "shows no demo banner anywhere else" do
