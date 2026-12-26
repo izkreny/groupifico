@@ -2,7 +2,7 @@ require "rails_helper"
 require "open3"
 
 RSpec.describe "app/assets/tailwind/application.css" do
-  # WHY: the image ships without `spec/`, and `docs/` names some of these classes in old plans, so either folder left in would keep this green while the app itself never spells a name out.
+  # WHY: the specs assert these class names and old plans in `docs/` mention some, so either folder left in would keep this green while the app itself never spells a name out.
   def compile_without_specs_and_docs
     input = <<~CSS
       @import "#{Rails.root.join("app/assets/tailwind/application.css")}";
