@@ -2,6 +2,9 @@
 
 @source not "./daisyui{,*}.mjs";
 
+/* WHY: a class name only a spec writes would style the browser suite's pages and be missing from the image, which ships without most of `spec/`. */
+@source not "../../../spec";
+
 /* The organic theme, #257: light by default and dark for `prefers-color-scheme: dark`. Every value,
    and the contrast each one was measured at, is in that issue, except the light theme's four status
    colours and warning content and the dark theme's warning and error, which #364 set for soft alerts
