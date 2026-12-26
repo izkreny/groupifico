@@ -51,6 +51,8 @@ Every issue except an epic carries a milestone, so `gh issue list --milestone` a
 
 An epic never carries one. It is a context container, grouping issues by what they are part of, while a milestone is a release, grouping them by when they ship, and an epic's children routinely ship in different releases. This overrides the tracker skill's advice to milestone the epic too.
 
+Where a milestone's description has `## Track` sections, `.github/workflows/milestone-tracks.yml` keeps their boxes, so no agent edits a box by hand. It ticks an issue's line when the issue closes, unticks it when the issue reopens, and adds a closed issue with no line, ticked, under `## Done outside the tracks`. Placing a new issue into a track and renumbering the list stay manual.
+
 ## CI check-run names
 
 `main` requires exactly these: `lint`, `scan_js`, `scan_ruby`, `test`. Requiring anything beyond them is a decision rather than a default.
