@@ -13,7 +13,8 @@ require "rails_helper"
 # WHY: every member here holds a second current group, since a member of exactly one is taken straight to it rather than shown this screen (#498).
 RSpec.describe "The groups index", type: :system do
   it "paints in light when the device prefers light" do
-    member = create(:member)
+    # WHY: a group of two, because a group of one draws no muted brackets for axe to measure.
+    member = create(:member, group: create(:member).group)
     create(:member, user: member.user)
     sign_in_as member.user
     prefer_colour_scheme :light
@@ -35,7 +36,8 @@ RSpec.describe "The groups index", type: :system do
   # identical to the surface the matcher composites against, so a correctly painted page scores 1.0
   # and reads as painting nothing.
   it "paints in dark when the device prefers dark" do
-    member = create(:member)
+    # WHY: a group of two, because a group of one draws no muted brackets for axe to measure.
+    member = create(:member, group: create(:member).group)
     create(:member, user: member.user)
     sign_in_as member.user
     prefer_colour_scheme :dark

@@ -18,6 +18,7 @@ class StyleguidesController < ApplicationController
     @missing = missing_records
 
     if @missing.empty?
+      @member_counts = @group.current_members.group(:status).order(:status).count
       flash.now[:notice] = "Event was successfully updated."
       flash.now[:info]   = "This event is concluded, so no response was requested."
       flash.now[:alert]  = "You are not allowed to do that."

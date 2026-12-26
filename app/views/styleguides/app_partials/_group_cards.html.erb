@@ -1,5 +1,5 @@
-<%# locals: (group:, owner:, paused:) %>
+<%# locals: (group:, member_counts:, owner:, paused:) %>
 <div class="flex flex-col gap-2">
-  <%= render "groups/group", group:, membership: owner %>
-  <%= render "groups/group", group:, membership: paused %>
+  <%= render "groups/group", group:, member_counts:, membership: owner %>
+  <%= render "groups/group", group:, member_counts:, membership: paused %>
 </div>
