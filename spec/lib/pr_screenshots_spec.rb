@@ -78,12 +78,19 @@ RSpec.describe PrScreenshots do
   end
 
   describe "the comment" do
-    it "opens with the disclaimer and the via line, then the intro, then the sections in order" do
-      expect(comment.body).to start_with "> 🤖 Written by AI --- read/modified by izkreny! 🤓\n>\n> via `bin/pr-screenshots`, screenshots per criterion\n\nSeen as an owner, on the development data.\n\n### AC1, AC3 - the dialog opens\n\n"
+    let(:body) { comment.body(head: "6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9") }
+
+    # WHY: GHI-666 AC2.
+    it "names the head After was served from, in full so that GitHub links it" do
+      expect(body).to include "\n\nAfter is served from 6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9.\n\n"
+    end
+
+    it "opens with the disclaimer and the via line, then the head, then the intro, then the sections in order" do
+      expect(body).to start_with "> 🤖 Written by AI --- read/modified by izkreny! 🤓\n>\n> via `bin/pr-screenshots`, screenshots per criterion\n\nAfter is served from 6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9.\n\nSeen as an owner, on the development data.\n\n### AC1, AC3 - the dialog opens\n\n"
     end
 
     it "draws a shot state as a Before/After table of local images, each over its route path" do
-      expect(comment.body).to include <<~MARKDOWN
+      expect(body).to include <<~MARKDOWN
         | | Before | After |
         | --- | --- | --- |
         | Desktop | ![Before, desktop: no dialog](./s1-before-desktop.png)<br>`/groups/:group_id/events/:id` | ![After, desktop: the dialog](./s1-after-desktop.png)<br>`/groups/:group_id/events/:id` |
@@ -92,15 +99,15 @@ RSpec.describe PrScreenshots do
     end
 
     it "names each image by its side and size where the state gives no alt text" do
-      expect(comment.body).to include "| Desktop | ![Before, desktop](./s2-before-desktop.png)<br>`/session/new` | ![After, desktop](./s2-after-desktop.png)<br>`/session/new` |"
+      expect(body).to include "| Desktop | ![Before, desktop](./s2-before-desktop.png)<br>`/session/new` | ![After, desktop](./s2-after-desktop.png)<br>`/session/new` |"
     end
 
     it "puts a state's before text in the Before cell instead of an image" do
-      expect(comment.body).to include "| Phone | No such screen before this branch. | ![After, phone](./s3-after-phone.png)<br>`/groups/:id/history` |"
+      expect(body).to include "| Phone | No such screen before this branch. | ![After, phone](./s3-after-phone.png)<br>`/groups/:id/history` |"
     end
 
     it "draws a section's text under its heading, and a section without a url as prose alone" do
-      expect(comment.body).to include("### AC1, AC3 - the dialog opens\n\nThe dialog asks before it cancels.\n\n| |")
+      expect(body).to include("### AC1, AC3 - the dialog opens\n\nThe dialog asks before it cancels.\n\n| |")
         .and end_with("### AC5 - members who may not cancel\n\nAn absence, proven by `spec/requests/events_spec.rb`.\n")
     end
 

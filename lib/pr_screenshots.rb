@@ -99,9 +99,9 @@ module PrScreenshots
 
     def shots = sections.filter_map(&:shot)
 
-    def body
+    def body(head:)
       parts = sections.map { |section| [ "### #{section.heading}", section.text, section.shot&.table ].compact.join("\n\n") }
-      [ HEADER, intro, *parts ].compact.join("\n\n") + "\n"
+      [ HEADER, "After is served from #{head}.", intro, *parts ].compact.join("\n\n") + "\n"
     end
   end
 
@@ -145,7 +145,7 @@ module PrScreenshots
         puts "shot #{shot.heading}"
       end
 
-      File.write(File.join(shots, "comment.md"), comment.body)
+      File.write(File.join(shots, "comment.md"), comment.body(head:))
       post(File.join(shots, "comment.md"), comment.shots.flat_map(&:pngs).map { File.join(shots, it) })
     ensure
       @servers.each { stop(it) }
