@@ -228,6 +228,12 @@ RSpec.describe PrScreenshots do
       out.strip
     end
 
+    def create_repositories
+      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/work/db" ])
+      git("init", "--quiet", "--bare", "origin.git")
+      git("init", "--quiet", "work")
+    end
+
     def push_schema(version, to:)
       File.write(File.join(dir, "work/db/schema.rb"), "version: #{version}")
       git("-C", "work", "add", ".")
@@ -236,24 +242,21 @@ RSpec.describe PrScreenshots do
       git("-C", "work", "rev-parse", "HEAD")
     end
 
-    before do
-      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/work/db" ])
-      git("init", "--quiet", "--bare", "origin.git")
-      git("init", "--quiet", "work")
+    def run_while_gh_names(head)
+      git("clone", "--quiet", "--branch", "main", "origin.git", "checkout")
+      File.write("#{dir}/bin/gh", %(#!/bin/sh\necho '{"headRefOid":"#{head}","baseRefName":"main"}'\n), perm: 0o755)
+      File.write("#{dir}/states.yml", "sections: []")
+      described_class.new(pr: 1, states: "#{dir}/states.yml", checkout: "#{dir}/checkout", chromium: "/usr/bin/chromium")
     end
 
     # WHY: GHI-666 AC1. The schema differs in every commit because `call` then refuses before it serves anything, and its message names the two commits it was about to serve.
     it "serves After from the pushed head while gh still answers with the previous one" do
+      create_repositories
       base = push_schema(1, to: "refs/heads/main")
       previous = push_schema(2, to: "refs/pull/1/head")
       pushed = push_schema(3, to: "refs/pull/1/head")
-      git("clone", "--quiet", "--branch", "main", "origin.git", "checkout")
-      File.write("#{dir}/bin/gh", %(#!/bin/sh\necho '{"headRefOid":"#{previous}","baseRefName":"main"}'\n), perm: 0o755)
-      File.write("#{dir}/states.yml", "sections: []")
 
-      run = described_class.new(pr: 1, states: "#{dir}/states.yml", checkout: "#{dir}/checkout", chromium: "/usr/bin/chromium")
-
-      expect { run.call }.to raise_error(PrScreenshots::Error, /the merge base #{base[0, 7]} and the head #{pushed[0, 7]},/)
+      expect { run_while_gh_names(previous).call }.to raise_error(PrScreenshots::Error, /the merge base #{base[0, 7]} and the head #{pushed[0, 7]},/)
     end
   end
 end
