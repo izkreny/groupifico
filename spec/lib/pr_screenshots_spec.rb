@@ -203,4 +203,50 @@ RSpec.describe PrScreenshots do
       end
     end
   end
+
+  describe PrScreenshots::Run do
+    around do |example|
+      original = ENV.to_h.slice("CAPTURE_PATH", "PATH")
+      ENV["CAPTURE_PATH"] = __FILE__
+      ENV["PATH"] = "#{dir}/bin:#{original["PATH"]}"
+      example.run
+      ENV["CAPTURE_PATH"] = original["CAPTURE_PATH"]
+      ENV["PATH"] = original["PATH"]
+    end
+
+    def git(*args)
+      out, status = Open3.capture2e({ "GIT_CONFIG_GLOBAL" => File::NULL }, "git", "-c", "user.name=Spec", "-c", "user.email=spec@example.com", *args, chdir: dir)
+      raise out unless status.success?
+
+      out.strip
+    end
+
+    def push_schema(version, to:)
+      File.write(File.join(dir, "work/db/schema.rb"), "version: #{version}")
+      git("-C", "work", "add", ".")
+      git("-C", "work", "commit", "--quiet", "--message", "schema #{version}")
+      git("-C", "work", "push", "--quiet", "../origin.git", "HEAD:#{to}")
+      git("-C", "work", "rev-parse", "HEAD")
+    end
+
+    before do
+      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/work/db" ])
+      git("init", "--quiet", "--bare", "origin.git")
+      git("init", "--quiet", "work")
+    end
+
+    # WHY: GHI-666 AC1. The schema differs in every commit because `call` then refuses before it serves anything, and its message names the two commits it was about to serve.
+    it "serves After from the pushed head while gh still answers with the previous one" do
+      base = push_schema(1, to: "refs/heads/main")
+      previous = push_schema(2, to: "refs/pull/1/head")
+      pushed = push_schema(3, to: "refs/pull/1/head")
+      git("clone", "--quiet", "--branch", "main", "origin.git", "checkout")
+      File.write("#{dir}/bin/gh", %(#!/bin/sh\necho '{"headRefOid":"#{previous}","baseRefName":"main"}'\n), perm: 0o755)
+      File.write("#{dir}/states.yml", "sections: []")
+
+      run = described_class.new(pr: 1, states: "#{dir}/states.yml", checkout: "#{dir}/checkout", chromium: "/usr/bin/chromium")
+
+      expect { run.call }.to raise_error(PrScreenshots::Error, /the merge base #{base[0, 7]} and the head #{pushed[0, 7]},/)
+    end
+  end
 end

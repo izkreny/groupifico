@@ -153,11 +153,13 @@ module PrScreenshots
     end
 
     private
+      # WHY: `gh pr view` can still name the previous head for some seconds after a push, so git answers instead, and the head is fetched alone because FETCH_HEAD names the first ref of a fetch.
       def shas
-        pr = JSON.parse(run!("gh", "pr", "view", @pr.to_s, "--json", "headRefOid,baseRefName"))
-        run!("git", "fetch", "--quiet", REMOTE, pr["baseRefName"], "refs/pull/#{@pr}/head")
-        head = pr["headRefOid"]
-        [ head, run!("git", "merge-base", "#{REMOTE}/#{pr["baseRefName"]}", head).strip ]
+        base_ref = JSON.parse(run!("gh", "pr", "view", @pr.to_s, "--json", "baseRefName"))["baseRefName"]
+        run!("git", "fetch", "--quiet", REMOTE, base_ref)
+        run!("git", "fetch", "--quiet", REMOTE, "refs/pull/#{@pr}/head")
+        head = run!("git", "rev-parse", "FETCH_HEAD").strip
+        [ head, run!("git", "merge-base", "#{REMOTE}/#{base_ref}", head).strip ]
       end
 
       def refuse_unless_same_schema(base, head)
