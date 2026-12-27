@@ -107,6 +107,16 @@ RSpec.describe "The place screen", type: :system do
     expect(page).to have_current_path edit_address_path(member.group.address)
   end
 
+  # WHY: GHI-564 AC2.
+  it "lands on the group's home from the back chevron" do
+    sign_in_as member.user
+
+    visit address_path(member.group.address)
+    click_link "Back"
+
+    expect(page).to have_current_path group_path(member.group)
+  end
+
   it "lands on an event from Used by" do
     event = create(:event, group: member.group, address: member.group.address, name: "Tuesday rehearsal")
     sign_in_as member.user
