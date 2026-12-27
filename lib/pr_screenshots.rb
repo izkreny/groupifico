@@ -135,6 +135,7 @@ module PrScreenshots
       shots = File.join(@out, "shots")
       FileUtils.rm_rf([ shots, export_dir("before"), export_dir("after") ])
       FileUtils.mkdir_p(shots)
+      File.write(File.join(shots, "comment.md"), comment.body(head:))
 
       sides = { "before" => base, "after" => head }.map { |name, sha| export(name, sha, key) }
       sides.each { serve(it) }
@@ -145,7 +146,6 @@ module PrScreenshots
         puts "shot #{shot.heading}"
       end
 
-      File.write(File.join(shots, "comment.md"), comment.body(head:))
       post(File.join(shots, "comment.md"), comment.shots.flat_map(&:pngs).map { File.join(shots, it) })
     ensure
       @servers.each { stop(it) }

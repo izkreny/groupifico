@@ -229,7 +229,8 @@ RSpec.describe PrScreenshots do
     end
 
     def create_repositories
-      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/work/db" ])
+      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/work/db", "#{dir}/work/config" ])
+      FileUtils.touch("#{dir}/work/config/.keep")
       git("init", "--quiet", "--bare", "origin.git")
       git("init", "--quiet", "work")
     end
@@ -237,7 +238,7 @@ RSpec.describe PrScreenshots do
     def push_schema(version, to:)
       File.write(File.join(dir, "work/db/schema.rb"), "version: #{version}")
       git("-C", "work", "add", ".")
-      git("-C", "work", "commit", "--quiet", "--message", "schema #{version}")
+      git("-C", "work", "commit", "--quiet", "--allow-empty", "--message", "schema #{version}")
       git("-C", "work", "push", "--quiet", "../origin.git", "HEAD:#{to}")
       git("-C", "work", "rev-parse", "HEAD")
     end
@@ -257,6 +258,19 @@ RSpec.describe PrScreenshots do
       pushed = push_schema(3, to: "refs/pull/1/head")
 
       expect { run_while_gh_names(previous).call }.to raise_error(PrScreenshots::Error, /the merge base #{base[0, 7]} and the head #{pushed[0, 7]},/)
+    end
+
+    # WHY: GHI-666 AC2. The throwaway commits carry no Gemfile, so `call` stops at the first export's `bundle check`, after it has written the comment and before it starts a server.
+    it "writes the comment it will post with the pushed head in it" do
+      create_repositories
+      push_schema(1, to: "refs/heads/main")
+      previous = push_schema(1, to: "refs/pull/1/head")
+      pushed = push_schema(1, to: "refs/pull/1/head")
+      run = run_while_gh_names(previous)
+      File.write("#{dir}/checkout/config/master.key", "key")
+
+      expect { run.call }.to raise_error(PrScreenshots::Error, /`bundle check` fails in the before export/)
+      expect(File.read("#{dir}/checkout/tmp/pr-screenshots/1/shots/comment.md")).to include "After is served from #{pushed}."
     end
   end
 end
