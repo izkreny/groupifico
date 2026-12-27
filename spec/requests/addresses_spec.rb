@@ -333,6 +333,18 @@ RSpec.describe "Addresses", type: :request do
         expect(document.at_css("header a[aria-label='Back']")["href"]).to eq address_path(address)
       end
 
+      # WHY: a `javascript:` URL can name this host, and as a link it would run in the page of whoever pressed it.
+      it "cancels and goes back to the place when told to run a script" do
+        address = create(:address)
+        sign_in_as(create(:member, :owner, group: create(:group, address:)).user)
+
+        get edit_address_path(address, return_to: "javascript://www.example.com/%0aalert(1)")
+        document = Nokogiri::HTML(response.body)
+
+        expect(document.at_xpath("//a[normalize-space()='Cancel']")["href"]).to eq address_path(address)
+        expect(document.at_css("header a[aria-label='Back']")["href"]).to eq address_path(address)
+      end
+
       # The form is asked of the rule its Save is, so a member who may only read the address is
       # refused it rather than offered a Save certain to fail.
       it "refuses the form to a member who may not correct the address" do

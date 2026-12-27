@@ -17,8 +17,9 @@ module Authentication
       resume_session
     end
 
+    # WHY: a path only, because views draw this as a link and `url_from` compares nothing but the host, so a `javascript:` URL naming this one would pass it.
     def return_to
-      url_from(params[:return_to])
+      url_from(params[:return_to]) if params[:return_to].to_s.start_with?("/")
     end
 
     def require_authentication
