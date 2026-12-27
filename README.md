@@ -180,7 +180,8 @@ erDiagram
   %% FK: member_id and event_id both ON DELETE CASCADE, ON UPDATE CASCADE
   REGISTRATION {
     %% ENUM status options: reserved | response_requested | yes | maybe | no. Default: reserved
-    INTEGER status "ENUM, NN"
+    INTEGER  status              "ENUM, NN"
+    DATETIME answer_requested_at "NULL"
   }
 
   %% Fields follow the ISO 20022 PostalAddress type
