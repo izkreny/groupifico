@@ -119,9 +119,9 @@ module EventsHelper
     members.map { [ it.full_name, it.id ] } + [ [ "nobody", "" ] ]
   end
 
-  # When a requested member was last asked, which the roster's Send again dialog states. It is `updated_at`, because a requested row changes no column but by being asked again, which touches it.
+  # When a requested member was last asked, which the roster's Send again dialog states.
   def response_requested_at(registration)
-    "#{time_ago_in_words(registration.updated_at)} ago (#{registration.updated_at.strftime("%-d %b")})"
+    "#{time_ago_in_words(registration.answer_requested_at)} ago (#{registration.answer_requested_at.strftime("%-d %b")})"
   end
 
   # WHY: the events list's head, set here once for the full list and for the next page "Load more" promotes into history, whose head Turbo merges into the list's, dropping what it lacks and swapping what differs. Never snapshotted, so Back asks the server for the list as it stands, the way Fizzy's card list does, rather than restoring the sheet's unapplied picks and a count that answering in place has since redrawn.
