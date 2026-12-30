@@ -1523,7 +1523,7 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         carla = Nokogiri::HTML(response.body).at_xpath("//tr[td[normalize-space()='Carla Duke']]")
-        expect(carla.at_css("dialog").text.squish).to include "Ask Carla Duke again? There is no record of when the last request went out."
+        expect(carla.at_css("dialog").text.squish).to include "Ask Carla Duke again? There is no record of a request going out."
       end
 
       it "draws no dialog on a held row, whose plane asks straight away" do
