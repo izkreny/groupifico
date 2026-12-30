@@ -41,8 +41,8 @@ No local spec can show whether GitHub itself updates `refs/pull/<n>/head` late a
 
 ## Open questions
 
-- ::Q1:: A state whose `steps` press a save writes to the real development database, as the comment on #666 records. No acceptance criterion covers it. Where should it be solved? 1. In an issue of its own (recommended, and what this plan assumes). 2. Here, by a rule in `.agents/gh-solo.md` that states never save. 3. Here, by giving each run a throwaway copy of the database.
+None.
 
 ## Settled
 
-None yet.
+- ::Q1:: Where should it be solved that a state whose `steps` press a save writes to the real development database? Here, by a throwaway copy: each export gets its own copy of `storage`, removed when the run ends.
