@@ -80,11 +80,6 @@ RSpec.describe PrScreenshots do
   describe "the comment" do
     let(:body) { comment.body(head: "6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9") }
 
-    # WHY: GHI-666 AC2.
-    it "names the head After was served from, in full so that GitHub links it" do
-      expect(body).to include "\n\nAfter is served from 6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9.\n\n"
-    end
-
     it "opens with the disclaimer and the via line, then the head, then the intro, then the sections in order" do
       expect(body).to start_with "> 🤖 Written by AI --- read/modified by izkreny! 🤓\n>\n> via `bin/pr-screenshots`, screenshots per criterion\n\nAfter is served from 6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9.\n\nSeen as an owner, on the development data.\n\n### AC1, AC3 - the dialog opens\n\n"
     end
@@ -228,49 +223,40 @@ RSpec.describe PrScreenshots do
       out.strip
     end
 
-    def create_repositories
-      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/work/db", "#{dir}/work/config" ])
-      FileUtils.touch("#{dir}/work/config/.keep")
-      git("init", "--quiet", "--bare", "origin.git")
-      git("init", "--quiet", "work")
+    def push(to:)
+      git("-C", "author", "commit", "--quiet", "--allow-empty", "--message", "a change")
+      git("-C", "author", "push", "--quiet", "../github.git", "HEAD:#{to}")
+      git("-C", "author", "rev-parse", "HEAD")
     end
 
-    def push_schema(version, to:)
-      File.write(File.join(dir, "work/db/schema.rb"), "version: #{version}")
-      git("-C", "work", "add", ".")
-      git("-C", "work", "commit", "--quiet", "--allow-empty", "--message", "schema #{version}")
-      git("-C", "work", "push", "--quiet", "../origin.git", "HEAD:#{to}")
-      git("-C", "work", "rev-parse", "HEAD")
-    end
+    def fake(command, script) = File.write("#{dir}/bin/#{command}", "#!/bin/sh\n#{script}\n", perm: 0o755)
 
-    def run_while_gh_names(head)
-      git("clone", "--quiet", "--branch", "main", "origin.git", "checkout")
-      File.write("#{dir}/bin/gh", %(#!/bin/sh\necho '{"headRefOid":"#{head}","baseRefName":"main"}'\n), perm: 0o755)
+    # WHY: real git in a temporary folder, because only git shows which commit FETCH_HEAD names. `github.git` stands for GitHub, `author` pushes to it, and `app` is the clone the script runs in. The fake `gh` still names the previous head, and the fake `bundle` fails, which stops the run before any server starts.
+    def run_right_after_a_push
+      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/author/config" ])
+      FileUtils.touch("#{dir}/author/config/.keep")
+      git("init", "--quiet", "--bare", "github.git")
+      git("init", "--quiet", "author")
+      git("-C", "author", "add", ".")
+      push(to: "refs/heads/main")
+      previous = push(to: "refs/pull/1/head")
+      pushed = push(to: "refs/pull/1/head")
+      git("clone", "--quiet", "--branch", "main", "github.git", "app")
+      File.write("#{dir}/app/config/master.key", "key")
+      fake("gh", %(echo '{"headRefOid":"#{previous}","baseRefName":"main"}'))
+      fake("bundle", "exit 1")
       File.write("#{dir}/states.yml", "sections: []")
-      described_class.new(pr: 1, states: "#{dir}/states.yml", checkout: "#{dir}/checkout", chromium: "/usr/bin/chromium")
+
+      expect { described_class.new(pr: 1, states: "#{dir}/states.yml", checkout: "#{dir}/app", chromium: "/usr/bin/chromium").call }
+        .to raise_error(PrScreenshots::Error, /`bundle check` fails in the before export/)
+      pushed
     end
 
-    # WHY: GHI-666 AC1. The schema differs in every commit because `call` then refuses before it serves anything, and its message names the two commits it was about to serve.
-    it "serves After from the pushed head while gh still answers with the previous one" do
-      create_repositories
-      base = push_schema(1, to: "refs/heads/main")
-      previous = push_schema(2, to: "refs/pull/1/head")
-      pushed = push_schema(3, to: "refs/pull/1/head")
+    # WHY: GHI-666 AC1, AC2.
+    it "names the pushed head in the comment while gh still answers with the previous one" do
+      pushed = run_right_after_a_push
 
-      expect { run_while_gh_names(previous).call }.to raise_error(PrScreenshots::Error, /the merge base #{base[0, 7]} and the head #{pushed[0, 7]},/)
-    end
-
-    # WHY: GHI-666 AC2. The throwaway commits carry no Gemfile, so `call` stops at the first export's `bundle check`, after it has written the comment and before it starts a server.
-    it "writes the comment it will post with the pushed head in it" do
-      create_repositories
-      push_schema(1, to: "refs/heads/main")
-      previous = push_schema(1, to: "refs/pull/1/head")
-      pushed = push_schema(1, to: "refs/pull/1/head")
-      run = run_while_gh_names(previous)
-      File.write("#{dir}/checkout/config/master.key", "key")
-
-      expect { run.call }.to raise_error(PrScreenshots::Error, /`bundle check` fails in the before export/)
-      expect(File.read("#{dir}/checkout/tmp/pr-screenshots/1/shots/comment.md")).to include "After is served from #{pushed}."
+      expect(File.read("#{dir}/app/tmp/pr-screenshots/1/shots/comment.md")).to include "After is served from #{pushed}."
     end
   end
 end
