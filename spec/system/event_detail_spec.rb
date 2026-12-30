@@ -1980,7 +1980,7 @@ RSpec.describe "The event detail", type: :system do
     event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
     create(:registration, event:, member: owner, status: :yes)
     create(:registration, event:, member: ben, status: :reserved)
-    create(:registration, event:, member: carla, status: :response_requested)
+    create(:registration, event:, member: carla, status: :response_requested, answer_requested_at: Time.current)
 
     [ owner, event, ben ]
   end
