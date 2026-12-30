@@ -1514,8 +1514,8 @@ RSpec.describe "Events", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("dialog[id^='request_again']").text.squish).to include "The last request went out 2 days ago (1 Sep)."
       end
 
-      # WHY: an import or a posted status can leave a row requested that no request ever reached.
-      it "says in the dialog that no request has gone out yet on a requested row without a request's time" do
+      # WHY: an import or a posted status can leave a row requested with no time for its request.
+      it "says in the dialog that no request is on record for a requested row without a request's time" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         sign_in_as(owner.user)
@@ -1523,7 +1523,7 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         carla = Nokogiri::HTML(response.body).at_xpath("//tr[td[normalize-space()='Carla Duke']]")
-        expect(carla.at_css("dialog").text.squish).to include "Ask Carla Duke again? No request has gone out yet."
+        expect(carla.at_css("dialog").text.squish).to include "Ask Carla Duke again? There is no record of when the last request went out."
       end
 
       it "draws no dialog on a held row, whose plane asks straight away" do

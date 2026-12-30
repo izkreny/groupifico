@@ -18,12 +18,12 @@
           data-dialog-target="sheet">
     <div class="modal-box text-start">
       <h3 id="<%= id %>_title" class="text-lg font-bold wrap-anywhere">Ask <%= name %> again?</h3>
-      <%# WHY: an imported row, or one whose status somebody posted, is requested without any request having gone, so it has no time to state. %>
+      <%# WHY: an imported row, or one whose status somebody posted, can be requested with no time stamped, and the sentence agrees with the "again" around it. %>
       <p id="<%= id %>_body" class="py-4">
         <% if registration.answer_requested_at? %>
           The last request went out <%= response_requested_at(registration) %>.
         <% else %>
-          No request has gone out yet.
+          There is no record of when the last request went out.
         <% end %>
       </p>
 
