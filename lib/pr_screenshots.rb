@@ -165,7 +165,7 @@ module PrScreenshots
       def refuse_unless_same_schema(base, head)
         return if system("git", "diff", "--quiet", base, head, "--", "db/schema.rb", chdir: @checkout)
 
-        raise Error, "db/schema.rb differs between the merge base #{base[0, 7]} and the head #{head[0, 7]}, so Before cannot share the branch's development database."
+        raise Error, "db/schema.rb differs between the merge base #{base[0, 7]} and the head #{head[0, 7]}, so Before cannot run on a copy of the branch's development database."
       end
 
       def export_dir(name) = File.join(@out, name)
@@ -179,7 +179,7 @@ module PrScreenshots
         FileUtils.rm_f(tar)
         FileUtils.cp(key, File.join(dir, "config/master.key"))
         FileUtils.rm_rf(File.join(dir, "storage"))
-        FileUtils.ln_s(File.join(@checkout, "storage"), File.join(dir, "storage"))
+        FileUtils.cp_r(File.join(@checkout, "storage"), dir)
 
         unless system(env(dir), "bundle", "check", chdir: dir, out: File::NULL, err: File::NULL)
           raise Error, "`bundle check` fails in the #{name} export (#{sha[0, 7]}): its Gemfile.lock needs gems this machine does not have."

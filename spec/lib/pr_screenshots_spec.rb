@@ -231,7 +231,7 @@ RSpec.describe PrScreenshots do
 
     def fake(command, script) = File.write("#{dir}/bin/#{command}", "#!/bin/sh\n#{script}\n", perm: 0o755)
 
-    # WHY: real git in a temporary folder, because only git shows which commit FETCH_HEAD names. `github.git` stands for GitHub, `author` pushes to it, and `app` is the clone the script runs in. The fake `gh` still names the previous head, and the fake `bundle` fails, which stops the run before any server starts.
+    # WHY: real git in a temporary folder, because only git shows which commit FETCH_HEAD names. `github.git` stands for GitHub, `author` pushes to it, and `app` is the clone the script runs in. The fake `gh` still names the previous head, and the fake `bundle` saves to the database and fails, which stops the run before any server starts.
     def run_right_after_a_push
       FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/author/config" ])
       FileUtils.touch("#{dir}/author/config/.keep")
@@ -243,8 +243,10 @@ RSpec.describe PrScreenshots do
       pushed = push(to: "refs/pull/1/head")
       git("clone", "--quiet", "--branch", "main", "github.git", "app")
       File.write("#{dir}/app/config/master.key", "key")
+      FileUtils.mkdir_p("#{dir}/app/storage")
+      File.write("#{dir}/app/storage/development.sqlite3", "development data")
       fake("gh", %(echo '{"headRefOid":"#{previous}","baseRefName":"main"}'))
-      fake("bundle", "exit 1")
+      fake("bundle", "echo saved > storage/development.sqlite3; exit 1")
       File.write("#{dir}/states.yml", "sections: []")
 
       expect { described_class.new(pr: 1, states: "#{dir}/states.yml", checkout: "#{dir}/app", chromium: "/usr/bin/chromium").call }
@@ -257,6 +259,12 @@ RSpec.describe PrScreenshots do
       pushed = run_right_after_a_push
 
       expect(File.read("#{dir}/app/tmp/pr-screenshots/1/shots/comment.md")).to include "After is served from #{pushed}."
+    end
+
+    it "leaves the development database alone when an exported copy of the app saves" do
+      run_right_after_a_push
+
+      expect(File.read("#{dir}/app/storage/development.sqlite3")).to eq "development data"
     end
   end
 end
