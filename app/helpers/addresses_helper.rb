@@ -28,7 +28,7 @@ module AddressesHelper
     query = if address.latitude && address.longitude
       "#{address.latitude},#{address.longitude}"
     else
-      [ address.name, address.street_name, address.building_number, address.city ].compact_blank.join(", ")
+      [ address.name, address.street_name, address.building_number, address.city, address.country_code ].compact_blank.join(", ")
     end
 
     "#{MAP_SEARCH_URL}?#{{ api: 1, query: }.to_query}"

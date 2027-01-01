@@ -23,9 +23,16 @@ RSpec.describe AddressesHelper, type: :helper do
 
   describe "#address_map_url" do
     it "searches on the coordinates where the record carries them" do
-      address = build_stubbed(:address, name: "Village Hall", latitude: 51.5, longitude: -0.12)
+      address = build_stubbed(:address, name: "Village Hall", country_code: "GB", latitude: 51.5, longitude: -0.12)
 
       expect(helper.address_map_url(address)).to eq "https://www.google.com/maps/search/?api=1&query=51.5%2C-0.12"
+    end
+
+    # WHY: GHI-522 AC11.
+    it "searches on the country too where the place has one" do
+      address = build_stubbed(:address, name: "Village Hall", country_code: "GB", latitude: nil, longitude: nil)
+
+      expect(helper.address_map_url(address)).to eq "https://www.google.com/maps/search/?api=1&query=Village+Hall%2C+GB"
     end
 
     it "searches on the written address where it does not" do
