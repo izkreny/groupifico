@@ -7,7 +7,7 @@ RSpec.describe Registration, type: :model do
   end
 
   describe "(enums)" do
-    it { is_expected.to define_enum_for(:status).with_values(reserved: 0, response_requested: 1, yes: 2, maybe: 3, no: 4).with_default(:reserved).validating }
+    it { is_expected.to define_enum_for(:answer).with_values(reserved: 0, response_requested: 1, yes: 2, maybe: 3, no: 4).with_default(:reserved).validating }
   end
 
   # The invariant that closes the write the screen's own guard could only hide. It is on the model
@@ -16,33 +16,33 @@ RSpec.describe Registration, type: :model do
   # about the actor.
   describe "(answering a concluded or canceled event)" do
     it "refuses an answer to an event somebody has concluded" do
-      registration = create(:registration, status: :response_requested, event: create(:event, status: :concluded))
+      registration = create(:registration, answer: :response_requested, event: create(:event, status: :concluded))
 
-      expect(registration.update(status: :yes)).to be false
+      expect(registration.update(answer: :yes)).to be false
       expect(registration.errors[:base]).to include "This event is concluded or canceled, so it no longer takes replies."
     end
 
     it "refuses an answer to an event that has been called off" do
-      registration = create(:registration, status: :response_requested, event: create(:event, status: :canceled))
+      registration = create(:registration, answer: :response_requested, event: create(:event, status: :canceled))
 
-      expect(registration.update(status: :yes)).to be false
+      expect(registration.update(answer: :yes)).to be false
     end
 
     # The case the owner wanted: an event that has ended and that nobody concluded still takes
     # an answer, because the roster is what it is for.
     it "allows an answer to an event that has merely ended" do
       event = create(:event, status: :confirmed, starts_at: 9.days.ago, ends_at: 9.days.ago + 2.hours)
-      registration = create(:registration, status: :response_requested, event:)
+      registration = create(:registration, answer: :response_requested, event:)
 
-      expect(registration.update(status: :yes)).to be true
+      expect(registration.update(answer: :yes)).to be true
     end
 
     # `reserved` and `response_requested` are what somebody filling the event writes, and correcting a roster
     # after the fact is theirs rather than this rule's.
-    it "leaves the filling statuses alone on a concluded event" do
-      registration = create(:registration, status: :reserved, event: create(:event, status: :concluded))
+    it "leaves the filling values alone on a concluded event" do
+      registration = create(:registration, answer: :reserved, event: create(:event, status: :concluded))
 
-      expect(registration.update(status: :response_requested)).to be true
+      expect(registration.update(answer: :response_requested)).to be true
     end
   end
 
@@ -50,25 +50,25 @@ RSpec.describe Registration, type: :model do
   describe "(answering maybe after the event)" do
     it "refuses maybe to an event that has ended" do
       event = create(:event, status: :confirmed, starts_at: 9.days.ago, ends_at: 9.days.ago + 2.hours)
-      registration = create(:registration, status: :response_requested, event:)
+      registration = create(:registration, answer: :response_requested, event:)
 
-      expect(registration.update(status: :maybe)).to be false
+      expect(registration.update(answer: :maybe)).to be false
       expect(registration.errors[:base]).to eq [ "This event has ended, so it is a yes or a no." ]
     end
 
     it "takes maybe until the event ends" do
       event = create(:event, status: :confirmed, starts_at: 1.hour.ago, ends_at: 1.hour.from_now)
-      registration = create(:registration, status: :response_requested, event:)
+      registration = create(:registration, answer: :response_requested, event:)
 
-      expect(registration.update(status: :maybe)).to be true
+      expect(registration.update(answer: :maybe)).to be true
     end
 
     # One reason is enough: an event somebody concluded takes no answer at all, so naming maybe beside that would describe a choice the member does not have.
     it "gives only the concluded reason on a concluded event that has ended" do
       event = create(:event, status: :concluded, starts_at: 9.days.ago, ends_at: 9.days.ago + 2.hours)
-      registration = create(:registration, status: :response_requested, event:)
+      registration = create(:registration, answer: :response_requested, event:)
 
-      registration.update(status: :maybe)
+      registration.update(answer: :maybe)
 
       expect(registration.errors[:base]).to eq [ "This event is concluded or canceled, so it no longer takes replies." ]
     end
@@ -84,24 +84,24 @@ RSpec.describe Registration, type: :model do
       expect(described_class.answer?(nil)).to be true
     end
 
-    it "answers false for the two statuses somebody else writes" do
+    it "answers false for the two values somebody else writes" do
       expect(described_class.answer?("reserved")).to be false
       expect(described_class.answer?("response_requested")).to be false
     end
   end
 
   describe "#answered?" do
-    # The three statuses are written out rather than read from `Registration::ANSWERS`, which is
+    # The three answers are written out rather than read from `Registration::ANSWERS`, which is
     # the constant the method reads: an example iterating it agrees with whatever it holds.
     it "answers true for each of the three answers" do
-      expect(build(:registration, status: :yes)).to be_answered
-      expect(build(:registration, status: :maybe)).to be_answered
-      expect(build(:registration, status: :no)).to be_answered
+      expect(build(:registration, answer: :yes)).to be_answered
+      expect(build(:registration, answer: :maybe)).to be_answered
+      expect(build(:registration, answer: :no)).to be_answered
     end
 
     it "answers false while the registration is reserved or response_requested" do
-      expect(build(:registration, status: :reserved)).not_to be_answered
-      expect(build(:registration, status: :response_requested)).not_to be_answered
+      expect(build(:registration, answer: :reserved)).not_to be_answered
+      expect(build(:registration, answer: :response_requested)).not_to be_answered
     end
   end
 
@@ -110,7 +110,7 @@ RSpec.describe Registration, type: :model do
       freeze_time do
         ahead = build(:event, starts_at: 1.hour.from_now, ends_at: 2.hours.from_now)
 
-        expect(build(:registration, event: ahead, status: :response_requested)).to be_response_due
+        expect(build(:registration, event: ahead, answer: :response_requested)).to be_response_due
       end
     end
 
@@ -118,10 +118,10 @@ RSpec.describe Registration, type: :model do
       freeze_time do
         ahead = build(:event, starts_at: 1.hour.from_now, ends_at: 2.hours.from_now)
 
-        expect(build(:registration, event: ahead, status: :reserved)).not_to be_response_due
-        expect(build(:registration, event: ahead, status: :yes)).not_to be_response_due
-        expect(build(:registration, event: ahead, status: :maybe)).not_to be_response_due
-        expect(build(:registration, event: ahead, status: :no)).not_to be_response_due
+        expect(build(:registration, event: ahead, answer: :reserved)).not_to be_response_due
+        expect(build(:registration, event: ahead, answer: :yes)).not_to be_response_due
+        expect(build(:registration, event: ahead, answer: :maybe)).not_to be_response_due
+        expect(build(:registration, event: ahead, answer: :no)).not_to be_response_due
       end
     end
 
@@ -129,9 +129,9 @@ RSpec.describe Registration, type: :model do
       freeze_time do
         over = build(:event, starts_at: 2.hours.ago, ends_at: 1.hour.ago)
 
-        expect(build(:registration, event: over, status: :reserved)).to be_response_due
-        expect(build(:registration, event: over, status: :response_requested)).to be_response_due
-        expect(build(:registration, event: over, status: :maybe)).to be_response_due
+        expect(build(:registration, event: over, answer: :reserved)).to be_response_due
+        expect(build(:registration, event: over, answer: :response_requested)).to be_response_due
+        expect(build(:registration, event: over, answer: :maybe)).to be_response_due
       end
     end
 
@@ -139,15 +139,15 @@ RSpec.describe Registration, type: :model do
       freeze_time do
         over = build(:event, starts_at: 2.hours.ago, ends_at: 1.hour.ago)
 
-        expect(build(:registration, event: over, status: :yes)).not_to be_response_due
-        expect(build(:registration, event: over, status: :no)).not_to be_response_due
+        expect(build(:registration, event: over, answer: :yes)).not_to be_response_due
+        expect(build(:registration, event: over, answer: :no)).not_to be_response_due
       end
     end
   end
 
   describe "#request_response" do
     it "moves a reserved registration to response_requested" do
-      registration = create(:registration, status: :reserved)
+      registration = create(:registration, answer: :reserved)
 
       expect(registration.request_response).to be true
       expect(registration.reload).to be_response_requested
@@ -155,8 +155,8 @@ RSpec.describe Registration, type: :model do
 
     # WHY: GHI-726 AC1. A request without the email is a request too.
     it "records when the request was sent, with the email or without" do
-      emailed = create(:registration, status: :reserved)
-      unmailed = create(:registration, status: :reserved)
+      emailed = create(:registration, answer: :reserved)
+      unmailed = create(:registration, answer: :reserved)
 
       travel_to(Time.zone.parse("2026-11-10 09:00")) { emailed.request_response }
       travel_to(Time.zone.parse("2026-11-11 10:30")) { unmailed.request_response(email: false) }
@@ -165,32 +165,32 @@ RSpec.describe Registration, type: :model do
     end
 
     it "leaves a requested or answered registration as it was" do
-      requested = create(:registration, status: :response_requested)
-      answered = create(:registration, event: create(:event, status: :confirmed), status: :yes)
+      requested = create(:registration, answer: :response_requested)
+      answered = create(:registration, event: create(:event, status: :confirmed), answer: :yes)
 
       expect([ requested.request_response, answered.request_response ]).to eq [ false, false ]
-      expect([ requested.reload.status, answered.reload.status ]).to eq %w[ response_requested yes ]
+      expect([ requested.reload.answer, answered.reload.answer ]).to eq %w[ response_requested yes ]
     end
 
     it "leaves a paused or inactive member's held place reserved" do
-      paused = create(:registration, member: create(:member, :paused), status: :reserved)
-      gone = create(:registration, member: create(:member, :inactive), status: :reserved)
+      paused = create(:registration, member: create(:member, :paused), answer: :reserved)
+      gone = create(:registration, member: create(:member, :inactive), answer: :reserved)
 
       expect([ paused.request_response, gone.request_response ]).to eq [ false, false ]
-      expect([ paused.reload.status, gone.reload.status ]).to eq %w[ reserved reserved ]
+      expect([ paused.reload.answer, gone.reload.answer ]).to eq %w[ reserved reserved ]
     end
 
     it "leaves a held place on a concluded or canceled event reserved, and emails nobody" do
-      concluded = create(:registration, event: create(:event, status: :concluded), status: :reserved)
-      canceled = create(:registration, event: create(:event, status: :canceled), status: :reserved)
+      concluded = create(:registration, event: create(:event, status: :concluded), answer: :reserved)
+      canceled = create(:registration, event: create(:event, status: :canceled), answer: :reserved)
 
       expect { concluded.request_response }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect { canceled.request_response }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
-      expect([ concluded.reload.status, canceled.reload.status ]).to eq %w[ reserved reserved ]
+      expect([ concluded.reload.answer, canceled.reload.answer ]).to eq %w[ reserved reserved ]
     end
 
     it "emails the member once their held place moves, naming who asked" do
-      registration = create(:registration, status: :reserved)
+      registration = create(:registration, answer: :reserved)
       asker = create(:member, group: registration.event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
 
       expect { registration.request_response(by: asker) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ registration ]).once
@@ -198,7 +198,7 @@ RSpec.describe Registration, type: :model do
 
     # WHY: GHI-642 AC3.
     it "moves a held place to response_requested and emails nobody when told not to email" do
-      registration = create(:registration, status: :reserved)
+      registration = create(:registration, answer: :reserved)
 
       expect { registration.request_response(email: false) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect(registration.reload).to be_response_requested
@@ -206,7 +206,7 @@ RSpec.describe Registration, type: :model do
 
     # WHY: the job outlives the request, and the asker's membership can be deleted before the queue reaches it.
     it "still emails the member, naming who asked, once the asker's membership is gone" do
-      registration = create(:registration, status: :reserved)
+      registration = create(:registration, answer: :reserved)
       asker = create(:member, group: registration.event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
       registration.request_response(by: asker)
 
@@ -217,30 +217,30 @@ RSpec.describe Registration, type: :model do
     end
 
     it "emails nobody whose response was already requested or who already answered" do
-      requested = create(:registration, status: :response_requested)
-      answered = create(:registration, event: create(:event, status: :confirmed), status: :yes)
+      requested = create(:registration, answer: :response_requested)
+      answered = create(:registration, event: create(:event, status: :confirmed), answer: :yes)
 
       expect { requested.request_response }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect { answered.request_response }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
     end
 
     it "emails no paused or inactive member" do
-      paused = create(:registration, member: create(:member, :paused), status: :reserved)
-      gone = create(:registration, member: create(:member, :inactive), status: :reserved)
+      paused = create(:registration, member: create(:member, :paused), answer: :reserved)
+      gone = create(:registration, member: create(:member, :inactive), answer: :reserved)
 
       expect { paused.request_response }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect { gone.request_response }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
     end
 
     it "leaves an invited member's held place reserved, and emails them nothing" do
-      invited = create(:registration, member: create(:member, :invited), status: :reserved)
+      invited = create(:registration, member: create(:member, :invited), answer: :reserved)
 
       expect { invited.request_response }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect(invited.reload).to be_reserved
     end
 
     it "emails nobody when the transaction it ran in rolls back" do
-      registration = create(:registration, status: :reserved)
+      registration = create(:registration, answer: :reserved)
 
       expect {
         described_class.transaction do
@@ -254,7 +254,7 @@ RSpec.describe Registration, type: :model do
   describe "#request_response_again" do
     # WHY: GHI-726 AC2, the roster's dialog states `answer_requested_at` as the last request, so asking again has to move it.
     it "emails the member again, naming who asked, and records the new request's time, leaving the row requested" do
-      registration = create(:registration, status: :response_requested, answer_requested_at: Time.zone.parse("2026-11-10 09:00"))
+      registration = create(:registration, answer: :response_requested, answer_requested_at: Time.zone.parse("2026-11-10 09:00"))
       asker = create(:member, group: registration.event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
 
       travel_to Time.zone.parse("2026-11-12 14:05") do
@@ -266,25 +266,25 @@ RSpec.describe Registration, type: :model do
     end
 
     it "asks nobody whose place is only held or who already answered" do
-      held = create(:registration, status: :reserved)
-      answered = create(:registration, event: create(:event, status: :confirmed), status: :yes)
+      held = create(:registration, answer: :reserved)
+      answered = create(:registration, event: create(:event, status: :confirmed), answer: :yes)
 
       expect { held.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect { answered.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
-      expect([ held.reload.status, answered.reload.status ]).to eq %w[ reserved yes ]
+      expect([ held.reload.answer, answered.reload.answer ]).to eq %w[ reserved yes ]
     end
 
     it "asks no paused or inactive member again" do
-      paused = create(:registration, member: create(:member, :paused), status: :response_requested)
-      gone = create(:registration, member: create(:member, :inactive), status: :response_requested)
+      paused = create(:registration, member: create(:member, :paused), answer: :response_requested)
+      gone = create(:registration, member: create(:member, :inactive), answer: :response_requested)
 
       expect { paused.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect { gone.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
     end
 
     it "asks nobody again on a concluded or canceled event, and leaves the last request's time as it was" do
-      concluded = create(:registration, event: create(:event, status: :concluded), status: :response_requested, answer_requested_at: Time.zone.parse("2026-11-10 09:00"))
-      canceled = create(:registration, event: create(:event, status: :canceled), status: :response_requested)
+      concluded = create(:registration, event: create(:event, status: :concluded), answer: :response_requested, answer_requested_at: Time.zone.parse("2026-11-10 09:00"))
+      canceled = create(:registration, event: create(:event, status: :canceled), answer: :response_requested)
 
       expect { concluded.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect { canceled.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
@@ -292,7 +292,7 @@ RSpec.describe Registration, type: :model do
     end
 
     it "emails nobody when the transaction it ran in rolls back" do
-      registration = create(:registration, status: :response_requested)
+      registration = create(:registration, answer: :response_requested)
 
       expect {
         described_class.transaction do

@@ -183,7 +183,7 @@
 /* WHY: each value #366 settled, named once, so a view says which rule it follows and `IconsHelper::VARIANTS` can pick a drawing from the rule. A `--spacing-<name>` yields every spacing utility for that name, `size-icon-control` and `gap-controls` among them. */
 @theme {
   --spacing-icon-inline: 1rem;        /* 16px: beside text, on a fact line, in the tally, after a link */
-  --spacing-icon-control: 1.25rem;    /* 20px: in any button, and a registration's status outside the tally */
+  --spacing-icon-control: 1.25rem;    /* 20px: in any button, and a registration's answer outside the tally */
   --spacing-icon-standalone: 1.5rem;  /* 24px: alone, an event row's status, an alert's icon and dismiss, a tab */
 
   --spacing-control: 2rem;            /* 32px: an icon button's box */

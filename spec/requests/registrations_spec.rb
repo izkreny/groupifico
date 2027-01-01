@@ -6,7 +6,7 @@ RSpec.describe "Registrations", type: :request do
       it "redirects to the sign-in page" do
         registration = create(:registration)
 
-        patch group_event_registration_path(registration.event.group, registration.event, registration), params: { registration: { status: "yes" } }
+        patch group_event_registration_path(registration.event.group, registration.event, registration), params: { registration: { answer: "yes" } }
 
         expect(response).to redirect_to new_session_path
       end
@@ -14,13 +14,13 @@ RSpec.describe "Registrations", type: :request do
 
     context "when signed in as a non-member" do
       it "returns 404 and leaves the registration unchanged" do
-        registration = create(:registration, status: "reserved")
+        registration = create(:registration, answer: "reserved")
         sign_in_as(create(:user))
 
-        patch group_event_registration_path(registration.event.group, registration.event, registration), params: { registration: { status: "yes" } }
+        patch group_event_registration_path(registration.event.group, registration.event, registration), params: { registration: { answer: "yes" } }
 
         expect(response).to have_http_status :not_found
-        expect(registration.reload.status).to eq "reserved"
+        expect(registration.reload.answer).to eq "reserved"
       end
     end
 
@@ -31,10 +31,10 @@ RSpec.describe "Registrations", type: :request do
         actor = create(:member, :active, :events_administrator, group: event.group)
         sign_in_as(actor.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "yes" } }
 
         expect(response).to redirect_to group_event_path(event.group, event)
-        expect(registration.reload.status).to eq "yes"
+        expect(registration.reload.answer).to eq "yes"
       end
 
       # Back to the exact URL of the page it was pressed on, so Turbo takes it as a refresh and morphs; from another site, or with no page named, the event itself.
@@ -44,7 +44,7 @@ RSpec.describe "Registrations", type: :request do
         sign_in_as(create(:member, :active, :events_administrator, group: event.group).user)
         screen = group_events_url(event.group, scope: "past")
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }, headers: { "Referer" => screen }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "yes" } }, headers: { "Referer" => screen }
 
         expect(response.location).to eq screen
       end
@@ -54,7 +54,7 @@ RSpec.describe "Registrations", type: :request do
         registration = create(:registration, event:, member: create(:member, group: event.group))
         sign_in_as(create(:member, :active, :events_administrator, group: event.group).user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }, headers: { "Referer" => group_url(event.group) }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "yes" } }, headers: { "Referer" => group_url(event.group) }
 
         expect(response.location).to eq group_url(event.group)
       end
@@ -64,20 +64,20 @@ RSpec.describe "Registrations", type: :request do
         registration = create(:registration, event:, member: create(:member, group: event.group))
         sign_in_as(create(:member, :active, :events_administrator, group: event.group).user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }, headers: { "Referer" => "https://elsewhere.example#{group_event_path(event.group, event)}" }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "yes" } }, headers: { "Referer" => "https://elsewhere.example#{group_event_path(event.group, event)}" }
 
         expect(response.location).to eq group_event_url(event.group, event)
       end
 
       # An answer is a button rather than a field, so a refused write has no form to return to:
       # the message lands on the screen the buttons live on.
-      it "returns to the event with the message when the status is invalid" do
+      it "returns to the event with the message when the answer is invalid" do
         event = create(:event)
         registration = create(:registration, event:, member: create(:member, group: event.group))
         actor = create(:member, :active, :events_administrator, group: event.group)
         sign_in_as(actor.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "bogus" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "bogus" } }
 
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:alert]).to be_present
@@ -94,7 +94,7 @@ RSpec.describe "Registrations", type: :request do
         actor = create(:member, :active, :events_administrator, group: event.group)
         sign_in_as(actor.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { member_id: other.id, status: "yes" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { member_id: other.id, answer: "yes" } }
 
         expect(registration.reload.member).to eq holder
       end
@@ -102,24 +102,24 @@ RSpec.describe "Registrations", type: :request do
       it "lets a member change their own answer while holding no role" do
         event = create(:event)
         actor = create(:member, :active, group: event.group)
-        registration = create(:registration, status: "reserved", event:, member: actor)
+        registration = create(:registration, answer: "reserved", event:, member: actor)
         sign_in_as(actor.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "yes" } }
 
-        expect(registration.reload.status).to eq "yes"
+        expect(registration.reload.answer).to eq "yes"
       end
 
       it "refuses a member writing response_requested onto their own registration" do
         event = create(:event)
         actor = create(:member, :active, group: event.group)
-        registration = create(:registration, status: "yes", event:, member: actor)
+        registration = create(:registration, answer: "yes", event:, member: actor)
         sign_in_as(actor.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "response_requested" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "response_requested" } }
 
         expect(response).to redirect_to root_path
-        expect(registration.reload.status).to eq "yes"
+        expect(registration.reload.answer).to eq "yes"
       end
 
       it "ignores a posted event_id, leaving the registration on its own event" do
@@ -141,24 +141,24 @@ RSpec.describe "Registrations", type: :request do
       it "changes another member's answer" do
         manager = create(:member, :active)
         event = create(:event, group: manager.group, manager:)
-        registration = create(:registration, status: "yes", event:, member: create(:member, group: event.group))
+        registration = create(:registration, answer: "yes", event:, member: create(:member, group: event.group))
         sign_in_as(manager.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "no" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "no" } }
 
-        expect(registration.reload.status).to eq "no"
+        expect(registration.reload.answer).to eq "no"
       end
 
-      # WHY: GHI-530 AC1. Any status, so a held place too, which no member may write about themselves.
+      # WHY: GHI-530 AC1. Any value, so a held place too, which no member may write about themselves.
       it "puts another member's answer back to a held place" do
         manager = create(:member, :active)
         event = create(:event, group: manager.group, manager:)
-        registration = create(:registration, status: "yes", event:, member: create(:member, group: event.group))
+        registration = create(:registration, answer: "yes", event:, member: create(:member, group: event.group))
         sign_in_as(manager.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "reserved" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "reserved" } }
 
-        expect(registration.reload.status).to eq "reserved"
+        expect(registration.reload.answer).to eq "reserved"
       end
 
       # WHY: GHI-530 AC3. Managing one event corrects nothing on another.
@@ -166,41 +166,41 @@ RSpec.describe "Registrations", type: :request do
         manager = create(:member, :active)
         create(:event, group: manager.group, manager:)
         event = create(:event, group: manager.group)
-        registration = create(:registration, status: "yes", event:, member: create(:member, group: event.group))
+        registration = create(:registration, answer: "yes", event:, member: create(:member, group: event.group))
         sign_in_as(manager.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "no" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "no" } }
 
         expect(response).to redirect_to root_path
-        expect(registration.reload.status).to eq "yes"
+        expect(registration.reload.answer).to eq "yes"
       end
 
       # WHY: GHI-530 AC4. A paused manager keeps read and loses every write.
       it "refuses while paused" do
         manager = create(:member, :paused)
         event = create(:event, group: manager.group, manager:)
-        registration = create(:registration, status: "yes", event:, member: create(:member, group: event.group))
+        registration = create(:registration, answer: "yes", event:, member: create(:member, group: event.group))
         sign_in_as(manager.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "no" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "no" } }
 
         expect(response).to redirect_to root_path
-        expect(registration.reload.status).to eq "yes"
+        expect(registration.reload.answer).to eq "yes"
       end
     end
 
     context "when signed in as a paused member" do
       it "refuses with a redirect carrying an alert, and leaves the registration unchanged" do
         event = create(:event)
-        registration = create(:registration, event:, member: create(:member, group: event.group), status: "reserved")
+        registration = create(:registration, event:, member: create(:member, group: event.group), answer: "reserved")
         actor = create(:member, :paused, group: event.group)
         sign_in_as(actor.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { status: "yes" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "yes" } }
 
         expect(response).to redirect_to root_path
         expect(flash[:alert]).to be_present
-        expect(registration.reload.status).to eq "reserved"
+        expect(registration.reload.answer).to eq "reserved"
       end
     end
 
@@ -213,11 +213,11 @@ RSpec.describe "Registrations", type: :request do
         event = create(:event)
         actor = create(:member, :active, group: event.group)
         other = create(:member, group: event.group)
-        registration = create(:registration, status: "reserved", event:, member: actor)
+        registration = create(:registration, answer: "reserved", event:, member: actor)
         sign_in_as(actor.user)
 
         patch group_event_registration_path(event.group, event, registration),
-          params: { registration: { member_id: other.id, status: "yes" } }
+          params: { registration: { member_id: other.id, answer: "yes" } }
 
         expect(registration.reload.member).to eq actor
         expect(other.registrations).to be_empty

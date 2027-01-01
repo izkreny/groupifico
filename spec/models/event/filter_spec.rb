@@ -128,23 +128,23 @@ RSpec.describe Event::Filter do
       other = create(:member, :active, group: member.group)
       mine = create(:event, :from_the_past, group: member.group, creator: member, manager: member, name: "Autumn fair", category: :gig, status: :confirmed)
       theirs = create(:event, :from_the_past, group: member.group, creator: other, manager: member, name: "Summer gig", category: :gig, status: :confirmed)
-      create(:registration, member:, event: mine, status: :yes)
-      create(:registration, member:, event: theirs, status: :yes)
+      create(:registration, member:, event: mine, answer: :yes)
+      create(:registration, member:, event: theirs, answer: :yes)
 
       expect(names(described_class.new(member, scope: "past", categories: %w[ gig ], answers: %w[ yes ], managed: "1", created: "1"))).to eq [ "Autumn fair" ]
     end
 
     it "narrows the list to the events the member answered as picked" do
-      create(:registration, member:, event: upcoming(name: "Advent concert"), status: :yes)
-      create(:registration, member:, event: upcoming(name: "Christmas concert"), status: :no)
+      create(:registration, member:, event: upcoming(name: "Advent concert"), answer: :yes)
+      create(:registration, member:, event: upcoming(name: "Christmas concert"), answer: :no)
 
       expect(names(described_class.new(member, answers: %w[ yes ]))).to eq [ "Advent concert" ]
     end
 
     # WHY: "Not answered" is a place on the list with no answer yet, so an event the member is not listed on has nothing of theirs to match.
     it "counts a held place and a waiting request as not answered, and an event the member is not listed on as neither" do
-      create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 10.days.from_now), status: :reserved)
-      create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 20.days.from_now), status: :response_requested)
+      create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 10.days.from_now), answer: :reserved)
+      create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 20.days.from_now), answer: :response_requested)
       upcoming(name: "New year's gig")
 
       expect(names(described_class.new(member, answers: %w[ not_answered ]))).to eq [ "Advent concert", "Christmas concert" ]
@@ -199,12 +199,12 @@ RSpec.describe Event::Filter do
       before do
         create(:event, :from_the_past, group: member.group, creator: member, name: "Harvest gig", status: :confirmed, starts_at: 5.days.ago.change(hour: 18))
         upcoming(name: "Winter gala", status: :unconfirmed, starts_at: 9.days.from_now.change(hour: 18))
-        create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 20.days.from_now.change(hour: 18)), status: :response_requested)
-        create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 30.days.from_now.change(hour: 18)), status: :reserved)
+        create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 20.days.from_now.change(hour: 18)), answer: :response_requested)
+        create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 30.days.from_now.change(hour: 18)), answer: :reserved)
         unsure = create(:event, group: member.group, creator: member, name: "Autumn fair", status: :confirmed, starts_at: 20.days.ago.change(hour: 18), ends_at: 20.days.ago.change(hour: 20))
-        travel_to(unsure.starts_at - 1.day) { create(:registration, member:, event: unsure, status: :maybe) }
+        travel_to(unsure.starts_at - 1.day) { create(:registration, member:, event: unsure, answer: :maybe) }
         requested = upcoming(name: "New year's gig", status: :unconfirmed, starts_at: 40.days.from_now.change(hour: 18))
-        create(:registration, member:, event: requested, status: :response_requested)
+        create(:registration, member:, event: requested, answer: :response_requested)
       end
 
       # WHY: GHI-502 AC2, AC3 and AC6. A member who does not oversee the events gets the events whose row asks them a question, oldest first, and none of the events waiting on whoever runs them.

@@ -179,8 +179,8 @@ erDiagram
   %% UNIQUE INDEX (member_id, event_id): a Member cannot register for the same Event twice
   %% FK: member_id and event_id both ON DELETE CASCADE, ON UPDATE CASCADE
   REGISTRATION {
-    %% ENUM status options: reserved | response_requested | yes | maybe | no. Default: reserved
-    INTEGER  status              "ENUM, NN"
+    %% ENUM answer options: reserved | response_requested | yes | maybe | no. Default: reserved
+    INTEGER  answer              "ENUM, NN"
     DATETIME answer_requested_at "NULL"
   }
 

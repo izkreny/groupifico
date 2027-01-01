@@ -51,14 +51,16 @@ RSpec.describe IconsHelper, type: :helper do
         .to match [ including(path_of("solid", "archive-box")), including(path_of("mini", "archive-box")), including(path_of("micro", "archive-box")) ]
     end
 
-    it "draws the glyph the legend gives a registration's status" do
-      expect(helper.status_icon(build(:registration, status: :maybe), class: "size-icon-standalone")).to include(path_of("solid", "clock"))
-    end
-
     it "raises for a status the legend does not map" do
       event = build(:event, status: "bogus")
 
       expect { helper.status_icon(event, class: "size-icon-standalone") }.to raise_error(KeyError)
+    end
+  end
+
+  describe "#answer_icon" do
+    it "draws the glyph the legend gives a registration's answer" do
+      expect(helper.answer_icon(build(:registration, answer: :maybe), class: "size-icon-standalone")).to include(path_of("solid", "clock"))
     end
   end
 end

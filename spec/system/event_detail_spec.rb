@@ -155,7 +155,7 @@ RSpec.describe "The event detail", type: :system do
   # An answer re-sorts the roster, and the browser's scroll anchoring would follow the moved row; the view stays where it was when the button was pressed. Five yeses ahead of fifteen maybes, the answered one mid-screen, is the shape it was seen jumping on.
   it "keeps the view where it was when an answer re-sorts the roster" do
     owner, event, = rostered_event
-    ("A".."T").each_with_index { |letter, i| create(:registration, event:, status: i < 5 ? :yes : :maybe, member: create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "#{letter}lex", last_name: "#{letter}ox"))) }
+    ("A".."T").each_with_index { |letter, i| create(:registration, event:, answer: i < 5 ? :yes : :maybe, member: create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "#{letter}lex", last_name: "#{letter}ox"))) }
     sign_in_as owner.user
     resize_to [ 1280, 700 ]
 
@@ -246,11 +246,11 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to be_accessible
   end
 
-  # A plain member's rows are status icons alone, so this is the variant where the icon is the whole of what a row says, and a requested row's is drawn in the tally's info.
-  it "paints a plain member's status icons, with no accessibility violations" do
+  # A plain member's rows are answer icons alone, so this is the variant where the icon is the whole of what a row says, and a requested row's is drawn in the tally's info.
+  it "paints a plain member's answer icons, with no accessibility violations" do
     owner, event, ben = rostered_event
     member = create(:member, :active, group: owner.group)
-    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -294,7 +294,7 @@ RSpec.describe "The event detail", type: :system do
   # A member with no profile is drawn by their email, one word a table cell will not break by itself, so it would widen the list past the card. The row with the most controls is the one that would leave it.
   it "fits the list inside the card on a phone when a name is one long word" do
     owner, event, ben = rostered_event
-    create(:registration, event:, status: :yes, member: create(:member, :active, group: event.group, user: create(:user, email: "bartholomew.featherstonehaugh.maximilian@example.com")))
+    create(:registration, event:, answer: :yes, member: create(:member, :active, group: event.group, user: create(:user, email: "bartholomew.featherstonehaugh.maximilian@example.com")))
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -414,7 +414,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long one-word name in Send again's dialog on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, status: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
+    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -429,7 +429,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long multi-word name in Send again's dialog on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, status: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
+    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -444,7 +444,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: #368; when the member stops being active between the page drawing and the press, Send again answers with an info flash that names them, so it wraps a long name and keeps Dismiss inside the alert.
   it "wraps a long one-word name in Send again's info on a phone" do
     owner = create(:member, :active, :owner)
-    registration = create(:registration, status: :response_requested, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious")))
+    registration = create(:registration, answer: :response_requested, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious")))
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -459,7 +459,7 @@ RSpec.describe "The event detail", type: :system do
 
   it "wraps a long multi-word name in Send again's info on a phone" do
     owner = create(:member, :active, :owner)
-    registration = create(:registration, status: :response_requested, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe")))
+    registration = create(:registration, answer: :response_requested, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe")))
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -476,7 +476,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long one-word name in Send again's notice on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, status: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
+    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -491,7 +491,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long multi-word name in Send again's notice on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, status: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
+    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -503,8 +503,8 @@ RSpec.describe "The event detail", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # Ben's row is the fullest an owner gets, the status, the paper plane and the pills, so it is the one where the status icons would fall into groups, and a phone is where they would wrap.
-  it "spaces a roster row's status icons evenly on a phone" do
+  # Ben's row is the fullest an owner gets, the answer, the paper plane and the pills, so it is the one where the answer icons would fall into groups, and a phone is where they would wrap.
+  it "spaces a roster row's answer icons evenly on a phone" do
     owner, event, ben = rostered_event
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
@@ -1439,7 +1439,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2. Each answer is pressed with Yes, Maybe and No chosen in turn, so it is read chosen once and not chosen twice: its label against the 4.5:1 of text and its icon against the 3:1 of a glyph.
   it "keeps every answer readable on its pressed face with Yes chosen, in light" do
     owner, event, = rostered_event
-    event.registration_for(owner).update!(status: :yes)
+    event.registration_for(owner).update!(answer: :yes)
     sign_in_as owner.user
     prefer_colour_scheme :light
 
@@ -1451,7 +1451,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2.
   it "keeps every answer readable on its pressed face with Maybe chosen, in light" do
     owner, event, = rostered_event
-    event.registration_for(owner).update!(status: :maybe)
+    event.registration_for(owner).update!(answer: :maybe)
     sign_in_as owner.user
     prefer_colour_scheme :light
 
@@ -1463,7 +1463,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2.
   it "keeps every answer readable on its pressed face with No chosen, in light" do
     owner, event, = rostered_event
-    event.registration_for(owner).update!(status: :no)
+    event.registration_for(owner).update!(answer: :no)
     sign_in_as owner.user
     prefer_colour_scheme :light
 
@@ -1475,7 +1475,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2.
   it "keeps every answer readable on its pressed face with Yes chosen, in dark" do
     owner, event, = rostered_event
-    event.registration_for(owner).update!(status: :yes)
+    event.registration_for(owner).update!(answer: :yes)
     sign_in_as owner.user
     prefer_colour_scheme :dark
 
@@ -1487,7 +1487,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2.
   it "keeps every answer readable on its pressed face with Maybe chosen, in dark" do
     owner, event, = rostered_event
-    event.registration_for(owner).update!(status: :maybe)
+    event.registration_for(owner).update!(answer: :maybe)
     sign_in_as owner.user
     prefer_colour_scheme :dark
 
@@ -1499,7 +1499,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: GHI-563 AC2.
   it "keeps every answer readable on its pressed face with No chosen, in dark" do
     owner, event, = rostered_event
-    event.registration_for(owner).update!(status: :no)
+    event.registration_for(owner).update!(answer: :no)
     sign_in_as owner.user
     prefer_colour_scheme :dark
 
@@ -1679,7 +1679,7 @@ RSpec.describe "The event detail", type: :system do
   it "points the chevron at the events list's root on Back to an event opened from the group's home before it was opened from a list" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, name: "Concert", category: :gig, status: :confirmed, starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
-    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
 
     visit group_path(member.group)
@@ -1818,7 +1818,7 @@ RSpec.describe "The event detail", type: :system do
   def press_plane_once_answered(event, member)
     visit group_event_path(event.group, event)
     open_roster
-    Registration.find_by!(event:, member:).update!(status: :yes)
+    Registration.find_by!(event:, member:).update!(answer: :yes)
     click_button "Request a response from #{member.full_name}"
   end
 
@@ -1959,10 +1959,10 @@ RSpec.describe "The event detail", type: :system do
     carla = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
     dan = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Fox"))
     event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    create(:registration, event:, member: owner, status: :yes)
-    create(:registration, event:, member: ben, status: :no)
-    create(:registration, event:, member: carla, status: :maybe)
-    create(:registration, event:, member: dan, status: :response_requested)
+    create(:registration, event:, member: owner, answer: :yes)
+    create(:registration, event:, member: ben, answer: :no)
+    create(:registration, event:, member: carla, answer: :maybe)
+    create(:registration, event:, member: dan, answer: :response_requested)
 
     [ owner, event, ben, carla, dan ]
   end
@@ -1978,9 +1978,9 @@ RSpec.describe "The event detail", type: :system do
     carla = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
     create(:member, :active, group:)
     event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    create(:registration, event:, member: owner, status: :yes)
-    create(:registration, event:, member: ben, status: :reserved)
-    create(:registration, event:, member: carla, status: :response_requested, answer_requested_at: Time.current)
+    create(:registration, event:, member: owner, answer: :yes)
+    create(:registration, event:, member: ben, answer: :reserved)
+    create(:registration, event:, member: carla, answer: :response_requested, answer_requested_at: Time.current)
 
     [ owner, event, ben ]
   end
@@ -1990,7 +1990,7 @@ RSpec.describe "The event detail", type: :system do
     owner = create(:member, :active, :owner)
     long = create(:member, :active, group: owner.group, user: create(:user, first_name:, last_name:))
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    create(:registration, event:, member: long, status: :reserved)
+    create(:registration, event:, member: long, answer: :reserved)
 
     [ owner, event, long ]
   end

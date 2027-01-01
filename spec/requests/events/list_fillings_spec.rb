@@ -69,7 +69,7 @@ RSpec.describe "Events::ListFillings", type: :request do
 
         expect { post group_event_list_filling_path(event.group, event), params: { email: "1" } }.to have_enqueued_mail(RegistrationMailer, :response_requested).exactly(3).times
 
-        expect(event.registrations.pluck(:status)).to eq %w[ response_requested response_requested response_requested ]
+        expect(event.registrations.pluck(:answer)).to eq %w[ response_requested response_requested response_requested ]
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:notice]).to eq "3 responses requested."
       end
@@ -84,7 +84,7 @@ RSpec.describe "Events::ListFillings", type: :request do
 
         expect { post group_event_list_filling_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
 
-        expect(event.registrations.pluck(:status)).to eq %w[ response_requested response_requested response_requested ]
+        expect(event.registrations.pluck(:answer)).to eq %w[ response_requested response_requested response_requested ]
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:to_do]).to eq("lead" => "3 responses requested.", "text" => "Nobody was emailed, so share the To do link instead.", "to_do_url" => "http://www.example.com/groups/#{event.group.id}/events?scope=to_do")
       end
@@ -108,7 +108,7 @@ RSpec.describe "Events::ListFillings", type: :request do
       it "says so when nobody was left to request a response from" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, group: actor.group, creator: actor)
-        create(:registration, event:, member: actor, status: :yes)
+        create(:registration, event:, member: actor, answer: :yes)
         sign_in_as(actor.user)
 
         post group_event_list_filling_path(event.group, event)

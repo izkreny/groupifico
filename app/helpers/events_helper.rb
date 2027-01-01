@@ -5,11 +5,11 @@ module EventsHelper
   RANGE           = "–"
   DOT             = " · "
 
-  # The Who's coming? tally's colours, which the tally, the roster, the event row and the answer buttons all paint a status in. Whole class names, so Tailwind finds each one.
-  STATUS_INKS = { "yes" => "text-success", "maybe" => "text-warning", "no" => "text-error", "response_requested" => "text-info" }.freeze
+  # The Who's coming? tally's colours, which the tally, the roster, the event row and the answer buttons all paint an answer in. Whole class names, so Tailwind finds each one.
+  ANSWER_INKS = { "yes" => "text-success", "maybe" => "text-warning", "no" => "text-error", "response_requested" => "text-info" }.freeze
 
-  def status_ink(status)
-    STATUS_INKS[status]
+  def answer_ink(answer)
+    ANSWER_INKS[answer]
   end
 
   # The order the reader last chose for an event's list, kept by `Events::RosterOrdersController`, or the one the list starts in.

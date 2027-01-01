@@ -32,7 +32,7 @@ RSpec.describe Member::StatusChange, type: :model do
 
     def upcoming_registration(member)
       event = create(:event, group: member.group, starts_at: Time.zone.local(2026, 12, 5, 19), ends_at: Time.zone.local(2026, 12, 5, 21))
-      create(:registration, member:, event:, status: :yes)
+      create(:registration, member:, event:, answer: :yes)
     end
 
     # Active from 2 Jan, paused from 1 Jun and active again from 14 Sep 2026, written as it happened, with today 28 Nov 2026.

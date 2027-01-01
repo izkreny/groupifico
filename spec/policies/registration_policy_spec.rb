@@ -169,7 +169,7 @@ RSpec.describe RegistrationPolicy, type: :policy do
     end
   end
 
-  # Which statuses the actor may write, checked by the controller because a posted status is not on
+  # Which answers the actor may write, checked by the controller because a posted answer is not on
   # the record when update? runs. `reserved` and `response_requested` are what somebody else puts you into.
   describe_rule :manage_answers? do
     let(:group)   { create(:group) }

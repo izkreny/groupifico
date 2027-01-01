@@ -7,8 +7,8 @@
 # Name                       | Type               | Attributes
 # -------------------------- | ------------------ | ---------------------------
 # **`id`**                   | `integer`          | `not null, primary key`
+# **`answer`**               | `integer`          | `not null`
 # **`answer_requested_at`**  | `datetime`         |
-# **`status`**               | `integer`          | `not null`
 # **`created_at`**           | `datetime`         | `not null`
 # **`updated_at`**           | `datetime`         | `not null`
 # **`event_id`**             | `integer`          | `not null`

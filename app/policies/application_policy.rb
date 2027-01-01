@@ -15,7 +15,7 @@ class ApplicationPolicy < ActionPolicy::Base
   # the same reason, since an edit form exists only to be submitted. What is left - `show?`, and
   # `index?` where it reaches this far - is read, and a `paused` member keeps read.
   #
-  # `manage_roles?` and `manage_answers?` are here because granting a role and writing a status
+  # `manage_roles?` and `manage_answers?` are here because granting a role and writing an answer
   # nobody may say about themselves are writes like any other, and a rule absent from this list is
   # read: a paused member would keep it while losing `update?`, which is the one combination either
   # must never allow. `Members::RolesController` and the member page's Roles tab ask

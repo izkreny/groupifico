@@ -26,15 +26,15 @@ module RegistrationsHelper
   end
 
   # What a roster row's badge says to a screen reader, and on hover. An answer is its own word; the
-  # two unanswered statuses are not, because a bare "requested" and "reserved" read as facts about the
+  # two unanswered values are not, because a bare "requested" and "reserved" read as facts about the
   # member rather than as where the question stands.
-  def registration_status_label(registration)
+  def registration_answer_label(registration)
     if registration.response_requested?
       "Response requested"
     elsif registration.reserved?
       "Spot reserved, no response requested yet"
     else
-      registration.status.capitalize
+      registration.answer.capitalize
     end
   end
 end

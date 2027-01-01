@@ -8,11 +8,11 @@
   would hand a plain member controls on their own row. `Registration.new(event:)` rather than
   `event.registrations.new`, which would join the loaded association `events/_counts` sizes.
 
-  A row whose pills already say where it stands draws no status icon beside them. An unanswered row keeps
-  its status icon, because no pill is current there to tell `reserved` from `response_requested`. A reader who may request gets the paper plane beside it: plain on a `reserved` row, which it moves, and tinted on a `response_requested` one, where the plane alone says it, so the row draws no second one. The tinted plane opens `events/request_again`, which says when that member was last asked and asks them once more on Send again. A paused
-  or inactive member's row keeps its status icon alone, because they never get a request, and so does every row of an event no longer open to answers.
+  A row whose pills already say where it stands draws no answer icon beside them. An unanswered row keeps
+  its answer icon, because no pill is current there to tell `reserved` from `response_requested`. A reader who may request gets the paper plane beside it: plain on a `reserved` row, which it moves, and tinted on a `response_requested` one, where the plane alone says it, so the row draws no second one. The tinted plane opens `events/request_again`, which says when that member was last asked and asks them once more on Send again. A paused
+  or inactive member's row keeps its answer icon alone, because they never get a request, and so does every row of an event no longer open to answers.
 
-  The pills are `Event#available_registration_answers`, so once the event has ended a maybe given before it has no pill to light, and its row keeps the status icon as an unanswered one does.
+  The pills are `Event#available_registration_answers`, so once the event has ended a maybe given before it has no pill to light, and its row keeps the answer icon as an unanswered one does.
 
   The pills also wait on `Event#open_to_answers?`, as on `events/_row`: `Registration` refuses every
   answer on an event that is over, so a pill there is a control certain to fail. Editing the list does
@@ -28,7 +28,7 @@
 
 <div class="flex flex-col gap-2">
   <%# WHY: daisyUI fills a button carrying aria-current as active, so the lit pill clears that fill at rest to stay chosen by its colour alone, and keeps the hover every button has. %>
-  <%# The Who's coming? tally's colours: the chosen answer in its status colour and a question in info, every control not yet used in the muted icon ink, and a row's status icon drawn where no control stands, as the tally draws it. %>
+  <%# The Who's coming? tally's colours: the chosen answer in its status colour and a question in info, every control not yet used in the muted icon ink, and a row's answer icon drawn where no control stands, as the tally draws it. %>
   <% if roster.any? %>
     <table class="table">
       <thead>
@@ -66,13 +66,13 @@
             </td>
 
             <td class="px-0 py-2">
-              <%# WHY: one strip at one gap, so every status icon on the row sits the same distance from its neighbours whichever controls the reader gets. %>
+              <%# WHY: one strip at one gap, so every answer icon on the row sits the same distance from its neighbours whichever controls the reader gets. %>
               <div class="flex items-center justify-end gap-controls">
                 <% requestable = may_fill && event.open_to_answers? && !registration.answered? && registration.member.active? %>
                 <% requested = registration.response_requested? %>
-                <% if (!may_answer || answers.exclude?(registration.status)) && !(requestable && requested) %>
-                  <span class="inline-flex size-control items-center justify-center <%= status_ink(registration.status) %>" title="<%= registration_status_label(registration) %>">
-                    <%= status_icon registration, label: registration_status_label(registration), class: "size-icon-control" %>
+                <% if (!may_answer || answers.exclude?(registration.answer)) && !(requestable && requested) %>
+                  <span class="inline-flex size-control items-center justify-center <%= answer_ink(registration.answer) %>" title="<%= registration_answer_label(registration) %>">
+                    <%= answer_icon registration, label: registration_answer_label(registration), class: "size-icon-control" %>
                   </span>
                 <% end %>
 
@@ -81,7 +81,7 @@
                 <% elsif requestable %>
                   <%= button_to group_event_registration_response_request_path(event.group, event, registration),
                         class: "btn btn-ghost btn-sm btn-square text-icon-muted",
-                        title: registration_status_label(registration),
+                        title: registration_answer_label(registration),
                         aria: { label: "Request a response from #{name}" } do %>
                     <%= icon :response_requested, class: "size-icon-control" %>
                   <% end %>
@@ -89,11 +89,11 @@
 
                 <% if may_answer %>
                   <% answers.each do |answer| %>
-                    <% current = registration.status == answer %>
+                    <% current = registration.answer == answer %>
                     <%= button_to group_event_registration_path(event.group, event, registration),
                           method: :patch,
-                          params: { registration: { status: answer } },
-                          class: "btn btn-ghost btn-sm btn-square #{current ? "#{status_ink(answer)} not-hover:bg-transparent not-hover:border-transparent" : "text-icon-muted"}",
+                          params: { registration: { answer: } },
+                          class: "btn btn-ghost btn-sm btn-square #{current ? "#{answer_ink(answer)} not-hover:bg-transparent not-hover:border-transparent" : "text-icon-muted"}",
                           aria: { label: "#{answer.capitalize} for #{name}", current: (current ? "true" : nil) } do %>
                       <%= icon answer, class: "size-icon-control" %>
                     <% end %>

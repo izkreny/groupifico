@@ -65,7 +65,7 @@ RSpec.describe "Events::Reservations", type: :request do
 
         post group_event_reservation_path(event.group, event)
 
-        expect(event.registrations.pluck(:status)).to eq %w[ reserved reserved ]
+        expect(event.registrations.pluck(:answer)).to eq %w[ reserved reserved ]
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:notice]).to eq "2 spots reserved."
       end
@@ -75,7 +75,7 @@ RSpec.describe "Events::Reservations", type: :request do
       it "says so when nobody was left to add" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, group: actor.group, creator: actor)
-        create(:registration, event:, member: actor, status: :reserved)
+        create(:registration, event:, member: actor, answer: :reserved)
         sign_in_as(actor.user)
 
         post group_event_reservation_path(event.group, event)

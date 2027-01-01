@@ -264,10 +264,10 @@ RSpec.describe Event, type: :model do
   describe ".awaiting_answer_from" do
     let(:member) { create(:member) }
 
-    # WHY: one event per registration status, named for it, so each example lists by hand which of them the member's To do holds.
-    def register(timing, status, event_status: :confirmed)
-      event = create(:event, timing, group: member.group, name: "#{timing} #{status}", status: :confirmed)
-      travel_to(event.starts_at - 1.day) { create(:registration, event:, member:, status:) }
+    # WHY: one event per registration answer, named for it, so each example lists by hand which of them the member's To do holds.
+    def register(timing, answer, event_status: :confirmed)
+      event = create(:event, timing, group: member.group, name: "#{timing} #{answer}", status: :confirmed)
+      travel_to(event.starts_at - 1.day) { create(:registration, event:, member:, answer:) }
       event.update!(status: event_status)
     end
 
@@ -316,7 +316,7 @@ RSpec.describe Event, type: :model do
     end
 
     it "leaves out a question put to another member" do
-      create(:registration, event: create(:event, :from_the_future, group: member.group), status: :response_requested)
+      create(:registration, event: create(:event, :from_the_future, group: member.group), answer: :response_requested)
 
       expect(names).to be_empty
     end
@@ -475,10 +475,10 @@ RSpec.describe Event, type: :model do
   describe "#answer_counts" do
     it "counts every status, with a zero for the ones nobody holds" do
       event = create(:event)
-      create(:registration, event:, member: create(:member, group: event.group), status: :yes)
-      create(:registration, event:, member: create(:member, group: event.group), status: :yes)
-      create(:registration, event:, member: create(:member, group: event.group), status: :response_requested)
-      create(:registration, event:, member: create(:member, group: event.group), status: :reserved)
+      create(:registration, event:, member: create(:member, group: event.group), answer: :yes)
+      create(:registration, event:, member: create(:member, group: event.group), answer: :yes)
+      create(:registration, event:, member: create(:member, group: event.group), answer: :response_requested)
+      create(:registration, event:, member: create(:member, group: event.group), answer: :reserved)
 
       expect(event.answer_counts).to eq("response_requested" => 1, "yes" => 2, "maybe" => 0, "no" => 0, "reserved" => 1)
     end
@@ -491,9 +491,9 @@ RSpec.describe Event, type: :model do
 
     it "counts only reserved places for an event whose registrations are all reserved" do
       event = create(:event)
-      create(:registration, event:, member: create(:member, group: event.group), status: :reserved)
+      create(:registration, event:, member: create(:member, group: event.group), answer: :reserved)
 
-      expect(event.answer_counts.reject { |_status, count| count.zero? }).to eq("reserved" => 1)
+      expect(event.answer_counts.reject { |_answer, count| count.zero? }).to eq("reserved" => 1)
     end
   end
 
@@ -519,18 +519,18 @@ RSpec.describe Event, type: :model do
   describe "#roster" do
     it "lists everyone by name, whatever their status or the case the name was typed in" do
       event = create(:event, starts_at: 1.day.from_now)
-      reserved = registration_named("Adam", on: event, status: :reserved)
-      coming = registration_named("bea", on: event, status: :yes)
-      unsure = registration_named("Carl", on: event, status: :maybe)
+      reserved = registration_named("Adam", on: event, answer: :reserved)
+      coming = registration_named("bea", on: event, answer: :yes)
+      unsure = registration_named("Carl", on: event, answer: :maybe)
 
       expect(event.roster).to eq [ reserved, coming, unsure ]
     end
 
     it "lists everyone in the reverse of the order asked for when descending" do
       event = create(:event, starts_at: 1.day.from_now)
-      reserved = registration_named("Adam", on: event, status: :reserved)
-      coming = registration_named("bea", on: event, status: :yes)
-      unsure = registration_named("Carl", on: event, status: :maybe)
+      reserved = registration_named("Adam", on: event, answer: :reserved)
+      coming = registration_named("bea", on: event, answer: :yes)
+      unsure = registration_named("Carl", on: event, answer: :maybe)
 
       expect(event.roster(descending: true)).to eq [ unsure, coming, reserved ]
       expect(event.roster(order: "status", descending: true)).to eq [ reserved, unsure, coming ]
@@ -539,11 +539,11 @@ RSpec.describe Event, type: :model do
     # Upcoming, because an event that has ended takes no `maybe` and the factory's date is random.
     it "lists the answers first, then the requested, then the reserved, when ordered by status" do
       event = create(:event, starts_at: 1.day.from_now)
-      reserved = registration_named("Adam", on: event, status: :reserved)
-      requested = registration_named("Bea", on: event, status: :response_requested)
-      declined = registration_named("Carl", on: event, status: :no)
-      unsure = registration_named("Dora", on: event, status: :maybe)
-      coming = registration_named("Emil", on: event, status: :yes)
+      reserved = registration_named("Adam", on: event, answer: :reserved)
+      requested = registration_named("Bea", on: event, answer: :response_requested)
+      declined = registration_named("Carl", on: event, answer: :no)
+      unsure = registration_named("Dora", on: event, answer: :maybe)
+      coming = registration_named("Emil", on: event, answer: :yes)
 
       expect(event.roster(order: "status")).to eq [ coming, unsure, declined, requested, reserved ]
     end
@@ -551,9 +551,9 @@ RSpec.describe Event, type: :model do
     # A name typed in lower case is still the same name to somebody scanning the list for it.
     it "orders the members who share a status by name when ordered by status, whatever case it was typed in" do
       event = create(:event)
-      lower = registration_named("bea", on: event, status: :yes)
-      upper = registration_named("Carl", on: event, status: :yes)
-      first = registration_named("Adam", on: event, status: :yes)
+      lower = registration_named("bea", on: event, answer: :yes)
+      upper = registration_named("Carl", on: event, answer: :yes)
+      first = registration_named("Adam", on: event, answer: :yes)
 
       expect(event.roster(order: "status")).to eq [ first, lower, upper ]
     end
@@ -561,13 +561,13 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-649 AC1.
     it "places a letter with a diacritic right after its base letter" do
       event = create(:event)
-      zuzul = registration_named("Ana", last_name: "Žužul", on: event, status: :reserved)
-      saric = registration_named("Ana", last_name: "Šarić", on: event, status: :reserved)
-      zoric = registration_named("Ana", last_name: "Zorić", on: event, status: :reserved)
-      curic = registration_named("Ana", last_name: "Ćurić", on: event, status: :reserved)
-      sabo = registration_named("Ana", last_name: "Sabo", on: event, status: :reserved)
-      cacic = registration_named("Ana", last_name: "Čačić", on: event, status: :reserved)
-      cvitan = registration_named("Ana", last_name: "Cvitan", on: event, status: :reserved)
+      zuzul = registration_named("Ana", last_name: "Žužul", on: event, answer: :reserved)
+      saric = registration_named("Ana", last_name: "Šarić", on: event, answer: :reserved)
+      zoric = registration_named("Ana", last_name: "Zorić", on: event, answer: :reserved)
+      curic = registration_named("Ana", last_name: "Ćurić", on: event, answer: :reserved)
+      sabo = registration_named("Ana", last_name: "Sabo", on: event, answer: :reserved)
+      cacic = registration_named("Ana", last_name: "Čačić", on: event, answer: :reserved)
+      cvitan = registration_named("Ana", last_name: "Cvitan", on: event, answer: :reserved)
 
       expect(event.roster).to eq [ cvitan, cacic, curic, sabo, saric, zoric, zuzul ]
     end
@@ -575,13 +575,13 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-649 AC1.
     it "reads dž, lj and nj as single letters, each after the letter that opens it" do
       event = create(:event)
-      njegovan = registration_named("Ana", last_name: "Njegovan", on: event, status: :reserved)
-      duric = registration_named("Ana", last_name: "Đurić", on: event, status: :reserved)
-      ljubic = registration_named("Ana", last_name: "Ljubić", on: event, status: :reserved)
-      dzaja = registration_named("Ana", last_name: "Džaja", on: event, status: :reserved)
-      novak = registration_named("Ana", last_name: "Novak", on: event, status: :reserved)
-      lukic = registration_named("Ana", last_name: "Lukić", on: event, status: :reserved)
-      dukic = registration_named("Ana", last_name: "Dukić", on: event, status: :reserved)
+      njegovan = registration_named("Ana", last_name: "Njegovan", on: event, answer: :reserved)
+      duric = registration_named("Ana", last_name: "Đurić", on: event, answer: :reserved)
+      ljubic = registration_named("Ana", last_name: "Ljubić", on: event, answer: :reserved)
+      dzaja = registration_named("Ana", last_name: "Džaja", on: event, answer: :reserved)
+      novak = registration_named("Ana", last_name: "Novak", on: event, answer: :reserved)
+      lukic = registration_named("Ana", last_name: "Lukić", on: event, answer: :reserved)
+      dukic = registration_named("Ana", last_name: "Dukić", on: event, answer: :reserved)
 
       expect(event.roster).to eq [ dukic, dzaja, duric, lukic, ljubic, novak, njegovan ]
     end
@@ -589,12 +589,12 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-649 AC2.
     it "keeps the alphabetical order within each status when ordered by status" do
       event = create(:event, starts_at: 1.day.from_now)
-      dukic = registration_named("Ana", last_name: "Dukić", on: event, status: :yes)
-      saric = registration_named("Ana", last_name: "Šarić", on: event, status: :maybe)
-      cacic = registration_named("Ana", last_name: "Čačić", on: event, status: :yes)
-      tomic = registration_named("Ana", last_name: "Tomić", on: event, status: :maybe)
-      cvitan = registration_named("Ana", last_name: "Cvitan", on: event, status: :yes)
-      sabo = registration_named("Ana", last_name: "Sabo", on: event, status: :maybe)
+      dukic = registration_named("Ana", last_name: "Dukić", on: event, answer: :yes)
+      saric = registration_named("Ana", last_name: "Šarić", on: event, answer: :maybe)
+      cacic = registration_named("Ana", last_name: "Čačić", on: event, answer: :yes)
+      tomic = registration_named("Ana", last_name: "Tomić", on: event, answer: :maybe)
+      cvitan = registration_named("Ana", last_name: "Cvitan", on: event, answer: :yes)
+      sabo = registration_named("Ana", last_name: "Sabo", on: event, answer: :maybe)
 
       expect(event.roster(order: "status")).to eq [ cvitan, cacic, dukic, sabo, saric, tomic ]
     end
@@ -602,18 +602,18 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-649 AC3.
     it "reverses the whole alphabetical list when descending, in either order" do
       event = create(:event)
-      dukic = registration_named("Ana", last_name: "Dukić", on: event, status: :yes)
-      saric = registration_named("Ana", last_name: "Šarić", on: event, status: :no)
-      cacic = registration_named("Ana", last_name: "Čačić", on: event, status: :yes)
+      dukic = registration_named("Ana", last_name: "Dukić", on: event, answer: :yes)
+      saric = registration_named("Ana", last_name: "Šarić", on: event, answer: :no)
+      cacic = registration_named("Ana", last_name: "Čačić", on: event, answer: :yes)
 
       expect(event.roster(descending: true)).to eq [ saric, dukic, cacic ]
       expect(event.roster(order: "status", descending: true)).to eq [ saric, dukic, cacic ]
     end
 
     # The roster reads the name each row draws, so the order is only visible through a named profile.
-    def registration_named(first_name, on:, status:, last_name: "Fox")
+    def registration_named(first_name, on:, answer:, last_name: "Fox")
       user = create(:user, :with_full_profile, first_name:, last_name:)
-      create(:registration, event: on, status:, member: create(:member, group: on.group, user:))
+      create(:registration, event: on, answer:, member: create(:member, group: on.group, user:))
     end
   end
 
@@ -624,7 +624,7 @@ RSpec.describe Event, type: :model do
       second = create(:member, group: event.group)
 
       expect { event.reserve([ first, second ]) }.to change(Registration, :count).by(2)
-      expect(event.reload.registrations.pluck(:status)).to all eq "reserved"
+      expect(event.reload.registrations.pluck(:answer)).to all eq "reserved"
     end
 
     # The unique index is what a member already on the list hits, and the transaction is what stops
@@ -649,7 +649,7 @@ RSpec.describe Event, type: :model do
       event.update_roster(arriving: [ arriving ], leaving: event.registrations.where(id: leaving.id))
 
       expect(event.registrations.pluck(:member_id)).to eq [ arriving.id ]
-      expect(event.registrations.pluck(:status)).to eq [ "reserved" ]
+      expect(event.registrations.pluck(:answer)).to eq [ "reserved" ]
     end
 
     # All or nothing: a reservation refused by the unique index brings the removal back with it.
@@ -695,11 +695,11 @@ RSpec.describe Event, type: :model do
 
     it "leaves an answer and a question as they were" do
       event = create(:event, status: :confirmed)
-      answered = create(:registration, event:, member: event.creator, status: :no)
-      requested = create(:registration, event:, member: create(:member, :active, group: event.group), status: :response_requested)
+      answered = create(:registration, event:, member: event.creator, answer: :no)
+      requested = create(:registration, event:, member: create(:member, :active, group: event.group), answer: :response_requested)
 
       expect(event.reserve_all_active_members).to eq 0
-      expect([ answered.reload.status, requested.reload.status ]).to eq %w[ no response_requested ]
+      expect([ answered.reload.answer, requested.reload.answer ]).to eq %w[ no response_requested ]
     end
   end
 
@@ -709,17 +709,17 @@ RSpec.describe Event, type: :model do
 
       event.fill_list
 
-      expect(event.registrations.pluck(:status)).to eq %w[ reserved ]
+      expect(event.registrations.pluck(:answer)).to eq %w[ reserved ]
     end
 
     # WHY: requesting a response moves held places only, so requesting from everyone has to hold their places first. An answer is the member's own, so it stays.
     it "holds a place for everyone and requests their responses, leaving an answer alone" do
       event = create(:event, list_filling: "request")
-      answered = create(:registration, event:, member: create(:member, :active, group: event.group), status: :no)
+      answered = create(:registration, event:, member: create(:member, :active, group: event.group), answer: :no)
 
       event.fill_list
 
-      expect(event.registrations.reload.map(&:status)).to contain_exactly("no", "response_requested")
+      expect(event.registrations.reload.map(&:answer)).to contain_exactly("no", "response_requested")
       expect(answered.reload).to be_no
     end
 
@@ -734,7 +734,7 @@ RSpec.describe Event, type: :model do
     it "emails each member whose response it requested, and not one who already answered" do
       event = create(:event, list_filling: "request")
       create(:member, :active, group: event.group)
-      create(:registration, event:, member: create(:member, :active, group: event.group), status: :no)
+      create(:registration, event:, member: create(:member, :active, group: event.group), answer: :no)
 
       expect { event.fill_list }.to have_enqueued_mail(RegistrationMailer, :response_requested).exactly(2).times
     end
@@ -743,10 +743,10 @@ RSpec.describe Event, type: :model do
     it "holds a place for everyone and requests their responses without emailing anybody when told not to email" do
       event = create(:event, list_filling: "request")
       create(:member, :active, group: event.group)
-      create(:registration, event:, member: create(:member, :active, group: event.group), status: :no)
+      create(:registration, event:, member: create(:member, :active, group: event.group), answer: :no)
 
       expect { event.fill_list(email: false) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
-      expect(event.registrations.reload.map(&:status)).to contain_exactly("no", "response_requested", "response_requested")
+      expect(event.registrations.reload.map(&:answer)).to contain_exactly("no", "response_requested", "response_requested")
     end
 
     # WHY: GHI-726 AC1, the new event form's half.
@@ -762,7 +762,7 @@ RSpec.describe Event, type: :model do
     # WHY: the place is held before the transaction, because a mail for a registration the rollback erased cannot be deserialised, and `have_enqueued_mail` then fails to match it, so this would pass whatever was sent.
     it "emails nobody when the save it belongs to rolls back" do
       event = create(:event, list_filling: "request")
-      create(:registration, event:, member: event.creator, status: :reserved)
+      create(:registration, event:, member: event.creator, answer: :reserved)
 
       expect {
         described_class.transaction do
@@ -782,7 +782,7 @@ RSpec.describe Event, type: :model do
 
     it "answers false once every active member is listed, whoever paused is not" do
       event = create(:event)
-      create(:registration, event:, member: event.creator, status: :reserved)
+      create(:registration, event:, member: event.creator, answer: :reserved)
       create(:member, :paused, group: event.group)
 
       expect(event).not_to be_anyone_left_to_reserve
@@ -803,7 +803,7 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-613 AC2.
     it "counts every active member for a copy, whoever is on the copied event's list" do
       source = create(:event)
-      create(:registration, event: source, member: create(:member, :active, group: source.group), status: :reserved)
+      create(:registration, event: source, member: create(:member, :active, group: source.group), answer: :reserved)
       create(:member, :paused, group: source.group)
 
       expect(source.duplicate.left_to_reserve_count).to eq 2
@@ -813,7 +813,7 @@ RSpec.describe Event, type: :model do
   describe "#request_all_responses" do
     it "leaves a member with no registration off the list" do
       event = create(:event)
-      create(:registration, event:, member: event.creator, status: :reserved)
+      create(:registration, event:, member: event.creator, answer: :reserved)
       create(:member, :active, group: event.group)
 
       expect(event.request_all_responses).to eq 1
@@ -822,27 +822,27 @@ RSpec.describe Event, type: :model do
 
     it "moves an active member's held place to response_requested and leaves an answer as it was" do
       event = create(:event, status: :confirmed)
-      held = create(:registration, event:, member: event.creator, status: :reserved)
-      answered = create(:registration, event:, member: create(:member, group: event.group), status: :no)
+      held = create(:registration, event:, member: event.creator, answer: :reserved)
+      answered = create(:registration, event:, member: create(:member, group: event.group), answer: :no)
 
       expect(event.request_all_responses).to eq 1
-      expect([ held.reload.status, answered.reload.status ]).to eq %w[ response_requested no ]
+      expect([ held.reload.answer, answered.reload.answer ]).to eq %w[ response_requested no ]
     end
 
     it "leaves a paused or inactive member's held place reserved" do
       event = create(:event)
-      paused = create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
-      gone = create(:registration, event:, member: create(:member, :inactive, group: event.group), status: :reserved)
-      create(:registration, event:, member: event.creator, status: :yes)
+      paused = create(:registration, event:, member: create(:member, :paused, group: event.group), answer: :reserved)
+      gone = create(:registration, event:, member: create(:member, :inactive, group: event.group), answer: :reserved)
+      create(:registration, event:, member: event.creator, answer: :yes)
 
       expect(event.request_all_responses).to eq 0
-      expect([ paused.reload.status, gone.reload.status ]).to eq %w[ reserved reserved ]
+      expect([ paused.reload.answer, gone.reload.answer ]).to eq %w[ reserved reserved ]
     end
 
     it "leaves an invited member's held place reserved, and emails them nothing" do
       event = create(:event, status: :confirmed)
-      invited = create(:registration, event:, member: create(:member, :invited, group: event.group), status: :reserved)
-      create(:registration, event:, member: event.creator, status: :yes)
+      invited = create(:registration, event:, member: create(:member, :invited, group: event.group), answer: :reserved)
+      create(:registration, event:, member: event.creator, answer: :yes)
 
       expect { event.request_all_responses }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect(invited.reload).to be_reserved
@@ -851,10 +851,10 @@ RSpec.describe Event, type: :model do
     it "emails each member whose held place moved, once, naming who asked, and nobody else" do
       event = create(:event, status: :confirmed)
       asker = create(:member, group: event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
-      held = create(:registration, event:, member: event.creator, status: :reserved)
-      create(:registration, event:, member: create(:member, group: event.group), status: :yes)
-      create(:registration, event:, member: create(:member, group: event.group), status: :response_requested)
-      create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
+      held = create(:registration, event:, member: event.creator, answer: :reserved)
+      create(:registration, event:, member: create(:member, group: event.group), answer: :yes)
+      create(:registration, event:, member: create(:member, group: event.group), answer: :response_requested)
+      create(:registration, event:, member: create(:member, :paused, group: event.group), answer: :reserved)
       create(:member, :active, group: event.group)
 
       expect { event.request_all_responses(by: asker) }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
@@ -864,18 +864,18 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-642 AC3. The held place moves and the paused member's does not, exactly as with email, and nobody is emailed.
     it "moves the same held places without emailing anybody when told not to email" do
       event = create(:event, status: :confirmed)
-      held = create(:registration, event:, member: event.creator, status: :reserved)
-      paused = create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
+      held = create(:registration, event:, member: event.creator, answer: :reserved)
+      paused = create(:registration, event:, member: create(:member, :paused, group: event.group), answer: :reserved)
 
       expect { expect(event.request_all_responses(email: false)).to eq 1 }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
-      expect([ held.reload.status, paused.reload.status ]).to eq %w[ response_requested reserved ]
+      expect([ held.reload.answer, paused.reload.answer ]).to eq %w[ response_requested reserved ]
     end
 
     # WHY: GHI-726 AC1, the bulk request's half.
     it "records when each member it asks was asked, and no time for a member it leaves alone" do
       event = create(:event, status: :confirmed)
-      held = create(:registration, event:, member: event.creator, status: :reserved)
-      answered = create(:registration, event:, member: create(:member, group: event.group), status: :yes)
+      held = create(:registration, event:, member: event.creator, answer: :reserved)
+      answered = create(:registration, event:, member: create(:member, group: event.group), answer: :yes)
 
       travel_to(Time.zone.parse("2026-11-10 09:00")) { event.request_all_responses }
 
@@ -892,7 +892,7 @@ RSpec.describe Event, type: :model do
 
     it "answers true while an active member's place is only held" do
       event = create(:event)
-      create(:registration, event:, member: event.creator, status: :reserved)
+      create(:registration, event:, member: event.creator, answer: :reserved)
 
       expect(event).to be_anyone_left_to_request
     end
@@ -900,16 +900,16 @@ RSpec.describe Event, type: :model do
     it "answers false on a concluded or canceled event, whoever's place is held" do
       concluded = create(:event, status: :concluded)
       canceled = create(:event, status: :canceled)
-      create(:registration, event: concluded, member: concluded.creator, status: :reserved)
-      create(:registration, event: canceled, member: canceled.creator, status: :reserved)
+      create(:registration, event: concluded, member: concluded.creator, answer: :reserved)
+      create(:registration, event: canceled, member: canceled.creator, answer: :reserved)
 
       expect([ concluded.anyone_left_to_request?, canceled.anyone_left_to_request? ]).to eq [ false, false ]
     end
 
     it "answers false once every active member's response is requested, whoever else is held" do
       event = create(:event)
-      create(:registration, event:, member: event.creator, status: :response_requested)
-      create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
+      create(:registration, event:, member: event.creator, answer: :response_requested)
+      create(:registration, event:, member: create(:member, :paused, group: event.group), answer: :reserved)
 
       expect(event).not_to be_anyone_left_to_request
     end
@@ -919,10 +919,10 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-612 AC2.
     it "counts the active members holding a reserved spot, leaving out a paused member's spot and a requested row" do
       event = create(:event)
-      create(:registration, event:, member: event.creator, status: :reserved)
-      create(:registration, event:, member: create(:member, :active, group: event.group), status: :reserved)
-      create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
-      create(:registration, event:, member: create(:member, :active, group: event.group), status: :response_requested)
+      create(:registration, event:, member: event.creator, answer: :reserved)
+      create(:registration, event:, member: create(:member, :active, group: event.group), answer: :reserved)
+      create(:registration, event:, member: create(:member, :paused, group: event.group), answer: :reserved)
+      create(:registration, event:, member: create(:member, :active, group: event.group), answer: :response_requested)
 
       expect(event.left_to_request_count).to eq 2
     end
@@ -939,7 +939,7 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-604 AC3.
     it "answers false once anyone is on the list, though an active member is still off it" do
       event = create(:event)
-      create(:registration, event:, member: event.creator, status: :yes)
+      create(:registration, event:, member: event.creator, answer: :yes)
       create(:member, :active, group: event.group)
 
       expect(event).not_to be_empty_list_to_request
@@ -948,7 +948,7 @@ RSpec.describe Event, type: :model do
     # WHY: GHI-604 N3, a paused member's spot is somebody on the list, though an active member is still left to reserve.
     it "answers false on a list holding only a paused member's spot" do
       event = create(:event)
-      create(:registration, event:, member: create(:member, :paused, group: event.group), status: :reserved)
+      create(:registration, event:, member: create(:member, :paused, group: event.group), answer: :reserved)
 
       expect([ event.anyone_left_to_reserve?, event.empty_list_to_request? ]).to eq [ true, false ]
     end
