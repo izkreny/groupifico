@@ -4,14 +4,15 @@
 #
 # ### Columns
 #
-# Name              | Type               | Attributes
-# ----------------- | ------------------ | ---------------------------
-# **`id`**          | `integer`          | `not null, primary key`
-# **`status`**      | `integer`          | `not null`
-# **`created_at`**  | `datetime`         | `not null`
-# **`updated_at`**  | `datetime`         | `not null`
-# **`event_id`**    | `integer`          | `not null`
-# **`member_id`**   | `integer`          | `not null`
+# Name                       | Type               | Attributes
+# -------------------------- | ------------------ | ---------------------------
+# **`id`**                   | `integer`          | `not null, primary key`
+# **`answer_requested_at`**  | `datetime`         |
+# **`status`**               | `integer`          | `not null`
+# **`created_at`**           | `datetime`         | `not null`
+# **`updated_at`**           | `datetime`         | `not null`
+# **`event_id`**             | `integer`          | `not null`
+# **`member_id`**            | `integer`          | `not null`
 #
 # ### Indexes
 #
@@ -81,7 +82,7 @@ class Registration < ApplicationRecord
   #
   # WHY: the email goes from here rather than from a callback on the status, because `RegistrationsController#update` lets a manager post `response_requested` onto any row, a paused member's included. It waits for the outermost commit, because `deliver_later` enqueues at once into a queue database that a rollback here never reaches. `email: false` is a manager asking the group in its own chat instead, so the place moves exactly as it would and only the email stays unsent.
   def request_response(by: nil, email: true)
-    if reserved? && member.active? && event.open_to_answers? && response_requested!
+    if reserved? && member.active? && event.open_to_answers? && update!(status: :response_requested, answer_requested_at: Time.current)
       ActiveRecord.after_all_transactions_commit { RegistrationMailer.with(asker_name: by&.full_name).response_requested(self).deliver_later } if email
       true
     else
@@ -89,9 +90,9 @@ class Registration < ApplicationRecord
     end
   end
 
-  # WHY: the roster's Send again, kept apart from `request_response` because `Event#request_all_responses` runs that on every row and would mail everyone already asked. The `touch` is the record of the new request, since `updated_at` is the time the roster's dialog states and a resend changes no column; it skips validations, so the guards here are the only ones. The email waits for the outermost commit for the reason `request_response` gives.
+  # WHY: the roster's Send again, kept apart from `request_response` because `Event#request_all_responses` runs that on every row and would mail everyone already asked. The `touch` records the new request's time, which the roster's dialog states; it skips validations, so the guards here are the only ones. The email waits for the outermost commit for the reason `request_response` gives.
   def request_response_again(by: nil)
-    if response_requested? && member.active? && event.open_to_answers? && touch
+    if response_requested? && member.active? && event.open_to_answers? && touch(:answer_requested_at)
       ActiveRecord.after_all_transactions_commit { RegistrationMailer.with(asker_name: by&.full_name).response_requested(self).deliver_later }
       true
     else

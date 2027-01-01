@@ -153,6 +153,17 @@ RSpec.describe Registration, type: :model do
       expect(registration.reload).to be_response_requested
     end
 
+    # WHY: GHI-726 AC1. A request without the email is a request too.
+    it "records when the request was sent, with the email or without" do
+      emailed = create(:registration, status: :reserved)
+      unmailed = create(:registration, status: :reserved)
+
+      travel_to(Time.zone.parse("2026-11-10 09:00")) { emailed.request_response }
+      travel_to(Time.zone.parse("2026-11-11 10:30")) { unmailed.request_response(email: false) }
+
+      expect([ emailed.reload.answer_requested_at, unmailed.reload.answer_requested_at ]).to eq [ Time.zone.parse("2026-11-10 09:00"), Time.zone.parse("2026-11-11 10:30") ]
+    end
+
     it "leaves a requested or answered registration as it was" do
       requested = create(:registration, status: :response_requested)
       answered = create(:registration, event: create(:event, status: :confirmed), status: :yes)
@@ -241,9 +252,9 @@ RSpec.describe Registration, type: :model do
   end
 
   describe "#request_response_again" do
-    # WHY: #431 AC2, the roster's dialog states `updated_at` as the last request, so asking again has to move it.
+    # WHY: GHI-726 AC2, the roster's dialog states `answer_requested_at` as the last request, so asking again has to move it.
     it "emails the member again, naming who asked, and records the new request's time, leaving the row requested" do
-      registration = travel_to(Time.zone.parse("2026-11-10 09:00")) { create(:registration, status: :response_requested) }
+      registration = create(:registration, status: :response_requested, answer_requested_at: Time.zone.parse("2026-11-10 09:00"))
       asker = create(:member, group: registration.event.group, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
 
       travel_to Time.zone.parse("2026-11-12 14:05") do
@@ -251,7 +262,7 @@ RSpec.describe Registration, type: :model do
       end
 
       expect(registration.reload).to be_response_requested
-      expect(registration.updated_at).to eq Time.zone.parse("2026-11-12 14:05")
+      expect(registration.answer_requested_at).to eq Time.zone.parse("2026-11-12 14:05")
     end
 
     it "asks nobody whose place is only held or who already answered" do
@@ -272,12 +283,12 @@ RSpec.describe Registration, type: :model do
     end
 
     it "asks nobody again on a concluded or canceled event, and leaves the last request's time as it was" do
-      concluded = travel_to(Time.zone.parse("2026-11-10 09:00")) { create(:registration, event: create(:event, status: :concluded), status: :response_requested) }
+      concluded = create(:registration, event: create(:event, status: :concluded), status: :response_requested, answer_requested_at: Time.zone.parse("2026-11-10 09:00"))
       canceled = create(:registration, event: create(:event, status: :canceled), status: :response_requested)
 
       expect { concluded.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect { canceled.request_response_again }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
-      expect(concluded.reload.updated_at).to eq Time.zone.parse("2026-11-10 09:00")
+      expect(concluded.reload.answer_requested_at).to eq Time.zone.parse("2026-11-10 09:00")
     end
 
     it "emails nobody when the transaction it ran in rolls back" do

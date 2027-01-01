@@ -749,6 +749,16 @@ RSpec.describe Event, type: :model do
       expect(event.registrations.reload.map(&:status)).to contain_exactly("no", "response_requested", "response_requested")
     end
 
+    # WHY: GHI-726 AC1, the new event form's half.
+    it "records when each request it sends went out" do
+      event = create(:event, list_filling: "request")
+      create(:member, :active, group: event.group)
+
+      travel_to(Time.zone.parse("2026-11-10 09:00")) { event.fill_list }
+
+      expect(event.registrations.reload.map(&:answer_requested_at)).to eq [ Time.zone.parse("2026-11-10 09:00"), Time.zone.parse("2026-11-10 09:00") ]
+    end
+
     # WHY: the place is held before the transaction, because a mail for a registration the rollback erased cannot be deserialised, and `have_enqueued_mail` then fails to match it, so this would pass whatever was sent.
     it "emails nobody when the save it belongs to rolls back" do
       event = create(:event, list_filling: "request")
@@ -859,6 +869,17 @@ RSpec.describe Event, type: :model do
 
       expect { expect(event.request_all_responses(email: false)).to eq 1 }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
       expect([ held.reload.status, paused.reload.status ]).to eq %w[ response_requested reserved ]
+    end
+
+    # WHY: GHI-726 AC1, the bulk request's half.
+    it "records when each member it asks was asked, and no time for a member it leaves alone" do
+      event = create(:event, status: :confirmed)
+      held = create(:registration, event:, member: event.creator, status: :reserved)
+      answered = create(:registration, event:, member: create(:member, group: event.group), status: :yes)
+
+      travel_to(Time.zone.parse("2026-11-10 09:00")) { event.request_all_responses }
+
+      expect([ held.reload.answer_requested_at, answered.reload.answer_requested_at ]).to eq [ Time.zone.parse("2026-11-10 09:00"), nil ]
     end
   end
 

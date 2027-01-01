@@ -28,7 +28,7 @@ def answer_then_settle(event, statuses)
   event.update!(status: :confirmed)
 
   statuses.each do |member, status|
-    FactoryBot.create(:registration, event:, member:, status:)
+    FactoryBot.create(:registration, event:, member:, status:, answer_requested_at: (Time.current if status == "response_requested"))
   end
 
   travel_to(now)

@@ -1488,7 +1488,7 @@ RSpec.describe "Events", type: :request do
       # WHY: #431 AC1, the tinted plane's dialog; that it opens and closes is the browser's, in `spec/system/event_detail_spec.rb`.
       it "gives a requested row's plane a dialog saying when the last request went out, with Send again submitting the plane and a Close" do
         owner = create(:member, :active, :owner)
-        event = travel_to(Time.zone.parse("2026-09-01 10:30")) { detailed_event(owner) }
+        event = detailed_event(owner, requested_at: Time.zone.parse("2026-09-01 10:30"))
         sign_in_as(owner.user)
 
         travel_to(Time.zone.parse("2026-09-03 12:00")) { get group_event_path(event.group, event) }
@@ -1500,6 +1500,30 @@ RSpec.describe "Events", type: :request do
         expect(carla.at_css("dialog").text).to include "(1 Sep)"
         expect(carla.at_xpath(".//dialog//button[normalize-space()='Send again']")["form"]).to eq plane_form["id"]
         expect(carla.at_css("dialog .modal-action form[method='dialog'] button").text.squish).to eq "Close"
+      end
+
+      # WHY: GHI-726 AC3.
+      it "keeps the request's time in the dialog when something else writes to the row later" do
+        owner = create(:member, :active, :owner)
+        event = detailed_event(owner, requested_at: Time.zone.parse("2026-09-01 10:30"))
+        travel_to(Time.zone.parse("2026-09-02 10:30")) { event.registrations.response_requested.sole.touch }
+        sign_in_as(owner.user)
+
+        travel_to(Time.zone.parse("2026-09-03 12:00")) { get group_event_path(event.group, event) }
+
+        expect(Nokogiri::HTML(response.body).at_css("dialog[id^='request_again']").text.squish).to include "The last request went out 2 days ago (1 Sep)."
+      end
+
+      # WHY: an import or a posted status can leave a row requested with no time for its request.
+      it "says in the dialog that no request is on record for a requested row without a request's time" do
+        owner = create(:member, :active, :owner)
+        event = detailed_event(owner)
+        sign_in_as(owner.user)
+
+        get group_event_path(event.group, event)
+
+        carla = Nokogiri::HTML(response.body).at_xpath("//tr[td[normalize-space()='Carla Duke']]")
+        expect(carla.at_css("dialog").text.squish).to include "Ask Carla Duke again? There is no record of a request going out."
       end
 
       it "draws no dialog on a held row, whose plane asks straight away" do
@@ -3443,7 +3467,7 @@ RSpec.describe "Events", type: :request do
   # named members in three states, so every row an example reads has a name to find it by. The
   # reader is registered too, with `reader_status:`, and the date is fixed because the schedule
   # line is copy the examples read.
-  def detailed_event(reader, reader_status: :yes)
+  def detailed_event(reader, reader_status: :yes, requested_at: nil)
     group = reader.group
     alice = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
     ben = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
@@ -3461,7 +3485,7 @@ RSpec.describe "Events", type: :request do
       ends_at: Time.zone.parse("2026-09-02 21:00"))
     create(:registration, event:, member: alice, status: :yes)
     create(:registration, event:, member: ben, status: :reserved)
-    create(:registration, event:, member: carla, status: :response_requested)
+    create(:registration, event:, member: carla, status: :response_requested, answer_requested_at: requested_at)
     create(:registration, event:, member: reader, status: reader_status)
     event
   end

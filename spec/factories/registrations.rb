@@ -4,14 +4,15 @@
 #
 # ### Columns
 #
-# Name              | Type               | Attributes
-# ----------------- | ------------------ | ---------------------------
-# **`id`**          | `integer`          | `not null, primary key`
-# **`status`**      | `integer`          | `not null`
-# **`created_at`**  | `datetime`         | `not null`
-# **`updated_at`**  | `datetime`         | `not null`
-# **`event_id`**    | `integer`          | `not null`
-# **`member_id`**   | `integer`          | `not null`
+# Name                       | Type               | Attributes
+# -------------------------- | ------------------ | ---------------------------
+# **`id`**                   | `integer`          | `not null, primary key`
+# **`answer_requested_at`**  | `datetime`         |
+# **`status`**               | `integer`          | `not null`
+# **`created_at`**           | `datetime`         | `not null`
+# **`updated_at`**           | `datetime`         | `not null`
+# **`event_id`**             | `integer`          | `not null`
+# **`member_id`**            | `integer`          | `not null`
 #
 # ### Indexes
 #
