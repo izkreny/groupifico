@@ -613,8 +613,8 @@ RSpec.describe "Events", type: :request do
         owner = create(:member, :owner)
         sooner = confirmed_event(owner, days: 2, name: "Tuesday rehearsal")
         later = confirmed_event(owner, days: 5, name: "Sunday service")
-        create(:registration, event: sooner, member: owner, status: :response_requested)
-        create(:registration, event: later, member: owner, status: :response_requested)
+        create(:registration, event: sooner, member: owner, answer: :response_requested)
+        create(:registration, event: later, member: owner, answer: :response_requested)
         sign_in_as(owner.user)
 
         get group_events_path(owner.group)
@@ -629,8 +629,8 @@ RSpec.describe "Events", type: :request do
         confirmed_event(member, days: 2)
         answered_row = confirmed_event(member, days: 5)
         requested_row = confirmed_event(member, days: 7)
-        create(:registration, event: answered_row, member:, status: :maybe)
-        create(:registration, event: requested_row, member:, status: :response_requested)
+        create(:registration, event: answered_row, member:, answer: :maybe)
+        create(:registration, event: requested_row, member:, answer: :response_requested)
         sign_in_as(member.user)
 
         get group_events_path(member.group)
@@ -645,7 +645,7 @@ RSpec.describe "Events", type: :request do
         member = create(:member, :active)
         confirmed_event(member, days: 2)
         reserved_row = confirmed_event(member, days: 5)
-        create(:registration, event: reserved_row, member:, status: :reserved)
+        create(:registration, event: reserved_row, member:, answer: :reserved)
         sign_in_as(member.user)
 
         get group_events_path(member.group)
@@ -679,7 +679,7 @@ RSpec.describe "Events", type: :request do
       it "puts the question in the past tense under an event that has ended" do
         member = create(:member, :active)
         over = confirmed_event(member, days: -9, name: "Spring concert")
-        create(:registration, event: over, member:, status: :response_requested)
+        create(:registration, event: over, member:, answer: :response_requested)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "past")
@@ -692,7 +692,7 @@ RSpec.describe "Events", type: :request do
         member = create(:member, :active)
         over = create(:event, group: member.group, creator: member, status: :concluded,
           name: "Summer gig", starts_at: 9.days.ago, ends_at: 9.days.ago + 2.hours)
-        create(:registration, event: over, member:, status: :response_requested)
+        create(:registration, event: over, member:, answer: :response_requested)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "past")
@@ -707,34 +707,34 @@ RSpec.describe "Events", type: :request do
         member = create(:member, :active)
         held = confirmed_event(member, days: -9, name: "Spring concert")
         requested = confirmed_event(member, days: -6, name: "Summer gig")
-        create(:registration, event: held, member:, status: :reserved)
-        create(:registration, event: requested, member:, status: :response_requested)
+        create(:registration, event: held, member:, answer: :reserved)
+        create(:registration, event: requested, member:, answer: :response_requested)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "past")
 
         expect(response.body.scan("Did you go?").size).to eq 2
-        expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="no")
-        expect(response.body).not_to include %(name="registration[status]" value="maybe")
+        expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="no")
+        expect(response.body).not_to include %(name="registration[answer]" value="maybe")
       end
 
       # The maybe is written the day before the event started, because an ended event takes no maybe.
       it "puts the question again to whoever said maybe before the event" do
         member = create(:member, :active)
         unsure = confirmed_event(member, days: -3, name: "Autumn fair")
-        travel_to(unsure.starts_at - 1.day) { create(:registration, event: unsure, member:, status: :maybe) }
+        travel_to(unsure.starts_at - 1.day) { create(:registration, event: unsure, member:, answer: :maybe) }
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "past")
 
         expect(response.body).to include "Autumn fair", "Did you go?"
-        expect(response.body).not_to include %(name="registration[status]" value="maybe")
+        expect(response.body).not_to include %(name="registration[answer]" value="maybe")
       end
 
       it "leaves a yes given before the event standing, with no second question" do
         member = create(:member, :active)
         over = confirmed_event(member, days: -9, name: "Spring concert")
-        create(:registration, event: over, member:, status: :yes)
+        create(:registration, event: over, member:, answer: :yes)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "past")
@@ -761,7 +761,7 @@ RSpec.describe "Events", type: :request do
       it "lists on To do the event asking the member for a response" do
         member = create(:member, :active)
         confirmed_event(member, days: -2, name: "Summer gig")
-        create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+        create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), answer: :response_requested)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "to_do")
@@ -775,7 +775,7 @@ RSpec.describe "Events", type: :request do
         member = create(:member, :active)
         asker = create(:member, :active, :events_administrator, group: member.group)
         event = confirmed_event(member, days: 3, name: "Advent concert")
-        create(:registration, member:, event:, status: :reserved)
+        create(:registration, member:, event:, answer: :reserved)
         sign_in_as(asker.user)
         post group_event_response_request_path(member.group, event)
         sign_in_as(member.user)
@@ -789,7 +789,7 @@ RSpec.describe "Events", type: :request do
       # WHY: GHI-538 AC3. Nobody has asked the member yet, so a held place on an upcoming event waits on nobody.
       it "says there is nothing to do for a member whose place is reserved" do
         member = create(:member, :active)
-        create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :reserved)
+        create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), answer: :reserved)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "to_do")
@@ -800,7 +800,7 @@ RSpec.describe "Events", type: :request do
       # WHY: GHI-502 Q1 on #526. A paused member may not answer, so the question put to them is not theirs to do.
       it "says there is nothing to do for a paused member asked for a response" do
         member = create(:member, :paused)
-        create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+        create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), answer: :response_requested)
         sign_in_as(member.user)
 
         get group_events_path(member.group, scope: "to_do")
@@ -814,15 +814,15 @@ RSpec.describe "Events", type: :request do
       it "draws on an owner's To do the Who's coming tags the next-up card draws" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :response_requested)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :response_requested)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :reserved)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
 
-        tags = whos_coming_line(Nokogiri::HTML(response.body), event).xpath(".//span[svg[@role='img']]").map { [ it.at_css("svg")["aria-label"], it.text.strip, it["class"].split & EventsHelper::STATUS_INKS.values ] }
+        tags = whos_coming_line(Nokogiri::HTML(response.body), event).xpath(".//span[svg[@role='img']]").map { [ it.at_css("svg")["aria-label"], it.text.strip, it["class"].split & EventsHelper::ANSWER_INKS.values ] }
         expect(tags).to eq [ [ "yes", "2", [ "text-success" ] ], [ "maybe", "0", [ "text-warning" ] ], [ "no", "0", [ "text-error" ] ], [ "no reply", "1", [ "text-info" ] ], [ "reserved", "1", [] ] ]
       end
 
@@ -830,8 +830,8 @@ RSpec.describe "Events", type: :request do
       it "draws on an owner's To do every tag, the reserved one holding the list, while no response is requested yet" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :reserved)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -854,7 +854,7 @@ RSpec.describe "Events", type: :request do
       it "leads an owner's To do line with its words, not the card's people icon" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -866,7 +866,7 @@ RSpec.describe "Events", type: :request do
       it "draws the line on an administrator's To do" do
         actor = create(:member, :active, :administrator)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -878,7 +878,7 @@ RSpec.describe "Events", type: :request do
       it "draws the line on an events administrator's To do" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -890,8 +890,8 @@ RSpec.describe "Events", type: :request do
       it "draws no line on the To do of a member holding no role" do
         actor = create(:member, :active)
         event = confirmed_event(actor, days: 3)
-        create(:registration, member: actor, event:, status: :response_requested)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, member: actor, event:, answer: :response_requested)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -904,8 +904,8 @@ RSpec.describe "Events", type: :request do
       it "draws no line on the To do of a members administrator" do
         actor = create(:member, :active, :members_administrator)
         event = confirmed_event(actor, days: 3)
-        create(:registration, member: actor, event:, status: :response_requested)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, member: actor, event:, answer: :response_requested)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -918,7 +918,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on the To do of an event's manager" do
         actor = create(:member, :active)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, manager: actor, status: :unconfirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -931,7 +931,7 @@ RSpec.describe "Events", type: :request do
       it "lists no waiting event, so no line, on the To do of a paused owner" do
         actor = create(:member, :paused, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "to_do")
@@ -943,7 +943,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on an owner's Upcoming" do
         actor = create(:member, :active, :owner)
         event = confirmed_event(actor, days: 3)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group)
@@ -956,7 +956,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on an owner's Past" do
         actor = create(:member, :active, :owner)
         event = confirmed_event(actor, days: -3)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
 
         get group_events_path(actor.group, scope: "past")
@@ -969,7 +969,7 @@ RSpec.describe "Events", type: :request do
       it "draws no line on an owner's Canceled" do
         actor = create(:member, :active, :owner)
         event = create(:event, :from_the_future, group: actor.group, creator: actor, status: :confirmed)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :yes)
         event.update!(status: :canceled)
         sign_in_as(actor.user)
 
@@ -982,9 +982,9 @@ RSpec.describe "Events", type: :request do
       # WHY: GHI-527 AC5. Every row's line is tallied from the registrations the list preloads, so the registrations table is read once, by that preload, however many rows there are.
       it "reads the registrations once for an owner's To do of three events" do
         actor = create(:member, :active, :owner)
-        create(:registration, event: create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), member: create(:member, :active, group: actor.group), status: :yes)
-        create(:registration, event: create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), member: create(:member, :active, group: actor.group), status: :no)
-        create(:registration, event: create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed), member: create(:member, :active, group: actor.group), status: :yes)
+        create(:registration, event: create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), member: create(:member, :active, group: actor.group), answer: :yes)
+        create(:registration, event: create(:event, :from_the_future, group: actor.group, creator: actor, status: :unconfirmed), member: create(:member, :active, group: actor.group), answer: :no)
+        create(:registration, event: create(:event, :from_the_past, group: actor.group, creator: actor, status: :confirmed), member: create(:member, :active, group: actor.group), answer: :yes)
         sign_in_as(actor.user)
         statements = []
 
@@ -1081,7 +1081,7 @@ RSpec.describe "Events", type: :request do
       it "shows the answer a member gave" do
         member = create(:member, :active)
         answered = confirmed_event(member, days: -9, name: "Spring concert")
-        create(:registration, event: answered, member:, status: :yes)
+        create(:registration, event: answered, member:, answer: :yes)
         answered.update!(status: :canceled)
         sign_in_as(member.user)
 
@@ -1093,7 +1093,7 @@ RSpec.describe "Events", type: :request do
       it "puts no question on an ended event to a member asked for a response" do
         member = create(:member, :active)
         asked = confirmed_event(member, days: -9, name: "Spring concert")
-        create(:registration, event: asked, member:, status: :response_requested)
+        create(:registration, event: asked, member:, answer: :response_requested)
         asked.update!(status: :canceled)
         sign_in_as(member.user)
 
@@ -1106,7 +1106,7 @@ RSpec.describe "Events", type: :request do
       it "puts no question on an event still ahead to a member asked for a response" do
         member = create(:member, :active)
         asked = confirmed_event(member, days: 9, name: "Autumn gig")
-        create(:registration, event: asked, member:, status: :response_requested)
+        create(:registration, event: asked, member:, answer: :response_requested)
         asked.update!(status: :canceled)
         sign_in_as(member.user)
 
@@ -1186,7 +1186,7 @@ RSpec.describe "Events", type: :request do
         member = create(:member, :active)
         pencilled = create(:event, group: member.group, creator: member, status: :unconfirmed,
           name: "Extra rehearsal", starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event: pencilled, member:, status: :response_requested)
+        create(:registration, event: pencilled, member:, answer: :response_requested)
         sign_in_as(member.user)
 
         get group_events_path(member.group)
@@ -1340,7 +1340,7 @@ RSpec.describe "Events", type: :request do
       it "draws no answer row for their own registration" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :paused)
-          event = detailed_event(member, reader_status: :maybe)
+          event = detailed_event(member, reader_answer: :maybe)
           sign_in_as(member.user)
 
           get group_event_path(event.group, event)
@@ -1354,7 +1354,7 @@ RSpec.describe "Events", type: :request do
       it "draws no answer row for their own held place" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :paused)
-          event = detailed_event(member, reader_status: :reserved)
+          event = detailed_event(member, reader_answer: :reserved)
           sign_in_as(member.user)
 
           get group_event_path(event.group, event)
@@ -1383,7 +1383,7 @@ RSpec.describe "Events", type: :request do
         owner = create(:member, :active, :owner)
         gone = create(:member, :inactive, group: owner.group, user: create(:user, :with_full_profile, first_name: "Dora", last_name: "Eck"))
         event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member: gone, status: :yes)
+        create(:registration, event:, member: gone, answer: :yes)
         sign_in_as(owner.user)
 
         get group_event_path(event.group, event)
@@ -1428,10 +1428,10 @@ RSpec.describe "Events", type: :request do
         end
       end
 
-      # After the end the pills are Yes and No, so a maybe given before the event has no pill to light, and the status icon says where that row stands instead.
-      it "offers yes and no on an ended event's roster, and a status icon on a row that said maybe" do
+      # After the end the pills are Yes and No, so a maybe given before the event has no pill to light, and the answer icon says where that row stands instead.
+      it "offers yes and no on an ended event's roster, and an answer icon on a row that said maybe" do
         owner = create(:member, :active, :owner, user: create(:user, first_name: "Dora"))
-        event = travel_to(Time.zone.parse("2026-09-01 12:00")) { detailed_event(owner, reader_status: :maybe) }
+        event = travel_to(Time.zone.parse("2026-09-01 12:00")) { detailed_event(owner, reader_answer: :maybe) }
         sign_in_as(owner.user)
 
         get group_event_path(event.group, event)
@@ -1442,7 +1442,7 @@ RSpec.describe "Events", type: :request do
 
       # `Registration` refuses every answer on an event that is over, so a pill there is a control
       # certain to fail. Taking somebody off stays, since correcting a closed roster is still theirs.
-      it "leaves the pills off the roster of a concluded event, and keeps the status icons" do
+      it "leaves the pills off the roster of a concluded event, and keeps the answer icons" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         event.update!(status: :concluded)
@@ -1452,7 +1452,7 @@ RSpec.describe "Events", type: :request do
 
         expect(response.body).to include "Spot reserved, no response requested yet"
         expect(response.body).not_to include "Yes for Ben Cole"
-        # With no pill lit to say where an answered row stands, the status icon says it instead.
+        # With no pill lit to say where an answered row stands, the answer icon says it instead.
         expect(response.body).to include %(title="Yes")
       end
 
@@ -1514,7 +1514,7 @@ RSpec.describe "Events", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("dialog[id^='request_again']").text.squish).to include "The last request went out 2 days ago (1 Sep)."
       end
 
-      # WHY: an import or a posted status can leave a row requested with no time for its request.
+      # WHY: an import or a posted answer can leave a row requested with no time for its request.
       it "says in the dialog that no request is on record for a requested row without a request's time" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
@@ -1538,11 +1538,11 @@ RSpec.describe "Events", type: :request do
         expect(ben.at_css("dialog")).to be_nil
       end
 
-      it "draws the status icon rather than the paper plane on a paused member's held row" do
+      it "draws the answer icon rather than the paper plane on a paused member's held row" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
         dan = create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Ellis"))
-        create(:registration, event:, member: dan, status: :reserved)
+        create(:registration, event:, member: dan, answer: :reserved)
         dan.update!(status: :paused)
         sign_in_as(owner.user)
 
@@ -1579,8 +1579,8 @@ RSpec.describe "Events", type: :request do
       it "puts Request response for every reserved spot behind a sheet counting the active members holding a reserved spot" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
-        create(:registration, event:, member: create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Ellis")), status: :reserved)
-        create(:registration, event:, member: create(:member, :paused, group: owner.group, user: create(:user, :with_full_profile, first_name: "Eve", last_name: "Frost")), status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Ellis")), answer: :reserved)
+        create(:registration, event:, member: create(:member, :paused, group: owner.group, user: create(:user, :with_full_profile, first_name: "Eve", last_name: "Frost")), answer: :reserved)
         sign_in_as(owner.user)
 
         get group_event_path(event.group, event)
@@ -1652,7 +1652,7 @@ RSpec.describe "Events", type: :request do
       it "offers no Request response for every reserved spot once every active member's response is requested" do
         owner = create(:member, :active, :owner)
         event = detailed_event(owner)
-        event.registrations.reserved.update_all(status: :response_requested)
+        event.registrations.reserved.update_all(answer: :response_requested)
         sign_in_as(owner.user)
 
         get group_event_path(event.group, event)
@@ -1719,7 +1719,7 @@ RSpec.describe "Events", type: :request do
       it "offers no Request response from all active members once anyone is on the list" do
         owner = create(:member, :active, :owner)
         event = create(:event, group: owner.group, creator: owner)
-        create(:registration, event:, member: create(:member, :active, group: owner.group), status: :yes)
+        create(:registration, event:, member: create(:member, :active, group: owner.group), answer: :yes)
         sign_in_as(owner.user)
 
         get group_event_path(event.group, event)
@@ -1732,7 +1732,7 @@ RSpec.describe "Events", type: :request do
       it "offers no Request response from all active members on a list holding only a paused member's spot" do
         owner = create(:member, :active, :owner)
         event = create(:event, group: owner.group, creator: owner)
-        create(:registration, event:, member: create(:member, :paused, group: owner.group), status: :reserved)
+        create(:registration, event:, member: create(:member, :paused, group: owner.group), answer: :reserved)
         sign_in_as(owner.user)
 
         get group_event_path(event.group, event)
@@ -1817,7 +1817,7 @@ RSpec.describe "Events", type: :request do
         member = create(:member, :active)
         gone = create(:member, :inactive, group: member.group, user: create(:user, :with_full_profile, first_name: "Dora", last_name: "Eck"))
         event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member: gone, status: :yes)
+        create(:registration, event:, member: gone, answer: :yes)
         sign_in_as(member.user)
 
         get group_event_path(event.group, event)
@@ -1831,7 +1831,7 @@ RSpec.describe "Events", type: :request do
       # as far as that this screen draws it, and a reserved row carries the bookmark because a
       # member's view has no paper plane to read the state from.
       # WHY: GHI-523 AC5, which clamps each name without changing the order.
-      it "draws the same rows in roster order as status icons, with nothing to press" do
+      it "draws the same rows in roster order as answer icons, with nothing to press" do
         member = create(:member, :active, user: create(:user, first_name: "Dora"))
         event = detailed_event(member)
         sign_in_as(member.user)
@@ -1897,14 +1897,14 @@ RSpec.describe "Events", type: :request do
       it "puts the question to a held place on an upcoming event, with yes, maybe and no" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :active)
-          event = detailed_event(member, reader_status: :reserved)
+          event = detailed_event(member, reader_answer: :reserved)
           sign_in_as(member.user)
 
           get group_event_path(event.group, event)
 
           expect(page_text(response.body)).to include "Are you coming?"
           expect(response.body).to include %(action="#{group_event_registration_path(event.group, event, event.registration_for(member))}")
-          expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
+          expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="maybe"), %(name="registration[answer]" value="no")
         end
       end
 
@@ -1912,14 +1912,14 @@ RSpec.describe "Events", type: :request do
       # `detailed_event` has ended, so a place held for the reader is now a question about whether they went.
       it "puts whether they went to a held place, with yes and no only" do
         member = create(:member, :active)
-        event = detailed_event(member, reader_status: :reserved)
+        event = detailed_event(member, reader_answer: :reserved)
         sign_in_as(member.user)
 
         get group_event_path(event.group, event)
 
         expect(page_text(response.body)).to include "Did you go?"
-        expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="no")
-        expect(response.body).not_to include %(name="registration[status]" value="maybe")
+        expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="no")
+        expect(response.body).not_to include %(name="registration[answer]" value="maybe")
       end
 
       it "keeps a yes given before the event as the answer, with no maybe beside it" do
@@ -1930,13 +1930,13 @@ RSpec.describe "Events", type: :request do
         get group_event_path(event.group, event)
 
         expect(page_text(response.body)).to include "Did you go?"
-        expect(response.body).not_to include %(name="registration[status]" value="maybe")
+        expect(response.body).not_to include %(name="registration[answer]" value="maybe")
       end
 
       # `Registration` refuses every answer on a concluded event, so its screen puts no question.
       it "puts no question on an event somebody has concluded" do
         member = create(:member, :active)
-        event = detailed_event(member, reader_status: :response_requested)
+        event = detailed_event(member, reader_answer: :response_requested)
         event.update!(status: :concluded)
         sign_in_as(member.user)
 
@@ -1962,7 +1962,7 @@ RSpec.describe "Events", type: :request do
       it "draws the answer row above the roster's card, outside it" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :active)
-          event = detailed_event(member, reader_status: :maybe)
+          event = detailed_event(member, reader_answer: :maybe)
           sign_in_as(member.user)
 
           get group_event_path(event.group, event)
@@ -1976,7 +1976,7 @@ RSpec.describe "Events", type: :request do
       it "draws the tally's tags right after the Who’s coming heading" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :active)
-          event = detailed_event(member, reader_status: :response_requested)
+          event = detailed_event(member, reader_answer: :response_requested)
           sign_in_as(member.user)
 
           get group_event_path(event.group, event)
@@ -1990,7 +1990,7 @@ RSpec.describe "Events", type: :request do
       it "draws every tag in the Who’s coming summary while every place is held" do
         member = create(:member, :active)
         event = create(:event, :from_the_future, group: member.group, status: :confirmed)
-        create(:registration, event:, member:, status: :reserved)
+        create(:registration, event:, member:, answer: :reserved)
         sign_in_as(member.user)
 
         get group_event_path(event.group, event)
@@ -2013,7 +2013,7 @@ RSpec.describe "Events", type: :request do
       it "draws the Who’s coming row with no link in it" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :active)
-          event = detailed_event(member, reader_status: :response_requested)
+          event = detailed_event(member, reader_answer: :response_requested)
           sign_in_as(member.user)
 
           get group_event_path(event.group, event)
@@ -2026,7 +2026,7 @@ RSpec.describe "Events", type: :request do
       it "draws the five count tags and the reader's own question" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :active)
-          event = detailed_event(member, reader_status: :response_requested)
+          event = detailed_event(member, reader_answer: :response_requested)
           sign_in_as(member.user)
 
           get group_event_path(event.group, event)
@@ -2116,7 +2116,7 @@ RSpec.describe "Events", type: :request do
       it "draws the answer row for their own registration" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           actor = create(:member, :active, :events_administrator)
-          event = detailed_event(actor, reader_status: :maybe)
+          event = detailed_event(actor, reader_answer: :maybe)
           sign_in_as(actor.user)
 
           get group_event_path(event.group, event)
@@ -2344,7 +2344,7 @@ RSpec.describe "Events", type: :request do
       it "draws the request's confirm sheet, counting every active member whoever is on the copied event's list" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, group: actor.group)
-        create(:registration, event:, member: create(:member, :active, group: actor.group), status: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: actor.group), answer: :reserved)
         sign_in_as(actor.user)
 
         get duplicate_group_event_path(event.group, event)
@@ -3000,7 +3000,7 @@ RSpec.describe "Events", type: :request do
 
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(event.reload.name).to eq "Renamed"
-        expect(event.registrations.pluck(:member_id, :status)).to contain_exactly [ arriving.id, "reserved" ]
+        expect(event.registrations.pluck(:member_id, :answer)).to contain_exactly [ arriving.id, "reserved" ]
       end
 
       it "changes nobody on the list when the event is invalid, and keeps the member added marked" do
@@ -3348,7 +3348,7 @@ RSpec.describe "Events", type: :request do
     it "is not shown on the event screen" do
       member = create(:member, :active)
       event = confirmed_event(member, days: 3, name: "Advent concert")
-      create(:registration, member:, event:, status: :response_requested)
+      create(:registration, member:, event:, answer: :response_requested)
       sign_in_as(member.user)
 
       get group_event_path(member.group, event)
@@ -3359,7 +3359,7 @@ RSpec.describe "Events", type: :request do
     # WHY: GHI-556 AC4. Only the group's home screen reminds.
     it "is not shown on the Upcoming list" do
       member = create(:member, :active)
-      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), answer: :response_requested)
       sign_in_as(member.user)
 
       get group_events_path(member.group)
@@ -3370,7 +3370,7 @@ RSpec.describe "Events", type: :request do
     # WHY: GHI-556 AC4.
     it "is not shown on To do" do
       member = create(:member, :active)
-      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), status: :response_requested)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert"), answer: :response_requested)
       sign_in_as(member.user)
 
       get group_events_path(member.group, scope: "to_do")
@@ -3381,7 +3381,7 @@ RSpec.describe "Events", type: :request do
     # WHY: GHI-556 AC4. A filter on keeps the reader on To do, so the reminder stays away there too.
     it "is not shown on To do with a filter on" do
       member = create(:member, :active)
-      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert", category: :gig), status: :response_requested)
+      create(:registration, member:, event: confirmed_event(member, days: 3, name: "Advent concert", category: :gig), answer: :response_requested)
       sign_in_as(member.user)
 
       get group_events_path(member.group, scope: "to_do", category: %w[ gig ])
@@ -3454,7 +3454,7 @@ RSpec.describe "Events", type: :request do
   def racing_on(event)
     insert = ->(registration) {
       Registration.insert_all!([ { event_id: event.id, member_id: registration.member_id,
-        status: Registration.statuses[:reserved], created_at: Time.current, updated_at: Time.current } ])
+        answer: Registration.answers[:reserved], created_at: Time.current, updated_at: Time.current } ])
     }
 
     Registration.set_callback(:create, :before, insert)
@@ -3465,9 +3465,9 @@ RSpec.describe "Events", type: :request do
 
   # The screen the frames draw: a named creator and manager, a place, notes, and a roster of three
   # named members in three states, so every row an example reads has a name to find it by. The
-  # reader is registered too, with `reader_status:`, and the date is fixed because the schedule
+  # reader is registered too, with `reader_answer:`, and the date is fixed because the schedule
   # line is copy the examples read.
-  def detailed_event(reader, reader_status: :yes, requested_at: nil)
+  def detailed_event(reader, reader_answer: :yes, requested_at: nil)
     group = reader.group
     alice = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Alice", last_name: "Bird"))
     ben = create(:member, :active, group:, user: create(:user, :with_full_profile, first_name: "Ben", last_name: "Cole"))
@@ -3483,10 +3483,10 @@ RSpec.describe "Events", type: :request do
       address: create(:address, name: "Community Hall"),
       starts_at: Time.zone.parse("2026-09-02 19:00"),
       ends_at: Time.zone.parse("2026-09-02 21:00"))
-    create(:registration, event:, member: alice, status: :yes)
-    create(:registration, event:, member: ben, status: :reserved)
-    create(:registration, event:, member: carla, status: :response_requested, answer_requested_at: requested_at)
-    create(:registration, event:, member: reader, status: reader_status)
+    create(:registration, event:, member: alice, answer: :yes)
+    create(:registration, event:, member: ben, answer: :reserved)
+    create(:registration, event:, member: carla, answer: :response_requested, answer_requested_at: requested_at)
+    create(:registration, event:, member: reader, answer: reader_answer)
     event
   end
 

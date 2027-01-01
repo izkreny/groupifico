@@ -180,7 +180,7 @@ RSpec.describe Group::Import do
     file["events"] << file["events"][0].merge("name" => "Koncert", "category" => "gig", "status" => "canceled", "registrations" => [ { "member" => "ana@example.com", "status" => "yes" } ])
 
     expect(import(file).save).to be(true)
-    expect(Registration.joins(:event).pluck("events.name", :status)).to contain_exactly([ "Proba", "maybe" ], [ "Koncert", "yes" ])
+    expect(Registration.joins(:event).pluck("events.name", :answer)).to contain_exactly([ "Proba", "maybe" ], [ "Koncert", "yes" ])
   end
 
   # WHY: GHI-572 AC4 and N2. Zagreb moves to summer time on 2023-03-26, so the two evenings carry different offsets.

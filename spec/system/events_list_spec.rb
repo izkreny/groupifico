@@ -9,7 +9,7 @@ RSpec.describe "The events list", type: :system do
     member = create(:member, :owner)
     next_event_for(member)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
 
     visit group_events_path(member.group)
@@ -50,7 +50,7 @@ RSpec.describe "The events list", type: :system do
   it "keeps every control on a row above the link to its event" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
     page.current_window.resize_to(1280, 900)
 
@@ -124,7 +124,7 @@ RSpec.describe "The events list", type: :system do
   it "puts a row's question under its name when the row also carries the pencil" do
     member = create(:member, :owner)
     next_event_for(member)
-    registration = create(:registration, member:, status: :response_requested, event: create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours))
+    registration = create(:registration, member:, answer: :response_requested, event: create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours))
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -154,7 +154,7 @@ RSpec.describe "The events list", type: :system do
     member = create(:member, :owner)
     next_event_for(member)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, status: :yes)
+    create(:registration, event:, member:, answer: :yes)
     sign_in_as member.user
 
     visit group_events_path(member.group)
@@ -165,12 +165,12 @@ RSpec.describe "The events list", type: :system do
     expect(text_contrast(answer)).to be >= ContrastHelper::WCAG_NON_TEXT
   end
 
-  # The event's status at 24px, the size Heroicons draws its solid set for, and the reader's answer at 20px, the size every other registration status takes outside the tally; the status is a quiet fact, so it takes the muted icon ink, which still has to clear 3:1.
+  # The event's status at 24px, the size Heroicons draws its solid set for, and the reader's answer at 20px, the size every other registration answer takes outside the tally; the status is a quiet fact, so it takes the muted icon ink, which still has to clear 3:1.
   it "draws a row's status at 24px and its answer at 20px, the event's status in the muted icon ink" do
     member = create(:member, :owner)
     next_event_for(member)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, status: :yes)
+    create(:registration, event:, member:, answer: :yes)
     sign_in_as member.user
 
     visit group_events_path(member.group)
@@ -220,7 +220,7 @@ RSpec.describe "The events list", type: :system do
     member = create(:member, :owner)
     next_event_for(member)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, status: :yes)
+    create(:registration, event:, member:, answer: :yes)
     sign_in_as member.user
 
     visit group_events_path(member.group)
@@ -256,7 +256,7 @@ RSpec.describe "The events list", type: :system do
   # WHY: GHI-502 AC1 and AC2. A member holding no role gets To do too, its count on the tab and the question on the row, and the open tab and the answer pills paint differently in each theme.
   it "passes axe on a member's To do with the question put to them, in organic" do
     member = create(:member, :active)
-    create(:registration, member:, event: next_event_for(member), status: :response_requested)
+    create(:registration, member:, event: next_event_for(member), answer: :response_requested)
     sign_in_as member.user
     prefer_colour_scheme :light
 
@@ -267,7 +267,7 @@ RSpec.describe "The events list", type: :system do
 
   it "passes axe on a member's To do with the question put to them, in organic-dark" do
     member = create(:member, :active)
-    create(:registration, member:, event: next_event_for(member), status: :response_requested)
+    create(:registration, member:, event: next_event_for(member), answer: :response_requested)
     sign_in_as member.user
     prefer_colour_scheme :dark
 
@@ -280,7 +280,7 @@ RSpec.describe "The events list", type: :system do
   it "lands on the event from a To do row's Who’s coming line" do
     member = create(:member, :active, :events_administrator)
     event = create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member: create(:member, :active, group: member.group), status: :yes)
+    create(:registration, event:, member: create(:member, :active, group: member.group), answer: :yes)
     sign_in_as member.user
 
     visit group_events_path(member.group, scope: "to_do")
@@ -294,7 +294,7 @@ RSpec.describe "The events list", type: :system do
   it "keeps a To do row's Who’s coming tags on one line on a phone" do
     member = create(:member, :active, :events_administrator)
     event = create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member: create(:member, :active, group: member.group), status: :yes)
+    create(:registration, event:, member: create(:member, :active, group: member.group), answer: :yes)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -310,7 +310,7 @@ RSpec.describe "The events list", type: :system do
   it "breaks a To do row's Who’s coming tags between the answers and the rest on a narrow phone" do
     member = create(:member, :active, :events_administrator)
     event = create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member: create(:member, :active, group: member.group), status: :yes)
+    create(:registration, event:, member: create(:member, :active, group: member.group), answer: :yes)
     sign_in_as member.user
     resize_to [ 320, 640 ]
 
@@ -326,7 +326,7 @@ RSpec.describe "The events list", type: :system do
   it "puts each answer button on its own line when the three do not fit" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
     resize_to [ 320, 800 ]
 
@@ -340,7 +340,7 @@ RSpec.describe "The events list", type: :system do
   it "keeps the three answer buttons within the width the stacking switches at" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
 
     visit group_events_path(member.group, scope: "to_do")
@@ -353,7 +353,7 @@ RSpec.describe "The events list", type: :system do
   it "keeps the three answer buttons in one row on a phone where they fit" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, status: :response_requested)
+    create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -367,8 +367,8 @@ RSpec.describe "The events list", type: :system do
   it "draws a To do row's Who’s coming line above its question" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :response_requested)
-    create(:registration, event:, member: create(:member, :active, group: member.group), status: :yes)
+    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member: create(:member, :active, group: member.group), answer: :yes)
     sign_in_as member.user
 
     visit group_events_path(member.group, scope: "to_do")
@@ -382,7 +382,7 @@ RSpec.describe "The events list", type: :system do
   # WHY: GHI-527 AC1. The line's tags paint in each theme's status inks, which only a browser composites.
   it "passes axe on an administrator's To do with its Who’s coming lines, in organic" do
     member = create(:member, :active, :administrator)
-    create(:registration, event: create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours), member: create(:member, :active, group: member.group), status: :no)
+    create(:registration, event: create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours), member: create(:member, :active, group: member.group), answer: :no)
     sign_in_as member.user
     prefer_colour_scheme :light
 
@@ -393,7 +393,7 @@ RSpec.describe "The events list", type: :system do
 
   it "passes axe on an administrator's To do with its Who’s coming lines, in organic-dark" do
     member = create(:member, :active, :administrator)
-    create(:registration, event: create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours), member: create(:member, :active, group: member.group), status: :no)
+    create(:registration, event: create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours), member: create(:member, :active, group: member.group), answer: :no)
     sign_in_as member.user
     prefer_colour_scheme :dark
 
@@ -432,7 +432,7 @@ RSpec.describe "The events list", type: :system do
   # WHY: #460 AC4. Answering a row in place redraws the count, so the count Back shows has to be that one, not the count the page first loaded with.
   it "keeps a count redrawn by answering in place when the list is left and come back to" do
     member = create(:member, :owner)
-    create(:registration, member:, status: :response_requested, event: next_event_for(member))
+    create(:registration, member:, answer: :response_requested, event: next_event_for(member))
     sign_in_as member.user
 
     visit group_events_path(member.group, answer: %w[ not_answered ])
@@ -446,7 +446,7 @@ RSpec.describe "The events list", type: :system do
   # WHY: #460 AC4. A pick left in the closed sheet must not decide the count Back shows once answering in place has redrawn it.
   it "keeps a count redrawn by answering in place with a pick left in the closed sheet" do
     member = create(:member, :owner)
-    create(:registration, member:, status: :response_requested, event: next_event_for(member))
+    create(:registration, member:, answer: :response_requested, event: next_event_for(member))
     sign_in_as member.user
 
     visit group_events_path(member.group, answer: %w[ not_answered ])
@@ -832,7 +832,7 @@ RSpec.describe "The events list", type: :system do
   def upcoming_days(member, days, asked: false)
     days.map do |day|
       create(:event, group: member.group, creator: member, name: "Day #{day}", status: :confirmed, starts_at: Time.utc(2030, 1, day, 18), ends_at: Time.utc(2030, 1, day, 19)).tap do |event|
-        create(:registration, event:, member:, status: :response_requested) if asked
+        create(:registration, event:, member:, answer: :response_requested) if asked
       end
     end
   end

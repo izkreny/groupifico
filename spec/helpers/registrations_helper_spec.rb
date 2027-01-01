@@ -93,19 +93,19 @@ RSpec.describe RegistrationsHelper, type: :helper do
     end
   end
 
-  describe "#registration_status_label" do
+  describe "#registration_answer_label" do
     it "names an answer by the answer itself" do
-      expect(helper.registration_status_label(build(:registration, status: :maybe))).to eq "Maybe"
+      expect(helper.registration_answer_label(build(:registration, answer: :maybe))).to eq "Maybe"
     end
 
-    # The badge is the row's only statement of where it stands, so the two unanswered statuses
+    # The badge is the row's only statement of where it stands, so the two unanswered values
     # are spelled out rather than left as the enum's own words.
     it "reads a requested registration as a question still waiting" do
-      expect(helper.registration_status_label(build(:registration, status: :response_requested))).to eq "Response requested"
+      expect(helper.registration_answer_label(build(:registration, answer: :response_requested))).to eq "Response requested"
     end
 
     it "reads a reserved registration as a place held before any request" do
-      expect(helper.registration_status_label(build(:registration, status: :reserved))).to eq "Spot reserved, no response requested yet"
+      expect(helper.registration_answer_label(build(:registration, answer: :reserved))).to eq "Spot reserved, no response requested yet"
     end
   end
 end

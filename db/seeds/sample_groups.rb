@@ -57,7 +57,7 @@ groups.each_with_index do |group, group_index|
   end
 
   (rehearsals + others).each do |event|
-    answer_then_settle(event, members.index_with { Registration.statuses.keys.sample })
+    answer_then_settle(event, members.index_with { Registration.answers.keys.sample })
   end
 end
 

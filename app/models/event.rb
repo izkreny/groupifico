@@ -98,23 +98,23 @@ class Event < ApplicationRecord
 
   # WHY: the events whose row puts a question to this member, `Registration#response_due?` on an event still `open_to_answers?` read across a list rather than a row: a question still waiting, and once the event has ended anyone whose attendance is still unknown, a `maybe` included. A subquery rather than a join, so an event stays one row and the list combines with `to_do` through `or`.
   scope :awaiting_answer_from, ->(member) do
-    due = member.registrations.response_requested.or(member.registrations.where(status: %i[ reserved maybe ], event: Event.past))
+    due = member.registrations.response_requested.or(member.registrations.where(answer: %i[ reserved maybe ], event: Event.past))
     where(status: OPEN_TO_ANSWERS, id: due.select(:event_id))
   end
 
   scope :preloaded, -> { includes(:address, :group, :registrations, creator: :profile, manager: :profile) }
 
-  # The tallies the event card draws, with a zero for a status nobody holds so the card draws the
+  # The tallies the event card draws, with a zero for an answer nobody holds so the card draws the
   # same tags whatever the answers are.
   #
   # Ordered here rather than in the card, answers first, then the requested still unanswered, then the
-  # places with no response requested, so the set of counted statuses has one home: a view spelling
-  # the same five out again would keep drawing five after a sixth status arrived.
+  # places with no response requested, so the set of counted answers has one home: a view spelling
+  # the same five out again would keep drawing five after a sixth value arrived.
   #
   # WHY: tallied from the `registrations` association rather than grouped in SQL, because every screen that draws the counts has already loaded it, so a list that preloads it draws every row's counts without a query per row.
   def answer_counts
-    tallies = registrations.map(&:status).tally
-    counted = (Registration::ANSWERS | Registration.statuses.keys).excluding("reserved") + [ "reserved" ]
+    tallies = registrations.map(&:answer).tally
+    counted = (Registration::ANSWERS | Registration.answers.keys).excluding("reserved") + [ "reserved" ]
 
     counted.index_with { tallies.fetch(it, 0) }
   end
@@ -151,23 +151,25 @@ class Event < ApplicationRecord
   end
 
   # The orders the event screen offers its list in, the first being the one it starts in.
+  #
+  # WHY: `status` sorts by the registration's `answer` and keeps its name, because it is the value browsers hold in the permanent `roster_order` cookie.
   ROSTER_ORDERS = %w[ name status ].freeze
 
-  # Everyone on the list, by the name each row carries, whatever case it was typed in. By `status`, grouped by where each stands first: the answers in the order the answer row offers them, then the two unanswered statuses from the one nearest an answer - the enum declares them in the order a registration moves through, so that is their declaration reversed. `descending` turns either order round whole.
+  # Everyone on the list, by the name each row carries, whatever case it was typed in. By `status`, grouped by where each stands first: the answers in the order the answer row offers them, then the two unanswered values from the one nearest an answer - the enum declares them in the order a registration moves through, so that is their declaration reversed. `descending` turns either order round whole.
   #
   # WHY: the name order is the member's stored sort key, the members list's own order, so the two lists agree. An Array, so a caller asking `any?` before drawing the rows costs no second query.
   def roster(order: ROSTER_ORDERS.first, descending: false)
-    statuses = Registration::ANSWERS + (Registration.statuses.keys - Registration::ANSWERS).reverse
+    answers = Registration::ANSWERS + (Registration.answers.keys - Registration::ANSWERS).reverse
 
     # WHY: each member's group too, which the roster's per-row `allowed_to?(:show?, member)` reads, so the list loads the group once rather than once a row.
     sorted = registrations.preloaded.includes(member: :group).joins(:member)
-    sorted = sorted.in_order_of(:status, statuses) if order == "status"
+    sorted = sorted.in_order_of(:answer, answers) if order == "status"
     sorted = sorted.merge(Member.alphabetically)
     (descending ? sorted.reverse_order : sorted).to_a
   end
 
   # Filling the event, all or nothing: a set refused part way through leaves nobody half-listed.
-  # `reserved` rather than a posted status, because being put on the list holds a place and requests
+  # `reserved` rather than a posted answer, because being put on the list holds a place and requests
   # nothing; requesting a response is a separate act, and answering is the member's own move after that.
   #
   # Here rather than in the controller because creating several registrations at once is what the
@@ -175,7 +177,7 @@ class Event < ApplicationRecord
   # what happens to them.
   def reserve(members)
     transaction do
-      members.map { registrations.create!(member: it, status: :reserved) }
+      members.map { registrations.create!(member: it, answer: :reserved) }
     end
   end
 

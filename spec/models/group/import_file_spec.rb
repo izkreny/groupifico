@@ -48,7 +48,7 @@ RSpec.describe Group::ImportFile do
     event = file["events"][0]
     file["members"][0]["roles"] = Role::NAMES
     file["events"] = Event.statuses.keys.map { event.merge("status" => it) } + Event.categories.keys.map { event.merge("category" => it) }
-    file["events"][0]["registrations"] = Registration.statuses.keys.map do |status|
+    file["events"][0]["registrations"] = Registration.answers.keys.map do |status|
       file["members"] << { "email" => "#{status}@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-02-11" } ] }
       { "member" => "#{status}@example.com", "status" => status }
     end

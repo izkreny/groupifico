@@ -450,7 +450,7 @@ RSpec.describe "Groups", type: :request do
         member = create(:member, group: create(:group))
         event = create(:event, :rehearsal, group: member.group, creator: member, status: :confirmed,
           starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member:, status: :response_requested)
+        create(:registration, event:, member:, answer: :response_requested)
         sign_in_as(member.user)
 
         get group_path(member.group)
@@ -520,7 +520,7 @@ RSpec.describe "Groups", type: :request do
       it "draws the answer and the counts for a plain member who has answered" do
         member = create(:member, :active, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Dean"))
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member:, status: :yes)
+        create(:registration, event:, member:, answer: :yes)
         sign_in_as(member.user)
 
         get group_path(member.group)
@@ -534,14 +534,14 @@ RSpec.describe "Groups", type: :request do
       it "draws the three pills as forms writing the reader's own registration" do
         member = create(:member, :active)
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        registration = create(:registration, event:, member:, status: :maybe)
+        registration = create(:registration, event:, member:, answer: :maybe)
         sign_in_as(member.user)
 
         get group_path(member.group)
 
         expect(response.body).to include %(action="#{group_event_registration_path(member.group, event, registration)}")
         expect(response.body).to include %(name="_method" value="patch")
-        expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
+        expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="maybe"), %(name="registration[answer]" value="no")
         expect(response.body).to match %r{btn-warning[^>]*>\s*<svg.*?</svg>\s*Maybe\s*</button>}m
       end
 
@@ -549,7 +549,7 @@ RSpec.describe "Groups", type: :request do
         freeze_time do
           member = create(:member, :paused)
           event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-          registration = create(:registration, event:, member:, status: :response_requested)
+          registration = create(:registration, event:, member:, answer: :response_requested)
           sign_in_as(member.user)
 
           get group_path(member.group)
@@ -565,7 +565,7 @@ RSpec.describe "Groups", type: :request do
         freeze_time do
           member = create(:member, :paused)
           event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-          registration = create(:registration, event:, member:, status: :reserved)
+          registration = create(:registration, event:, member:, answer: :reserved)
           sign_in_as(member.user)
 
           get group_path(member.group)
@@ -580,36 +580,36 @@ RSpec.describe "Groups", type: :request do
       it "asks a member whose place is reserved while nobody has been asked" do
         member = create(:member, :active)
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        registration = create(:registration, event:, member:, status: :reserved)
-        create(:registration, event:, member: create(:member, group: member.group), status: :reserved)
+        registration = create(:registration, event:, member:, answer: :reserved)
+        create(:registration, event:, member: create(:member, group: member.group), answer: :reserved)
         sign_in_as(member.user)
 
         get group_path(member.group)
 
         expect(response.body).to include "Are you coming?", %(action="#{group_event_registration_path(member.group, event, registration)}")
-        expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
+        expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="maybe"), %(name="registration[answer]" value="no")
       end
 
       # WHY: GHI-538 AC2. Another member's response is requested, which leaves the member's own held place as it was.
       it "asks a member whose place is reserved while somebody else has been asked" do
         member = create(:member, :active)
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        registration = create(:registration, event:, member:, status: :reserved)
-        create(:registration, event:, member: create(:member, group: member.group), status: :response_requested)
+        registration = create(:registration, event:, member:, answer: :reserved)
+        create(:registration, event:, member: create(:member, group: member.group), answer: :response_requested)
         sign_in_as(member.user)
 
         get group_path(member.group)
 
         expect(response.body).to include "Are you coming?", %(action="#{group_event_registration_path(member.group, event, registration)}")
-        expect(response.body).to include %(name="registration[status]" value="yes"), %(name="registration[status]" value="maybe"), %(name="registration[status]" value="no")
+        expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="maybe"), %(name="registration[answer]" value="no")
       end
 
       # WHY: GHI-603 AC4. The reserved tag holds the whole list while nobody has been asked, beside a zero in every other tag.
       it "draws every tag, the reserved one holding the list, while every registration is still reserved" do
         owner = create(:member, :owner)
         event = confirmed_rehearsal_spanning(owner, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member: owner, status: :reserved)
-        create(:registration, event:, member: create(:member, :active, group: owner.group), status: :reserved)
+        create(:registration, event:, member: owner, answer: :reserved)
+        create(:registration, event:, member: create(:member, :active, group: owner.group), answer: :reserved)
         sign_in_as(owner.user)
 
         get group_path(owner.group)
@@ -1000,7 +1000,7 @@ RSpec.describe "Groups", type: :request do
       # WHY: GHI-556 AC5.
       it "is not shown to a member with nothing to do" do
         member = create(:member, :active)
-        create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :yes)
+        create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :yes)
         sign_in_as(member.user)
 
         get group_path(member.group)
@@ -1706,7 +1706,7 @@ RSpec.describe "Groups", type: :request do
 
   # A confirmed upcoming event of this member's group asking them for a response, the one question every To do example puts.
   def ask_for_a_response(member)
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :response_requested)
   end
 
   # Two events waiting on whoever runs the group's events: an unconfirmed one ahead that `manager` manages, and an ended one still confirmed that nobody manages.

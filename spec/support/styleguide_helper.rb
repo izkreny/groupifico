@@ -12,14 +12,14 @@ module StyleguideHelper
     create(:member, :paused, group: create(:group), user: owner.user)
 
     next_up = create(:event, :from_the_future, group:, status: :confirmed, address: create(:address), creator: owner, manager: owner)
-    create(:registration, event: next_up, member: requested, status: :response_requested)
-    create(:registration, event: next_up, member: coming, status: :yes)
+    create(:registration, event: next_up, member: requested, answer: :response_requested)
+    create(:registration, event: next_up, member: coming, answer: :yes)
 
     unconfirmed = create(:event, :from_the_future, group:, status: :unconfirmed, creator: owner)
-    create(:registration, event: unconfirmed, member: requested, status: :response_requested)
+    create(:registration, event: unconfirmed, member: requested, answer: :response_requested)
 
     ongoing = create(:event, :ongoing, group:, creator: owner)
-    create(:registration, event: ongoing, member: coming, status: :yes)
+    create(:registration, event: ongoing, member: coming, answer: :yes)
 
     create(:event, :from_the_past, group:, status: :concluded, creator: owner)
     create(:event, :from_the_future, group:, status: :canceled, creator: owner)

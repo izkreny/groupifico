@@ -10,7 +10,7 @@ class RegistrationPolicy < ApplicationPolicy
   # absent here and present on `update?`, which is the row that grants a member their own answer.
   #
   # It reads the same as `manage_answers?` below, which is not a duplicate to fold away: this rule
-  # decides an action and that one decides a status, and `update?` already shows them parting.
+  # decides an action and that one decides an answer, and `update?` already shows them parting.
   def create? = membership.can_manage?(:events) || manages_event?
 
   # Changing somebody else's answer is the three roles', and the manager's on their own event, so a
@@ -25,8 +25,8 @@ class RegistrationPolicy < ApplicationPolicy
   # attending is `no`, which `update?` already covers.
   def destroy? = membership.can_manage?(:events) || manages_event?
 
-  # Which statuses the actor may write, checked by the controller alongside the rules above, because a
-  # posted status is not on the record when `update?` runs. A member may say `yes`, `maybe` or `no`
+  # Which answers the actor may write, checked by the controller alongside the rules above, because a
+  # posted answer is not on the record when `update?` runs. A member may say `yes`, `maybe` or `no`
   # about themselves and nothing else; `reserved` and `response_requested` belong to whoever fills the event.
   def manage_answers? = membership.can_manage?(:events) || manages_event?
 

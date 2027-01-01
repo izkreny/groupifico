@@ -11,7 +11,7 @@ require "rails_helper"
 RSpec.describe "The group home", type: :system do
   it "paints the hero and the lit pill in light, with no accessibility violations" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :yes)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
     prefer_colour_scheme :light
     resize_to ViewportHelper::MOBILE
@@ -26,7 +26,7 @@ RSpec.describe "The group home", type: :system do
 
   it "paints the hero and the lit pill in dark, with no accessibility violations" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :yes)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
     prefer_colour_scheme :dark
     resize_to ViewportHelper::MOBILE
@@ -82,7 +82,7 @@ RSpec.describe "The group home", type: :system do
   it "lands on the event from a tag on the card's Who’s coming line" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :yes)
+    create(:registration, event:, member:, answer: :yes)
     sign_in_as member.user
 
     visit group_path(member.group)
@@ -166,7 +166,7 @@ RSpec.describe "The group home", type: :system do
   it "keeps every control on the card above the link to its event" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :yes)
+    create(:registration, event:, member:, answer: :yes)
     sign_in_as member.user
     resize_to [ 1280, 900 ]
 
@@ -181,7 +181,7 @@ RSpec.describe "The group home", type: :system do
   # The 12px the event screen keeps between Who’s coming? and its tags, and between the tags.
   it "spaces the card's Who’s coming? words and its tags 12px apart" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :yes)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
 
     visit group_path(member.group)
@@ -196,7 +196,7 @@ RSpec.describe "The group home", type: :system do
   it "moves the card's Who’s coming tags under the words together on a narrow phone" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     event = next_event_for(member)
-    %i[ yes no ].each { |status| create_list(:member, 10, :active, group: member.group).each { create(:registration, event:, member: it, status:) } }
+    %i[ yes no ].each { |answer| create_list(:member, 10, :active, group: member.group).each { create(:registration, event:, member: it, answer:) } }
     sign_in_as member.user
     resize_to [ 320, 640 ]
 
@@ -211,7 +211,7 @@ RSpec.describe "The group home", type: :system do
   # daisyUI grows every paragraph in a card body, so the question would stretch and push the buttons to the card's far edge.
   it "sets the card's answer buttons 16px after the question, as on the event screen" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :yes)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
     resize_to [ 1280, 900 ]
 
@@ -223,7 +223,7 @@ RSpec.describe "The group home", type: :system do
 
   it "sets the card's answer 14px under Who’s coming?, its facts 8px apart" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :yes)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
 
     visit group_path(member.group)
@@ -263,7 +263,7 @@ RSpec.describe "The group home", type: :system do
 
   it "shows the lit pill by its label in light" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :yes)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
     prefer_colour_scheme :light
     resize_to ViewportHelper::MOBILE
@@ -276,7 +276,7 @@ RSpec.describe "The group home", type: :system do
 
   it "shows the same label in dark" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :yes)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
     prefer_colour_scheme :dark
     resize_to ViewportHelper::MOBILE
@@ -292,7 +292,7 @@ RSpec.describe "The group home", type: :system do
   # can tell the two apart.
   it "fits the card inside the page at both widths" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, status: :response_requested)
+    create(:registration, event: next_event_for(member), member:, answer: :response_requested)
     sign_in_as member.user
 
     [ ViewportHelper::MOBILE, ViewportHelper::DESKTOP ].each do |viewport|
@@ -337,7 +337,7 @@ RSpec.describe "The group home", type: :system do
   it "writes the card's answer and stays on the home" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     event = next_event_for(member)
-    registration = create(:registration, event:, member:, status: :response_requested)
+    registration = create(:registration, event:, member:, answer: :response_requested)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -353,7 +353,7 @@ RSpec.describe "The group home", type: :system do
   it "keeps every answer readable on the card's pressed face with Yes chosen, in light" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :yes)
+    create(:registration, event:, member:, answer: :yes)
     sign_in_as member.user
     prefer_colour_scheme :light
 
@@ -366,7 +366,7 @@ RSpec.describe "The group home", type: :system do
   it "keeps every answer readable on the card's pressed face with Maybe chosen, in light" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :maybe)
+    create(:registration, event:, member:, answer: :maybe)
     sign_in_as member.user
     prefer_colour_scheme :light
 
@@ -379,7 +379,7 @@ RSpec.describe "The group home", type: :system do
   it "keeps every answer readable on the card's pressed face with No chosen, in light" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :no)
+    create(:registration, event:, member:, answer: :no)
     sign_in_as member.user
     prefer_colour_scheme :light
 
@@ -392,7 +392,7 @@ RSpec.describe "The group home", type: :system do
   it "keeps every answer readable on the card's pressed face with Yes chosen, in dark" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :yes)
+    create(:registration, event:, member:, answer: :yes)
     sign_in_as member.user
     prefer_colour_scheme :dark
 
@@ -405,7 +405,7 @@ RSpec.describe "The group home", type: :system do
   it "keeps every answer readable on the card's pressed face with Maybe chosen, in dark" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :maybe)
+    create(:registration, event:, member:, answer: :maybe)
     sign_in_as member.user
     prefer_colour_scheme :dark
 
@@ -418,7 +418,7 @@ RSpec.describe "The group home", type: :system do
   it "keeps every answer readable on the card's pressed face with No chosen, in dark" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, status: :no)
+    create(:registration, event:, member:, answer: :no)
     sign_in_as member.user
     prefer_colour_scheme :dark
 
@@ -501,7 +501,7 @@ RSpec.describe "The group home", type: :system do
   # WHY: GHI-556 AC1. That the reminder paints is what only a browser shows.
   it "paints the To do reminder, with no accessibility violations" do
     member = create(:member, :active, group: create(:group))
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :response_requested)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -527,7 +527,7 @@ RSpec.describe "The group home", type: :system do
   # WHY: GHI-556 AC2. That the reminder's link arrives on To do is what only a browser shows.
   it "leads the To do reminder to To do" do
     member = create(:member, :active, group: create(:group))
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), status: :response_requested)
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :response_requested)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 

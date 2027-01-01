@@ -9,7 +9,7 @@ module IconsHelper
     concluded: "archive-box",
     canceled: "no-symbol",
 
-    # Registration.statuses
+    # Registration.answers
     reserved: "bookmark",
     response_requested: "paper-airplane",
     yes: "check-circle",
@@ -102,6 +102,10 @@ module IconsHelper
   # Draws the icon for whatever the record's status is. An unknown status raises through `ICONS.fetch`, because a status nobody mapped is a gap in the legend rather than a row that quietly loses its glyph.
   def status_icon(record, **options)
     icon(record.status, **options)
+  end
+
+  def answer_icon(registration, **options)
+    icon(registration.answer, **options)
   end
 
   private

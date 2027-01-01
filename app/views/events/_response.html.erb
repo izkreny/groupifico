@@ -17,13 +17,13 @@
     <div class="<%= class_names("flex flex-wrap gap-2", "@max-[15.7rem]:basis-full @max-[15.7rem]:flex-col" => event.available_registration_answers.size == 3) %>">
       <%# WHY: `relative z-1` lifts each button above the stretched link to its event on the next-up card and on the events list's row; nothing is stretched on the event screen, so there it changes nothing. %>
       <% event.available_registration_answers.each do |answer| %>
-        <% current = registration.status == answer %>
+        <% current = registration.answer == answer %>
         <%= button_to group_event_registration_path(event.group, event, registration),
               method: :patch,
-              params: { registration: { status: answer } },
+              params: { registration: { answer: } },
               class: "btn btn-sm answer-button relative z-1 #{current ? chosen[answer] : "btn-ghost"}",
               aria: (current ? { current: "true" } : {}) do %>
-          <%= icon answer, class: "size-icon-control #{status_ink(answer) unless current}" %>
+          <%= icon answer, class: "size-icon-control #{answer_ink(answer) unless current}" %>
           <%= answer.capitalize %>
         <% end %>
       <% end %>

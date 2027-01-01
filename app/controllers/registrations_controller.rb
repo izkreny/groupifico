@@ -8,13 +8,13 @@ class RegistrationsController < ApplicationController
     authorize! @registration
 
     attributes = registration_params
-    authorize! @registration, to: :manage_answers? unless Registration.answer?(attributes[:status])
+    authorize! @registration, to: :manage_answers? unless Registration.answer?(attributes[:answer])
 
     if @registration.update(attributes)
       redirect_back_or_to group_event_path(@group, @event), status: :see_other
     else
       # An answer is a button rather than a field, so there is no form to re-render and no typed
-      # value to keep: the only way here is a posted status the enum refuses, which says what is
+      # value to keep: the only way here is a posted answer the enum refuses, which says what is
       # wrong on the screen the buttons live on.
       redirect_back_or_to group_event_path(@group, @event), alert: @registration.errors.full_messages.to_sentence, status: :see_other
     end
@@ -31,6 +31,6 @@ class RegistrationsController < ApplicationController
     # the events table gives the three roles and the manager - and lose their own registration,
     # which `destroy?` refuses them.
     def registration_params
-      params.expect(registration: [ :status ])
+      params.expect(registration: [ :answer ])
     end
 end
