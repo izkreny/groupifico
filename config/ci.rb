@@ -25,8 +25,9 @@ CI.run do
   # suite refuses outright without it; this is what stops that refusal being a daily surprise.
   step "Tests: Stylesheet", "bin/rails tailwindcss:build"
   # Last, and after the RSpec step: the browser suite is the slowest thing in this gate and should
-  # not sit in front of everything else's result. RSpec joins `.rspec`'s exclude pattern onto the
-  # path it is given, so the exclusion bites only when that path is `spec` or absent - naming the
-  # directory is itself what admits the suite, and no flag is needed here to override anything.
-  step "Tests: System", "bin/rspec spec/system"
+  # not sit in front of everything else's result.
+  # WHY: four, because on eight CPUs more processes saved next to nothing and slowed every example, and a file runs whole in one process, so past four the largest one finishes last - #672.
+  processes = 4
+  step "Tests: System databases", "bundle exec parallel_test -n #{processes} -e 'bin/rails db:test:prepare'"
+  step "Tests: System", "bundle exec parallel_rspec -n #{processes} spec/system"
 end
