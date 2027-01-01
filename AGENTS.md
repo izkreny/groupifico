@@ -19,6 +19,7 @@
 - CSS framework: `Tailwind CSS` version 4.x, with `DaisyUI` components
 - Template engine: `ERB` (via standard Rails *partials* and *layouts*)
 - JavaScript is required: build every screen for a browser running it, and never add a JavaScript-off fallback, nor a comment arguing for one.
+- Before changing any wording, control or layout a member already sees, search `docs/plans/`, `docs/adr/` and the comments on #366 for the decision behind it. A settled decision stands until the owner changes it: where an acceptance criterion seems to contradict one, stop and ask before building.
 
 ### TESTING
 - Framework: `RSpec` with `FactoryBot`
