@@ -188,9 +188,9 @@ RSpec.describe "Addresses", type: :request do
       end
 
       # A delete could never succeed, since every address a member can reach is held by an
-      # ON DELETE RESTRICT reference, so no form on the page may post to the address at all. Correct
-      # is asserted beside it so a page that drew none of its controls cannot pass.
-      it "offers the owner Correct and never a delete" do
+      # ON DELETE RESTRICT reference, so no form on the page may post to the address at all. The
+      # pencil is asserted beside it so a page that drew none of its controls cannot pass.
+      it "offers the owner a bare pencil and never a delete" do
         address = create(:address)
         member  = create(:member, :owner, group: create(:group, address:))
         sign_in_as(member.user)
@@ -198,13 +198,13 @@ RSpec.describe "Addresses", type: :request do
         get address_path(address)
         document = Nokogiri::HTML(response.body)
 
-        expect(document.at_xpath("//a[normalize-space()='Correct']")["href"]).to eq edit_address_path(address)
+        expect(document.css("main a[aria-label='Correct address']").map { [ it["href"], it.text.strip ] }).to eq [ [ edit_address_path(address), "" ] ]
         expect(document.at_css("form[action='#{address_path(address)}']")).to be_nil
       end
 
       # `AddressPolicy#update?` reserves a group's home address to the owner, so a member reads it
       # with no control to correct it.
-      it "offers Correct to nobody the policy refuses" do
+      it "offers the pencil to nobody the policy refuses" do
         address = create(:address, name: "Community Hall")
         member  = create(:member, group: create(:group, address:))
         sign_in_as(member.user)
@@ -212,7 +212,7 @@ RSpec.describe "Addresses", type: :request do
         get address_path(address)
 
         expect(page_text(response.body)).to include "Community Hall"
-        expect(Nokogiri::HTML(response.body).at_xpath("//a[normalize-space()='Correct']")).to be_nil
+        expect(Nokogiri::HTML(response.body).at_css("main a[aria-label='Correct address']")).to be_nil
       end
     end
 
