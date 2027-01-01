@@ -308,7 +308,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long one-word event and place name and trims the manager's on a phone" do
     owner = create(:member, :active, :owner)
     manager = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
-    event = create(:event, group: owner.group, creator: owner, manager:, name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", address: create(:address, name: "SimpsoncalifragilisticexpialaciousannoyedgruntciousSimpsoncalifragilisticexpialaciousannoyedgruntcious"))
+    event = create(:event, group: owner.group, creator: owner, manager:, name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", address: create(:address, name: "SimpsoncalifragilisticexpialaciousannoyedgruntciousSimpsoncalifragilisticexpialaciousannoyedgruntcious", city: "Zagreb"))
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -318,6 +318,33 @@ RSpec.describe "The event detail", type: :system do
     expect(gap_to_row_end("##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank']", "##{ActionView::RecordIdentifier.dom_id(event)}")).to be >= 0
     expect(truncated?("##{ActionView::RecordIdentifier.dom_id(event)} a[href='#{group_member_path(owner.group, manager)}']")).to be true
     expect(horizontal_overflow).to eq 0
+  end
+
+  # WHY: GHI-522 AC6.
+  it "wraps a long place name and draws it whole on a phone" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, address: create(:address, name: "The Extraordinarily Long Named Community Hall Of Greater Springfield", city: "Zagreb"))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_event_path(event.group, event)
+
+    name = "##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank'] span:first-child"
+    expect(settled.find(name).evaluate_script("this.clientHeight / parseFloat(getComputedStyle(this).lineHeight)")).to eq 2
+    expect(truncated?(name)).to be false
+  end
+
+  # WHY: GHI-522 AC5. A short name leaves room beside it, so only its own box puts the address under it.
+  it "starts a place's short address on the line under its name" do
+    member = create(:member, :active)
+    event = create(:event, group: member.group, creator: member, address: create(:address, name: "Hall", street_name: "Obala", building_number: "14", city: "Zagreb"))
+    sign_in_as member.user
+
+    visit group_event_path(event.group, event)
+
+    link = settled.find("##{ActionView::RecordIdentifier.dom_id(event)} a[target='_blank']")
+    expect(link.text).to eq "Hall\nObala 14, Zagreb"
+    expect(link.evaluate_script("this.lastElementChild.getBoundingClientRect().top - this.firstElementChild.getBoundingClientRect().bottom")).to eq 0
   end
 
   # WHY: #368, RF9; the credits' cap is a phone's, so a desktop line with room draws a name longer than it whole.
@@ -337,7 +364,7 @@ RSpec.describe "The event detail", type: :system do
   it "underlines the place and both credited names where nothing hovers, in light, with no accessibility violations" do
     owner = create(:member, :active, :owner)
     manager = create(:member, :active, group: owner.group)
-    event = create(:event, group: owner.group, creator: owner, manager:, address: create(:address))
+    event = create(:event, group: owner.group, creator: owner, manager:, address: create(:address, street_name: "Obala", building_number: "14", city: "Zagreb"))
     sign_in_as owner.user
     prefer_colour_scheme :light
     resize_to ViewportHelper::MOBILE
@@ -353,7 +380,7 @@ RSpec.describe "The event detail", type: :system do
   it "underlines the place and both credited names where nothing hovers, in dark, with no accessibility violations" do
     owner = create(:member, :active, :owner)
     manager = create(:member, :active, group: owner.group)
-    event = create(:event, group: owner.group, creator: owner, manager:, address: create(:address))
+    event = create(:event, group: owner.group, creator: owner, manager:, address: create(:address, street_name: "Obala", building_number: "14", city: "Zagreb"))
     sign_in_as owner.user
     prefer_colour_scheme :dark
     resize_to ViewportHelper::MOBILE
@@ -368,7 +395,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long multi-word event and place name and keeps both credits on one line on a phone" do
     owner = create(:member, :active, :owner)
     manager = create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))
-    event = create(:event, group: owner.group, creator: owner, manager:, name: "The Extraordinarily Long Named Spring Concert Of The Riverside Community Choir", address: create(:address, name: "The Extraordinarily Long Named Community Hall Of Greater Springfield"))
+    event = create(:event, group: owner.group, creator: owner, manager:, name: "The Extraordinarily Long Named Spring Concert Of The Riverside Community Choir", address: create(:address, name: "The Extraordinarily Long Named Community Hall Of Greater Springfield", city: "Zagreb"))
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 

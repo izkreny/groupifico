@@ -38,4 +38,21 @@ RSpec.describe Address, type: :model do
       expect(create(:address).owning_group).to be_nil
     end
   end
+
+  # WHY: GHI-522 AC10. Only a place with just a name is plain text, so any one other field is enough to make it more than a name.
+  describe "#name_only?" do
+    it "is true for an address with nothing written but its name" do
+      address = build_stubbed(:address, name: "Community Hall", street_name: "", city: nil)
+
+      expect(address).to be_name_only
+    end
+
+    it "is false for an address with a country and nothing else" do
+      expect(build_stubbed(:address, country_code: "SI")).not_to be_name_only
+    end
+
+    it "is false for an address with coordinates and nothing else" do
+      expect(build_stubbed(:address, latitude: 0.0, longitude: 0.0)).not_to be_name_only
+    end
+  end
 end

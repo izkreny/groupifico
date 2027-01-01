@@ -12,6 +12,13 @@ module AddressesHelper
     [ address_street(address), address_area(address) ].compact_blank.join(", ")
   end
 
+  # Where the place is, in the one line the event's screen draws under its name. The country is the exception rather than the rule: a member needs it only for a place outside the country of the group's own address, so it takes that address to compare with.
+  def address_short(address, home:)
+    country = address.country_code if home&.country_code.present? && home.country_code != address.country_code
+
+    [ address_street(address), address.city, country ].compact_blank.join(", ")
+  end
+
   def address_street(address)
     [ address.street_name, address.building_number ].compact_blank.join(" ")
   end

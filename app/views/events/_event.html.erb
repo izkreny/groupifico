@@ -34,9 +34,20 @@
     <%= icon :when, class: "size-icon-inline text-icon-muted" %><%= event_schedule_range event %>
   </p>
 
-  <% if event.address %>
-    <p class="flex items-center gap-icon-text">
-      <%= icon :where, class: "size-icon-inline text-icon-muted" %><%= link_to event.address.name, address_map_url(event.address), class: "link wrap-anywhere", target: "_blank" %>
+  <% if (address = event.address) %>
+    <%# WHY: `items-start` and the icon's `mt-1` hold the 16px icon to the middle of the first 24px line, because this fact is often two lines tall and a long name makes it more. %>
+    <p class="flex items-start gap-icon-text">
+      <%= icon :where, class: "size-icon-inline flex-none mt-1 text-icon-muted" %>
+      <% if address.name_only? %>
+        <span class="wrap-anywhere"><%= address.name %></span>
+      <% else %>
+        <%= link_to address_map_url(address), class: "link wrap-anywhere", target: "_blank" do %>
+          <span class="block"><%= address.name %></span>
+          <% if (short = address_short(address, home: event.group.address)).present? %>
+            <span class="block"><%= short %></span>
+          <% end %>
+        <% end %>
+      <% end %>
     </p>
   <% end %>
 
