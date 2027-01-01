@@ -47,6 +47,18 @@ RSpec.describe Address, type: :model do
       expect(address).to be_name_only
     end
 
+    it "is false for an address with a street name and nothing else" do
+      expect(build_stubbed(:address, street_name: "Obala")).not_to be_name_only
+    end
+
+    it "is false for an address with a building number and nothing else" do
+      expect(build_stubbed(:address, building_number: "14")).not_to be_name_only
+    end
+
+    it "is false for an address with a state and nothing else" do
+      expect(build_stubbed(:address, state_code: "NY")).not_to be_name_only
+    end
+
     it "is false for an address with a country and nothing else" do
       expect(build_stubbed(:address, country_code: "SI")).not_to be_name_only
     end
