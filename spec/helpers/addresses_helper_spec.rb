@@ -57,6 +57,13 @@ RSpec.describe AddressesHelper, type: :helper do
       expect(helper.address_short(address, home: build_stubbed(:address, country_code: "HR"))).to eq "Zagreb"
     end
 
+    # WHY: GHI-522 AC8. The same the other way round, so neither address has to be saved again to match.
+    it "takes the group's own country typed in lowercase, with a space, as the one the place is in" do
+      address = build_stubbed(:address, city: "Zagreb", country_code: "HR")
+
+      expect(helper.address_short(address, home: build_stubbed(:address, country_code: "hr "))).to eq "Zagreb"
+    end
+
     # WHY: GHI-522 AC9.
     it "leaves out the country where the group's own address has none" do
       address = build_stubbed(:address, city: "Ljubljana", country_code: "SI")

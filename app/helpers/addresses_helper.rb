@@ -14,9 +14,11 @@ module AddressesHelper
 
   # Where the place is, in the one line the event's screen draws under its name. The country is the exception rather than the rule: a member needs it only for a place outside the country of the group's own address, so it takes that address to compare with.
   def address_short(address, home:)
-    country = address.country_code if home&.country_code.present? && home.country_code != address.country_code
+    # WHY: compared trimmed and in capitals, because the country is free text and addresses already saved carry it as it was typed.
+    country, home_country = [ address, home ].map { it&.country_code.to_s.strip.upcase }
+    abroad = country if home_country.present? && home_country != country
 
-    [ address_street(address), address.city, country ].compact_blank.join(", ")
+    [ address_street(address), address.city, abroad ].compact_blank.join(", ")
   end
 
   def address_street(address)
