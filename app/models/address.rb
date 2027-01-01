@@ -23,6 +23,8 @@ class Address < ApplicationRecord
   has_one :group
   has_many :events
 
+  normalizes :country_code, with: ->(country_code) { country_code.strip.upcase }
+
   validates :name, presence: true
   validates :building_number, :city, :name, :street_name, length: { maximum: 250 }
   validates :postal_code, length: { maximum: 100 }
