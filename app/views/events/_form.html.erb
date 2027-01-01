@@ -61,7 +61,10 @@
             <%= form.label :address_id, where_choice_label(address), value: address.id, class: "grow min-w-0 wrap-anywhere" %>
 
             <% if allowed_to?(:update?, address) %>
-              <%= link_to "Correct it", edit_address_path(address), target: "_blank", class: "link hidden peer-checked:inline flex-none" %>
+              <%# WHY: `-my-1.5` takes the 32px pencil's height off the row, so picking a place moves no row below it. %>
+              <%= link_to edit_address_path(address), target: "_blank", class: "btn btn-ghost btn-circle btn-sm -my-1.5 text-primary hidden peer-checked:inline-flex flex-none", aria: { label: "Edit place" } do %>
+                <%= icon :edit, class: "size-icon-control" %>
+              <% end %>
             <% end %>
           </div>
         <% end %>

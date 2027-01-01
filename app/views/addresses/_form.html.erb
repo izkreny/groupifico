@@ -9,6 +9,10 @@
   events" says nothing a reader can act on.
 %>
 <%= form_with(model: address, namespace:, class: "contents") do |form| %>
+  <%# WHY: a refused save draws this form again at a URL without the query string, so the screen Cancel and the back chevron lead to travels with the form. %>
+  <% if return_to %>
+    <%= hidden_field_tag :return_to, return_to %>
+  <% end %>
   <%= form.with_error_summary do %>
     <div class="fieldset">
       <%= form.field :name, hint: "As it reads on cards" %>
@@ -40,7 +44,7 @@
   <% end %>
 
   <%= render layout: "shared/form_actions", locals: { fits_at: 14, classes: "mt-4" } do %>
-    <%= link_to address_path(address), class: "btn btn-ghost" do %><%= icon :cancel, class: "size-icon-control" %>Cancel<% end %>
+    <%= link_to (return_to || address_path(address)), class: "btn btn-ghost" do %><%= icon :cancel, class: "size-icon-control" %>Cancel<% end %>
     <%= form.button class: "btn btn-primary" do %><%= icon :save, class: "size-icon-control" %>Save<% end %>
   <% end %>
 <% end %>

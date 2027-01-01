@@ -1205,7 +1205,7 @@ RSpec.describe "Groups", type: :request do
         document = Nokogiri::HTML(response.body)
 
         expect(page_text(response.body)).to include "Community Hall Obala 14, 10000 Zagreb"
-        expect(document.at_css("a[aria-label='Correct address']")["href"]).to eq edit_address_path(address)
+        expect(document.at_css("a[aria-label='Edit place']")["href"]).to eq edit_address_path(address, return_to: edit_group_path(member.group))
         expect(document.css("[id^='group_address_attributes_']")).to be_empty
       end
 
@@ -1220,7 +1220,7 @@ RSpec.describe "Groups", type: :request do
 
         expect(document.css("[id^='group_address_attributes_']").map { it["id"] })
           .to eq %w[ group_address_attributes_name group_address_attributes_street_name group_address_attributes_building_number group_address_attributes_city ]
-        expect(document.css("a[aria-label='Correct address']")).to be_empty
+        expect(document.css("a[aria-label='Edit place']")).to be_empty
       end
 
       it "offers the delete to an owner who may destroy the group" do

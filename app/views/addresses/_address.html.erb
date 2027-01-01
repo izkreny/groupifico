@@ -2,20 +2,22 @@
 <%#
   The place's own facts under the pushed title, in frame 9k's order. The street is the map link, as
   every address in the app is - the area line where no street was written, and the name where
-  neither was, so no place is left without one - and Correct sits in the name's row the way Edit
+  neither was, so no place is left without one - and the pencil sits in the name's row the way Edit
   does on the event screen: asked of `update?`, which reserves a group's home address to that
   group's owner. There is no delete here or anywhere, since every address a member can reach is held
   by an ON DELETE RESTRICT reference.
 %>
 <% street, area = address_street(address), address_area(address) %>
 <% line = street.presence || area.presence %>
-<%# WHY: `wrap-anywhere` on the whole block, which every line inherits, because a long one-word name, street or group name would otherwise push Correct and the lines themselves off a phone. %>
+<%# WHY: `wrap-anywhere` on the whole block, which every line inherits, because a long one-word name, street or group name would otherwise push the pencil and the lines themselves off a phone. %>
 <div id="<%= dom_id address %>" class="flex flex-col gap-2 wrap-anywhere">
   <div class="flex items-start justify-between gap-2">
     <h2 class="text-record"><%= link_to_if line.nil?, address.name, address_map_url(address), class: "link", target: "_blank" %></h2>
 
     <% if allowed_to?(:update?, address) %>
-      <%= link_to edit_address_path(address), class: "btn btn-sm flex-none" do %><%= icon :edit, class: "size-icon-control" %>Correct<% end %>
+      <%= link_to edit_address_path(address), class: "btn btn-ghost btn-circle btn-sm text-primary flex-none", aria: { label: "Edit place" } do %>
+        <%= icon :edit, class: "size-icon-control" %>
+      <% end %>
     <% end %>
   </div>
 

@@ -165,7 +165,7 @@ RSpec.describe "The group form", type: :system do
 
       visit edit_group_path(member.group)
 
-      expect(gap_to_row_end("a[aria-label='Correct address']", "main .card-body")).to be >= 0
+      expect(gap_to_row_end("a[aria-label='Edit place']", "main .card-body")).to be >= 0
       expect(horizontal_overflow).to eq 0
     end
 
@@ -177,7 +177,7 @@ RSpec.describe "The group form", type: :system do
 
       visit edit_group_path(member.group)
 
-      expect(gap_to_row_end("a[aria-label='Correct address']", "main .card-body")).to be >= 0
+      expect(gap_to_row_end("a[aria-label='Edit place']", "main .card-body")).to be >= 0
       expect(horizontal_overflow).to eq 0
     end
 
@@ -209,9 +209,36 @@ RSpec.describe "The group form", type: :system do
       sign_in_as member.user
 
       visit edit_group_path(member.group)
-      find("a[aria-label='Correct address']").click
+      find("a[aria-label='Edit place']").click
 
-      expect(page).to have_current_path edit_address_path(member.group.address)
+      expect(page).to have_current_path edit_address_path(member.group.address, return_to: edit_group_path(member.group))
+    end
+
+    # WHY: GHI-564 AC1.
+    it "lands back here when the address's correction is cancelled" do
+      member = create(:member, :active, :owner, :with_all_attributes)
+      sign_in_as member.user
+
+      visit edit_group_path(member.group)
+      find("a[aria-label='Edit place']").click
+      click_link "Cancel"
+
+      expect(page).to have_current_path edit_group_path(member.group)
+    end
+
+    # WHY: GHI-564 AC1. A refused save draws the form again at a URL without the query string, so only what the form itself submitted says where it was opened from.
+    it "lands back here when the address's correction is cancelled after a refused save" do
+      member = create(:member, :active, :owner, :with_all_attributes)
+      sign_in_as member.user
+
+      visit edit_group_path(member.group)
+      find("a[aria-label='Edit place']").click
+      fill_in "address_name", with: ""
+      click_button "Save"
+      expect(page).to have_css "#address_name_error"
+      click_link "Cancel"
+
+      expect(page).to have_current_path edit_group_path(member.group)
     end
 
     it "draws the address's pencil at 20px, as every icon control" do
@@ -220,7 +247,7 @@ RSpec.describe "The group form", type: :system do
 
       visit edit_group_path(member.group)
 
-      expect(width_of("a[aria-label='Correct address'] svg")).to eq 20
+      expect(width_of("a[aria-label='Edit place'] svg")).to eq 20
     end
 
     it "returns to the group home when the edit screen is cancelled" do

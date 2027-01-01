@@ -4,10 +4,10 @@ require "rails_helper"
 # differ only in what surrounds it.
 #
 # Only what a browser adds. Which fields the form draws and in what words, which address is
-# picked, who is offered Correct it and Delete, what a refused save keeps and what the duplicate
+# picked, who is offered a place's pencil and Delete, what a refused save keeps and what the duplicate
 # note says are all `spec/requests/events_spec.rb`'s assertions, and per the duplication rule in
 # `.agents/testing.md` none of them comes back here. What is left: that the status icons paint as
-# one control whose picked segment names itself, that New address unfolds its fields, that filling the list and marking who is on it land their save, and that Correct it, Cancel and Delete land where they say.
+# one control whose picked segment names itself, that New address unfolds its fields, that filling the list and marking who is on it land their save, and that a place's pencil, Cancel and Delete land where they say.
 RSpec.describe "The event form", type: :system do
   include ActionView::RecordIdentifier
 
@@ -39,7 +39,7 @@ RSpec.describe "The event form", type: :system do
     expect(page).to be_accessible
   end
 
-  # A saved address is what draws a Where row, its checked radio and its Correct it link, and no
+  # A saved address is what draws a Where row, its checked radio and its pencil, and no
   # factory gives an event one, so these are the audits that reach the picker's rows.
   it "has no accessibility violations on the edit screen with a saved address, in light" do
     actor = create(:member, :active, :events_administrator)
@@ -51,7 +51,7 @@ RSpec.describe "The event form", type: :system do
     visit edit_group_event_path(event.group, event)
 
     expect(rendered_colour_scheme).to eq "light"
-    expect(page).to have_link "Correct it"
+    expect(page).to have_link "Edit place"
     expect(page).to be_accessible
   end
 
@@ -65,7 +65,7 @@ RSpec.describe "The event form", type: :system do
     visit edit_group_event_path(event.group, event)
 
     expect(rendered_colour_scheme).to eq "dark"
-    expect(page).to have_link "Correct it"
+    expect(page).to have_link "Edit place"
     expect(page).to be_accessible
   end
 
@@ -672,14 +672,30 @@ RSpec.describe "The event form", type: :system do
     expect(page).to have_field "event_address_attributes_name", with: "Village Hall"
   end
 
-  it "opens the picked address's own form from Correct it" do
+  # WHY: the pencil is taller than the row's text, so without care picking a place would push every row below it down.
+  it "moves the pencil to the place being picked without moving the rows" do
+    actor = create(:member, :active, :events_administrator)
+    event = create(:event, group: actor.group, address: create(:address, name: "Studio A"))
+    other = create(:event, group: actor.group, address: create(:address, name: "Studio B"))
+    sign_in_as actor.user
+    tops = "[...document.querySelectorAll('input[name=\"event[address_id]\"]')].map(radio => Math.round(radio.getBoundingClientRect().top))"
+
+    visit edit_group_event_path(event.group, event)
+    before = measure(tops)
+    choose "Studio B"
+
+    expect(page.all("a[aria-label='Edit place']").map { it["href"] }).to contain_exactly(end_with(edit_address_path(other.address)))
+    expect(measure(tops)).to eq before
+  end
+
+  it "opens the picked address's own form from its pencil" do
     actor = create(:member, :active, :events_administrator)
     venue = create(:address, name: "Studio B")
     event = create(:event, group: actor.group, address: venue)
     sign_in_as actor.user
 
     visit edit_group_event_path(event.group, event)
-    correction = window_opened_by { click_link "Correct it" }
+    correction = window_opened_by { click_link "Edit place" }
 
     within_window(correction) { expect(page).to have_current_path edit_address_path(venue) }
   end

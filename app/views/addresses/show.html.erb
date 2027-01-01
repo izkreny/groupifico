@@ -1,6 +1,6 @@
 <% content_for :title, @address.name %>
 
-<%= render "shared/page_header", title: "Place" %>
+<%= render "shared/page_header", title: "Place", back: group_path(@address.owning_group) %>
 
 <div class="flex flex-col gap-4 w-full">
   <%= render "addresses/address", address: @address %>

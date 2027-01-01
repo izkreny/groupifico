@@ -8,16 +8,17 @@ RSpec.describe "The place screen", type: :system do
   # associates `group, :with_all_attributes` and group's associates `address, :with_all_attributes`.
   let(:member) { create(:member, :owner, :with_all_attributes) }
 
-  it "paints Correct, with no accessibility violations" do
+  it "draws the pencil at 20px in enough contrast, with no accessibility violations" do
     sign_in_as member.user
 
     visit address_path(member.group.address)
 
-    expect(page).to paint "#address_#{member.group.address.id} .btn"
+    expect(width_of("a[aria-label='Edit place'] svg")).to eq 20
+    expect(glyph_contrast("a[aria-label='Edit place']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(page).to be_accessible
   end
 
-  it "paints Correct in dark, with no accessibility violations" do
+  it "draws the pencil at 20px in enough contrast in dark, with no accessibility violations" do
     sign_in_as member.user
     prefer_colour_scheme :dark
     resize_to ViewportHelper::MOBILE
@@ -25,7 +26,8 @@ RSpec.describe "The place screen", type: :system do
     visit address_path(member.group.address)
 
     expect(rendered_colour_scheme).to eq "dark"
-    expect(page).to paint "#address_#{member.group.address.id} .btn"
+    expect(width_of("a[aria-label='Edit place'] svg")).to eq 20
+    expect(glyph_contrast("a[aria-label='Edit place']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(page).to be_accessible
   end
 
@@ -67,7 +69,7 @@ RSpec.describe "The place screen", type: :system do
     expect(page).to be_accessible
   end
 
-  # WHY: #368; the screen wraps a long place name, street, area and home group's name, and keeps Correct and the map link inside it; a Used by event name trims, since it links to the event's screen, which draws it whole.
+  # WHY: #368; the screen wraps a long place name, street, area and home group's name, and keeps the pencil and the map link inside it; a Used by event name trims, since it links to the event's screen, which draws it whole.
   it "wraps a long one-word place, street, area and group and trims a Used by event on a phone" do
     address = create(:address, name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", street_name: "SimpsoncalifragilisticexpialaciousannoyedgruntciousSimpsoncalifragilisticexpialaciousannoyedgruntcious", city: "SimpsoncalifragilisticexpialaciousannoyedgruntciousSimpsoncalifragilisticexpialaciousannoyedgruntcious")
     owner = create(:member, :active, :owner, group: create(:group, name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", address:))
@@ -98,13 +100,23 @@ RSpec.describe "The place screen", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  it "lands on the correction form from Correct" do
+  it "lands on the correction form from the pencil" do
     sign_in_as member.user
 
     visit address_path(member.group.address)
-    click_link "Correct"
+    click_link "Edit place"
 
     expect(page).to have_current_path edit_address_path(member.group.address)
+  end
+
+  # WHY: GHI-564 AC2.
+  it "lands on the group's home from the back chevron" do
+    sign_in_as member.user
+
+    visit address_path(member.group.address)
+    click_link "Back"
+
+    expect(page).to have_current_path group_path(member.group)
   end
 
   it "lands on an event from Used by" do

@@ -59,6 +59,28 @@ RSpec.describe "Addresses", type: :request do
         expect(Nokogiri::HTML(response.body).css("a[href^='https://www.google.com/maps/']").map { it["target"] }).to eq [ "_blank" ]
       end
 
+      # WHY: GHI-564 AC2. Cancel and Save on the correction form land here, and the place belongs to no tab, so without a chevron there is no way on.
+      it "goes back to the home of the group that calls the place home" do
+        address = create(:address)
+        group   = create(:group, address:)
+        sign_in_as(create(:member, group:).user)
+
+        get address_path(address)
+
+        expect(Nokogiri::HTML(response.body).at_css("header a[aria-label='Back']")&.[]("href")).to eq group_path(group)
+      end
+
+      # WHY: GHI-564 AC2.
+      it "goes back to the home of the group whose events use the place" do
+        address = create(:address)
+        event   = create(:event, address:)
+        sign_in_as(create(:member, group: event.group).user)
+
+        get address_path(address)
+
+        expect(Nokogiri::HTML(response.body).at_css("header a[aria-label='Back']")&.[]("href")).to eq group_path(event.group)
+      end
+
       it "links the street to the reader's map application" do
         address = create(:address, street_name: "Obala", building_number: "14")
         member  = create(:member, group: create(:group, address:))
@@ -166,9 +188,9 @@ RSpec.describe "Addresses", type: :request do
       end
 
       # A delete could never succeed, since every address a member can reach is held by an
-      # ON DELETE RESTRICT reference, so no form on the page may post to the address at all. Correct
-      # is asserted beside it so a page that drew none of its controls cannot pass.
-      it "offers the owner Correct and never a delete" do
+      # ON DELETE RESTRICT reference, so no form on the page may post to the address at all. The
+      # pencil is asserted beside it so a page that drew none of its controls cannot pass.
+      it "offers the owner a bare pencil and never a delete" do
         address = create(:address)
         member  = create(:member, :owner, group: create(:group, address:))
         sign_in_as(member.user)
@@ -176,13 +198,13 @@ RSpec.describe "Addresses", type: :request do
         get address_path(address)
         document = Nokogiri::HTML(response.body)
 
-        expect(document.at_xpath("//a[normalize-space()='Correct']")["href"]).to eq edit_address_path(address)
+        expect(document.css("main a[aria-label='Edit place']").map { [ it["href"], it.text.strip ] }).to eq [ [ edit_address_path(address), "" ] ]
         expect(document.at_css("form[action='#{address_path(address)}']")).to be_nil
       end
 
       # `AddressPolicy#update?` reserves a group's home address to the owner, so a member reads it
       # with no control to correct it.
-      it "offers Correct to nobody the policy refuses" do
+      it "offers the pencil to nobody the policy refuses" do
         address = create(:address, name: "Community Hall")
         member  = create(:member, group: create(:group, address:))
         sign_in_as(member.user)
@@ -190,7 +212,7 @@ RSpec.describe "Addresses", type: :request do
         get address_path(address)
 
         expect(page_text(response.body)).to include "Community Hall"
-        expect(Nokogiri::HTML(response.body).at_xpath("//a[normalize-space()='Correct']")).to be_nil
+        expect(Nokogiri::HTML(response.body).at_css("main a[aria-label='Edit place']")).to be_nil
       end
     end
 
@@ -273,7 +295,7 @@ RSpec.describe "Addresses", type: :request do
 
         get edit_address_path(address)
 
-        expect(response).to have_http_status :ok
+        expect(headings(response.body).first).to eq "Edit place"
       end
 
       it "goes back to the address it corrects" do
@@ -284,6 +306,43 @@ RSpec.describe "Addresses", type: :request do
         get edit_address_path(address)
 
         expect(Nokogiri::HTML(response.body).at_css("header a[aria-label='Back']")&.[]("href")).to eq address_path(address)
+      end
+
+      # WHY: GHI-564 AC1.
+      it "cancels and goes back to the screen that opened it" do
+        address = create(:address)
+        group   = create(:group, address:)
+        sign_in_as(create(:member, :owner, group:).user)
+
+        get edit_address_path(address, return_to: edit_group_path(group))
+        document = Nokogiri::HTML(response.body)
+
+        expect(document.at_xpath("//a[normalize-space()='Cancel']")["href"]).to eq edit_group_path(group)
+        expect(document.at_css("header a[aria-label='Back']")["href"]).to eq edit_group_path(group)
+      end
+
+      # WHY: the destination rides the query string, so anybody can write one into a link they send.
+      it "cancels and goes back to the place when told to leave the site" do
+        address = create(:address)
+        sign_in_as(create(:member, :owner, group: create(:group, address:)).user)
+
+        get edit_address_path(address, return_to: "https://evil.example.com/")
+        document = Nokogiri::HTML(response.body)
+
+        expect(document.at_xpath("//a[normalize-space()='Cancel']")["href"]).to eq address_path(address)
+        expect(document.at_css("header a[aria-label='Back']")["href"]).to eq address_path(address)
+      end
+
+      # WHY: a `javascript:` URL can name this host, and as a link it would run in the page of whoever pressed it.
+      it "cancels and goes back to the place when told to run a script" do
+        address = create(:address)
+        sign_in_as(create(:member, :owner, group: create(:group, address:)).user)
+
+        get edit_address_path(address, return_to: "javascript://www.example.com/%0aalert(1)")
+        document = Nokogiri::HTML(response.body)
+
+        expect(document.at_xpath("//a[normalize-space()='Cancel']")["href"]).to eq address_path(address)
+        expect(document.at_css("header a[aria-label='Back']")["href"]).to eq address_path(address)
       end
 
       # The form is asked of the rule its Save is, so a member who may only read the address is
@@ -428,6 +487,19 @@ RSpec.describe "Addresses", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("p#address_name_error")).to be_present
         expect(control["aria-invalid"]).to eq "true"
         expect(control["aria-describedby"]).to eq "address_name_error"
+      end
+
+      # WHY: GHI-564 AC1.
+      it "still cancels and goes back to the screen that opened the form when the address is invalid" do
+        address = create(:address)
+        group   = create(:group, address:)
+        sign_in_as(create(:member, :owner, group:).user)
+
+        patch address_path(address), params: { address: { name: "" }, return_to: edit_group_path(group) }
+        document = Nokogiri::HTML(response.body)
+
+        expect(document.at_xpath("//a[normalize-space()='Cancel']")["href"]).to eq edit_group_path(group)
+        expect(document.at_css("header a[aria-label='Back']")["href"]).to eq edit_group_path(group)
       end
 
       it "shows the summary alert above the fields" do
