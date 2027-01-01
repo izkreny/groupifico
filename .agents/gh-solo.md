@@ -67,7 +67,7 @@ Every required check is pinned to `app_id` 15368, GitHub Actions, so only a run 
 
 They run in parallel and stay separate deliberately. Merging them into one job couples failures that have nothing to do with each other: a RuboCop nit would hide the security scans behind it, and a red scan would stop `actions/cache` saving the RuboCop cache, since its post step is guarded by `success()`. The decision record `docs/adr/2026-08-20_github-repository-conventions_0001.md` has the detail. Do not group them again.
 
-The local gate is `bin/ci`, a superset of every required job that also replants the test seeds. It runs the browser suite in four processes, as [`testing.md`](testing.md) describes, and another heavy job on the machine at the same time makes that suite slower and more likely to fail. Never invent a check command for this repository; it is that one.
+The local gate is `bin/ci`, a superset of every required job that also replants the test seeds. It runs the specs, and then the browser suite, in four processes, as [`testing.md`](testing.md) describes, and another heavy job on the machine at the same time makes the browser suite slower and more likely to fail. Never invent a check command for this repository; it is that one.
 
 ## Screenshots per criterion
 
