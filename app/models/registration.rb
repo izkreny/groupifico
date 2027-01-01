@@ -66,7 +66,7 @@ class Registration < ApplicationRecord
     ANSWERS.include?(answer)
   end
 
-  # WHY: the one rule for who is asked, read by the events list row, the hero card and the event screen, and mirrored by `Event.awaiting_answer_from` for To do. Being on the list is being asked, so no request has a part in it, and neither has the clock: an ended event asks the same members whether they went.
+  # WHY: the one rule for who owes an answer, read by the events list row and mirrored by `Event.awaiting_answer_from` for To do. The hero card and the event screen do not read it, because they keep the question for every member who may answer. Being on the list is being asked, so no request has a part in it, and neither has the clock: an ended event asks the same members whether they went.
   def response_due?
     answer.in?(UNSETTLED_ANSWERS) && event.open_to_answers?
   end
