@@ -51,3 +51,4 @@ None.
 ## Settled
 
 - ::Q1:: How many processes? Four, the number #672 settled, shared by both steps.
+- ::Q2:: Should the `test` job on GitHub run in parallel too? Yes, the owner decided on 2027-01-01, against N4 and the *Left out* entry for it. The job prepares four databases and runs the same command as "Tests: Rails". It is dropped again if it saves less than 30 s.
