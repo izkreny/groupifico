@@ -90,8 +90,8 @@ RSpec.describe "The event detail", type: :system do
 
   # 320px is narrower than any phone the app is laid out for, so the question and its buttons cannot share a line there.
   it "puts the answer buttons 16px beside the question on a wide screen, and 8px below it when they do not fit" do
-    _, event, ben = rostered_event
-    sign_in_as ben.user
+    owner, event, = rostered_event
+    sign_in_as owner.user
     offset = "(([ words, yes ]) => [ Math.round(yes.top - words.top), Math.round(yes.top - words.bottom), Math.round(yes.left - words.right) ])([ document.evaluate(\"//p[normalize-space()='Are you coming?']\", document).iterateNext(), [ ...document.querySelectorAll('form.button_to button') ].find(button => button.textContent.trim() == 'Yes') ].map(element => element.getBoundingClientRect()))"
 
     resize_to [ 1280, 900 ]
@@ -129,8 +129,8 @@ RSpec.describe "The event detail", type: :system do
 
   # The question reads as one line with its buttons, so it takes their weight while keeping its own size.
   it "sets the question in the answer buttons' weight" do
-    _, event, ben = rostered_event
-    sign_in_as ben.user
+    owner, event, = rostered_event
+    sign_in_as owner.user
 
     visit group_event_path(event.group, event)
 
