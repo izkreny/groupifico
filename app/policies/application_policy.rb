@@ -15,13 +15,8 @@ class ApplicationPolicy < ActionPolicy::Base
   # the same reason, since an edit form exists only to be submitted. What is left - `show?`, and
   # `index?` where it reaches this far - is read, and a `paused` member keeps read.
   #
-  # `manage_roles?` and `manage_answers?` are here because granting a role and writing an answer
-  # nobody may say about themselves are writes like any other, and a rule absent from this list is
-  # read: a paused member would keep it while losing `update?`, which is the one combination either
-  # must never allow. `Members::RolesController` and the member page's Roles tab ask
-  # `manage_roles?` directly, so its entry is what refuses a paused owner Edit roles, the form and the save; `manage_answers?` is
-  # asked only after `update?`, whose refusal comes first.
-  WRITE_RULES = %i[ create? edit? update? destroy? manage_roles? manage_answers? ].freeze
+  # `manage_roles?` is here because granting a role is a write like any other, and a rule absent from this list is read: a paused member would keep it while losing `update?`, which is the one combination it must never allow. `Members::RolesController` and the member page's Roles tab ask `manage_roles?` directly, so its entry is what refuses a paused owner Edit roles, the form and the save.
+  WRITE_RULES = %i[ create? edit? update? destroy? manage_roles? ].freeze
 
   # `authorize!` resolves its `to:` rule against the policy *before* the pre-checks below ever run,
   # so a rule nobody defines here does not reach `verify_active_membership!` as itself - it falls

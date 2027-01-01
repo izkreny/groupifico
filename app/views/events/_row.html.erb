@@ -5,9 +5,9 @@
 
   `whos_coming` is the exception, which `Event::Filter#whos_coming?` hands in for To do and a member who may edit the group's events: the row then draws the next-up card's own Who's coming line, plain text as the card's is, since that is what they confirm or conclude an event by. It drops the card's people icon, because nothing in the row's middle column is led by an icon.
 
-  The question is the exception, and it stands wherever `Registration#response_due?` puts it - a row is where they are looking when they decide. The past list puts it too, in the past tense: an event that has ended and that nobody concluded is still worth a roster, so there the question goes to anyone who has not said yes or no, and `EventsHelper#answer_prompt` carries the tense. `open_to_answers?` rules out the events somebody ended rather than the ones the clock did; it is checked here as well as in `events/_response` so a closed event's row draws no empty wrapper.
+  The question is the exception, and it stands wherever `Registration#response_due?` puts it and the reader may answer - a row is where they are looking when they decide. The past list puts it too, in the past tense: an event that has ended and that nobody concluded is still worth a roster, and `EventsHelper#answer_prompt` carries the tense. The policy is asked here as well as in `events/_response`, so a paused member's row draws their answer's icon rather than an empty wrapper.
 
-  Where the row puts no question, the member's registration stays an icon at the row's end, whatever its answer, in the Who's coming? tally's colours: an answer in its status colour, a question in info, a reserved place in the page's ink.
+  Where the row puts no question, the member's registration stays an icon at the row's end, whatever its answer, in the Who's coming? tally's glyphs and colours.
   `list-col-wrap` puts the question on its own line under the row rather than in a column beside it.
   `col-start-2` pins it under the name: the grid places it in the column of the cell before it, so behind the pencil it would land in the pencil's column and widen it until the name had no room.
 %>
@@ -28,9 +28,9 @@
     </div>
   </div>
 
-  <% response_due = registration&.response_due? && event.open_to_answers? %>
+  <% response_due = registration&.response_due? && allowed_to?(:update?, registration) %>
   <% if registration && !response_due %>
-    <%= answer_icon registration, label: registration.answered? ? "you said #{registration.answer}" : registration_answer_label(registration), class: "size-icon-control self-center #{answer_ink(registration.answer)}" %>
+    <%= answer_icon registration, label: registration.answered? ? "you said #{registration.answer}" : registration.answer, class: "size-icon-control self-center #{answer_ink(registration.answer)}" %>
   <% end %>
 
   <%# Frame 4h's pencil, last in the row, for a reader `edit?` allows. WHY: 20px, the answer's size and a step under the event's 24px status, so it reads beside the answer without competing with the name. WHY: the margin takes the row's 16px gap, daisyUI's rather than a token, down to `controls` plus the pencil's own inset, which sets its glyph 20px from the answer's bare one, the glyph gap the event screen's roster keeps. %>

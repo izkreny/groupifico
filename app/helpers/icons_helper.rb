@@ -10,11 +10,14 @@ module IconsHelper
     canceled: "no-symbol",
 
     # Registration.answers
-    reserved: "bookmark",
-    response_requested: "paper-airplane",
+    unanswered: "question-mark-circle",
     yes: "check-circle",
     maybe: "clock",
     no: "minus-circle",
+
+    # Filling an event's list: holding a place on it, and requesting a response.
+    reserved: "bookmark",
+    response_requested: "paper-airplane",
 
     # Facts an event card states.
     when: "calendar",

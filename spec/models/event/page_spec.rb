@@ -84,7 +84,7 @@ RSpec.describe Event::Page do
     # WHY: GHI-608 AC3. To do joins its reasons with `or`, and the cursor has to narrow every one of them.
     it "is the events after the cursor on To do, whichever reason put each there" do
       (1..6).each { event("Unconfirmed #{it}", Time.utc(2030, 1, it * 2, 18), status: :unconfirmed) }
-      (1..6).each { create(:registration, member:, answer: :response_requested, event: event("Asked #{it}", Time.utc(2030, 1, it * 2 + 1, 18))) }
+      (1..6).each { create(:registration, member:, answer: :unanswered, event: event("Asked #{it}", Time.utc(2030, 1, it * 2 + 1, 18))) }
 
       second = page(scope: "to_do", may_edit: true, may_answer: true, after: page(scope: "to_do", may_edit: true, may_answer: true).next_cursor)
 

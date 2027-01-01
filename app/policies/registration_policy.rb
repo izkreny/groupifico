@@ -5,12 +5,7 @@ class RegistrationPolicy < ApplicationPolicy
   # registered and what they answered.
   def show? = true
 
-  # The registering row, and nobody else's: a registration is something somebody else puts you into,
-  # `reserved` or `response_requested`, and what a member does with it afterwards is answer it. So `own?` is
-  # absent here and present on `update?`, which is the row that grants a member their own answer.
-  #
-  # It reads the same as `manage_answers?` below, which is not a duplicate to fold away: this rule
-  # decides an action and that one decides an answer, and `update?` already shows them parting.
+  # The registering row, and nobody else's: a registration is something somebody else puts you into, and what a member does with it afterwards is answer it. So `own?` is absent here and present on `update?`, which is the row that grants a member their own answer. Requesting a response is this row too, since it writes no answer.
   def create? = membership.can_manage?(:events) || manages_event?
 
   # Changing somebody else's answer is the three roles', and the manager's on their own event, so a
@@ -24,11 +19,6 @@ class RegistrationPolicy < ApplicationPolicy
   # registration included. A member holding none of them withdraws nothing: the answer to not
   # attending is `no`, which `update?` already covers.
   def destroy? = membership.can_manage?(:events) || manages_event?
-
-  # Which answers the actor may write, checked by the controller alongside the rules above, because a
-  # posted answer is not on the record when `update?` runs. A member may say `yes`, `maybe` or `no`
-  # about themselves and nothing else; `reserved` and `response_requested` belong to whoever fills the event.
-  def manage_answers? = membership.can_manage?(:events) || manages_event?
 
   private
     def group_for(record) = record.event.group

@@ -1,25 +1,23 @@
 <%# locals: (event:, inline: false, leading_icon: true) %>
 <%#
   Every tag the tally carries, in the order it carries them, so the counted answers stay the
-  model's business alone. `response_requested` is the one whose label is not its own name: the legend calls
-  that tally "no reply".
+  model's business alone.
 
-  Every tag draws whatever the list holds, zeros included, so the line keeps one shape: while every place is still reserved the reserved tag holds the whole list, and an event nobody is on reads zero in every tag.
+  Every tag draws whatever the list holds, zeros included, so the line keeps one shape: while nobody has answered the unanswered tag holds the whole list, and an event nobody is on reads zero in every tag.
 
   Each tag is its icon and number alone, without a badge, in the theme's status colour: yes in
-  success, maybe in warning, no in error and no reply in info; reserved, a place with no response
-  requested yet, in the page's ink.
+  success, maybe in warning and no in error; unanswered in the page's ink.
 
   A fact line like the ones above it, led by the people icon, and plain text on the next-up card and the To do row, so a press on it is a press on the stretched link to its event each of them carries. `inline` draws the tags alone,
   for the event screen's Who's coming row, whose heading already says what they count. `leading_icon: false` drops the people icon, for the To do row, whose middle column leads nothing with an icon.
 %>
-<%# WHY: the answers and the places still waiting on one are each kept together, so where the tags break onto a second line they break between the two rather than inside either. The split asks `Registration::ANSWERS`, so which answers count stays the model's business. %>
+<%# WHY: the answers and the unanswered are each kept together, so where the tags break onto a second line they break between the two rather than inside either. The split asks `Registration::ANSWERS`, so which answers count stays the model's business. %>
 <% tags = capture do %>
   <% event.answer_counts.partition { |answer, _count| Registration::ANSWERS.include?(answer) }.each do |group| %>
     <span class="inline-flex items-center gap-x-icon-text">
       <% group.each do |answer, count| %>
         <span class="inline-flex items-center gap-1 mr-tally-rest <%= answer_ink(answer) %>">
-          <%= icon answer, label: (answer == "response_requested" ? "no reply" : answer), class: "size-icon-inline" %>
+          <%= icon answer, label: answer, class: "size-icon-inline" %>
           <%= count %>
         </span>
       <% end %>

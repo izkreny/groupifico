@@ -445,12 +445,12 @@ RSpec.describe "Groups", type: :request do
         end
       end
 
-      # The answer row is `events/_response`'s, and which of its states it draws is the card examples' question below. What belongs here is that this screen hands the partial the reader's own registration at all: without `@membership`, `registration_for` gets nil and a reader whose response is requested never sees the question.
+      # The answer row is `events/_response`'s, and which of its states it draws is the card examples' question below. What belongs here is that this screen hands the partial the reader's own registration at all: without `@membership`, `registration_for` gets nil and a reader who owes an answer never sees the question.
       it "draws the question for the reader's own registration" do
         member = create(:member, group: create(:group))
         event = create(:event, :rehearsal, group: member.group, creator: member, status: :confirmed,
           starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member:, answer: :response_requested)
+        create(:registration, event:, member:, answer: :unanswered)
         sign_in_as(member.user)
 
         get group_path(member.group)
@@ -517,15 +517,19 @@ RSpec.describe "Groups", type: :request do
         expect([ card.ancestors("a").size, card.css("a[href='#{group_event_path(owner.group, event)}']").map { it.text.squish } ]).to eq [ 0, [ "Tuesday rehearsal" ] ]
       end
 
-      it "draws the answer and the counts for a plain member who has answered" do
+      # WHY: GHI-729 AC4. The pills stay under the statement, lit on the answer, since a member holding no role changes an answer nowhere else.
+      it "states a no in the question's place for a plain member who has answered, with the pills and the counts" do
         member = create(:member, :active, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Dean"))
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member:, answer: :yes)
+        create(:registration, event:, member:, answer: :no)
         sign_in_as(member.user)
 
         get group_path(member.group)
 
-        expect(response.body).to include "Are you coming?", "no reply"
+        expect(response.body).to include "You’re not coming"
+        expect(response.body).not_to include "Are you coming?"
+        expect(Nokogiri::HTML(response.body).css("button[aria-current='true']").map { it.text.strip }).to eq [ "No" ]
+        expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "1" ], [ "unanswered", "0" ] ]
       end
 
       # The pills themselves rather than the copy above them: three forms, one target, one value each, and the reader's own answer lit. Without this the header carried both the positive and the negative assertion, so a card with no pills under it read as correct.
@@ -545,11 +549,23 @@ RSpec.describe "Groups", type: :request do
         expect(response.body).to match %r{btn-warning[^>]*>\s*<svg.*?</svg>\s*Maybe\s*</button>}m
       end
 
+      # WHY: GHI-729 AC3.
+      it "asks a member who said maybe" do
+        member = create(:member, :active)
+        event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+        create(:registration, event:, member:, answer: :maybe)
+        sign_in_as(member.user)
+
+        get group_path(member.group)
+
+        expect(response.body).to include "Are you coming?"
+      end
+
       it "leaves the pills out for a paused member, who may not write an answer" do
         freeze_time do
           member = create(:member, :paused)
           event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-          registration = create(:registration, event:, member:, answer: :response_requested)
+          registration = create(:registration, event:, member:, answer: :unanswered)
           sign_in_as(member.user)
 
           get group_path(member.group)
@@ -560,28 +576,12 @@ RSpec.describe "Groups", type: :request do
         end
       end
 
-      # WHY: GHI-538 AC4. A held place is asked on the card, but a paused member may not answer it.
-      it "leaves the pills out for a paused member whose place is reserved" do
-        freeze_time do
-          member = create(:member, :paused)
-          event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-          registration = create(:registration, event:, member:, answer: :reserved)
-          sign_in_as(member.user)
-
-          get group_path(member.group)
-
-          expect(response.body).to include "Next rehearsal · in 2 days"
-          expect(response.body).not_to include "Are you coming?"
-          expect(response.body).not_to include %(action="#{group_event_registration_path(member.group, event, registration)}")
-        end
-      end
-
-      # WHY: GHI-538 AC2. Every registration is still reserved, so nobody on the event has been asked.
-      it "asks a member whose place is reserved while nobody has been asked" do
+      # WHY: GHI-729 AC3. Being on the list is being asked, so no request has to go first.
+      it "asks an unanswered member while no request has gone to anybody" do
         member = create(:member, :active)
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        registration = create(:registration, event:, member:, answer: :reserved)
-        create(:registration, event:, member: create(:member, group: member.group), answer: :reserved)
+        registration = create(:registration, event:, member:, answer: :unanswered)
+        create(:registration, event:, member: create(:member, group: member.group), answer: :unanswered)
         sign_in_as(member.user)
 
         get group_path(member.group)
@@ -590,12 +590,12 @@ RSpec.describe "Groups", type: :request do
         expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="maybe"), %(name="registration[answer]" value="no")
       end
 
-      # WHY: GHI-538 AC2. Another member's response is requested, which leaves the member's own held place as it was.
-      it "asks a member whose place is reserved while somebody else has been asked" do
+      # WHY: GHI-538 AC2. Another member was sent a request, which changes nothing for this one.
+      it "asks an unanswered member while somebody else was sent a request" do
         member = create(:member, :active)
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        registration = create(:registration, event:, member:, answer: :reserved)
-        create(:registration, event:, member: create(:member, group: member.group), answer: :response_requested)
+        registration = create(:registration, event:, member:, answer: :unanswered)
+        create(:registration, event:, member: create(:member, group: member.group), answer: :unanswered, answer_requested_at: 1.day.ago)
         sign_in_as(member.user)
 
         get group_path(member.group)
@@ -604,17 +604,17 @@ RSpec.describe "Groups", type: :request do
         expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="maybe"), %(name="registration[answer]" value="no")
       end
 
-      # WHY: GHI-603 AC4. The reserved tag holds the whole list while nobody has been asked, beside a zero in every other tag.
-      it "draws every tag, the reserved one holding the list, while every registration is still reserved" do
+      # WHY: GHI-603 AC4. The unanswered tag holds the whole list while nobody has answered, beside a zero in every other tag.
+      it "draws every tag, the unanswered one holding the list, while nobody has answered" do
         owner = create(:member, :owner)
         event = confirmed_rehearsal_spanning(owner, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-        create(:registration, event:, member: owner, answer: :reserved)
-        create(:registration, event:, member: create(:member, :active, group: owner.group), answer: :reserved)
+        create(:registration, event:, member: owner, answer: :unanswered)
+        create(:registration, event:, member: create(:member, :active, group: owner.group), answer: :unanswered)
         sign_in_as(owner.user)
 
         get group_path(owner.group)
 
-        expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "2" ] ]
+        expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "unanswered", "2" ] ]
       end
 
       # WHY: GHI-603 AC4. An event nobody is on still draws the line, every tag at zero.
@@ -625,7 +625,7 @@ RSpec.describe "Groups", type: :request do
 
         get group_path(owner.group)
 
-        expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "no reply", "0" ], [ "reserved", "0" ] ]
+        expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "0" ], [ "unanswered", "0" ] ]
       end
 
       # WHY: #459 AC1, AC2 and AC7. The `other` event comes first and the gig before the rehearsal, so a home that read any category, or one card for the soonest event, would draw the wrong events.
@@ -1706,7 +1706,7 @@ RSpec.describe "Groups", type: :request do
 
   # A confirmed upcoming event of this member's group asking them for a response, the one question every To do example puts.
   def ask_for_a_response(member)
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :response_requested)
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :unanswered)
   end
 
   # Two events waiting on whoever runs the group's events: an unconfirmed one ahead that `manager` manages, and an ended one still confirmed that nobody manages.

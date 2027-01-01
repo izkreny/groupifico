@@ -8,11 +8,9 @@
   would hand a plain member controls on their own row. `Registration.new(event:)` rather than
   `event.registrations.new`, which would join the loaded association `events/_counts` sizes.
 
-  A row whose pills already say where it stands draws no answer icon beside them. An unanswered row keeps
-  its answer icon, because no pill is current there to tell `reserved` from `response_requested`. A reader who may request gets the paper plane beside it: plain on a `reserved` row, which it moves, and tinted on a `response_requested` one, where the plane alone says it, so the row draws no second one. The tinted plane opens `events/request_again`, which says when that member was last asked and asks them once more on Send again. A paused
-  or inactive member's row keeps its answer icon alone, because they never get a request, and so does every row of an event no longer open to answers.
+  A row whose pills already say where it stands draws no answer icon beside them, and an unanswered row draws none at all, for any reader, because silence is no answer to draw. A reader who may request gets the paper plane on an unanswered row: plain while `answer_requested_at` is empty, when a press sends the first request, and tinted once one has gone. The tinted plane opens `events/request_again`, which says when that member was last asked and asks them once more on Send again. A paused or inactive member never gets a request, so their row has no plane, and neither has any row of an event no longer open to answers.
 
-  The pills are `Event#available_registration_answers`, so once the event has ended a maybe given before it has no pill to light, and its row keeps the answer icon as an unanswered one does.
+  The pills are `Event#available_registration_answers`, so once the event has ended a maybe given before it has no pill to light, and its row keeps the answer icon.
 
   The pills also wait on `Event#open_to_answers?`, as on `events/_row`: `Registration` refuses every
   answer on an event that is over, so a pill there is a control certain to fail. Editing the list does
@@ -28,7 +26,7 @@
 
 <div class="flex flex-col gap-2">
   <%# WHY: daisyUI fills a button carrying aria-current as active, so the lit pill clears that fill at rest to stay chosen by its colour alone, and keeps the hover every button has. %>
-  <%# The Who's coming? tally's colours: the chosen answer in its status colour and a question in info, every control not yet used in the muted icon ink, and a row's answer icon drawn where no control stands, as the tally draws it. %>
+  <%# The Who's coming? tally's colours: the chosen answer in its status colour, a sent request's plane in info, every control not yet used in the muted icon ink, and a row's answer icon drawn where no control stands, as the tally draws it. %>
   <% if roster.any? %>
     <table class="table">
       <thead>
@@ -68,20 +66,19 @@
             <td class="px-0 py-2">
               <%# WHY: one strip at one gap, so every answer icon on the row sits the same distance from its neighbours whichever controls the reader gets. %>
               <div class="flex items-center justify-end gap-controls">
-                <% requestable = may_fill && event.open_to_answers? && !registration.answered? && registration.member.active? %>
-                <% requested = registration.response_requested? %>
-                <% if (!may_answer || answers.exclude?(registration.answer)) && !(requestable && requested) %>
-                  <span class="inline-flex size-control items-center justify-center <%= answer_ink(registration.answer) %>" title="<%= registration_answer_label(registration) %>">
-                    <%= answer_icon registration, label: registration_answer_label(registration), class: "size-icon-control" %>
+                <% requestable = may_fill && event.open_to_answers? && registration.unanswered? && registration.member.active? %>
+                <% if registration.answered? && (!may_answer || answers.exclude?(registration.answer)) %>
+                  <span class="inline-flex size-control items-center justify-center <%= answer_ink(registration.answer) %>" title="<%= registration.answer.capitalize %>">
+                    <%= answer_icon registration, label: registration.answer.capitalize, class: "size-icon-control" %>
                   </span>
                 <% end %>
 
-                <% if requestable && requested %>
+                <% if requestable && registration.answer_requested_at? %>
                   <%= render "events/request_again", event:, registration:, name: %>
                 <% elsif requestable %>
                   <%= button_to group_event_registration_response_request_path(event.group, event, registration),
                         class: "btn btn-ghost btn-sm btn-square text-icon-muted",
-                        title: registration_answer_label(registration),
+                        title: "No response requested yet",
                         aria: { label: "Request a response from #{name}" } do %>
                     <%= icon :response_requested, class: "size-icon-control" %>
                   <% end %>

@@ -15,6 +15,27 @@ RSpec.describe EventsHelper, type: :helper do
     end
   end
 
+  # WHY: GHI-729 AC4.
+  describe "#answer_statement" do
+    it "states a yes and a no in the present about an event still ahead" do
+      freeze_time do
+        ahead = build(:event, starts_at: 1.hour.from_now, ends_at: 2.hours.from_now)
+
+        expect(helper.answer_statement(build(:registration, event: ahead, answer: :yes))).to eq "You’re coming"
+        expect(helper.answer_statement(build(:registration, event: ahead, answer: :no))).to eq "You’re not coming"
+      end
+    end
+
+    it "states a yes and a no in the past about an event that has ended" do
+      freeze_time do
+        over = build(:event, starts_at: 2.hours.ago, ends_at: 1.hour.ago)
+
+        expect(helper.answer_statement(build(:registration, event: over, answer: :yes))).to eq "You went"
+        expect(helper.answer_statement(build(:registration, event: over, answer: :no))).to eq "You didn’t go"
+      end
+    end
+  end
+
   describe "#event_kicker" do
     it "counts down to an event that has not started" do
       freeze_time do

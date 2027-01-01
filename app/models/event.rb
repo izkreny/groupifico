@@ -96,10 +96,9 @@ class Event < ApplicationRecord
   # WHY: a fourth list, outside that partition: the events waiting on whoever runs them, which today is every event still unconfirmed, whatever its dates, and every past one still confirmed, so neither slips by unnoticed. It overlaps the partition rather than joining it, so an event on it is always on Upcoming or Past as well.
   scope :to_do, -> { unconfirmed.or(past.confirmed) }
 
-  # WHY: the events whose row puts a question to this member, `Registration#response_due?` on an event still `open_to_answers?` read across a list rather than a row: a question still waiting, and once the event has ended anyone whose attendance is still unknown, a `maybe` included. A subquery rather than a join, so an event stays one row and the list combines with `to_do` through `or`.
+  # WHY: the events that ask this member, `Registration#response_due?` read across a list rather than a row. A subquery rather than a join, so an event stays one row and the list combines with `to_do` through `or`.
   scope :awaiting_answer_from, ->(member) do
-    due = member.registrations.response_requested.or(member.registrations.where(answer: %i[ reserved maybe ], event: Event.past))
-    where(status: OPEN_TO_ANSWERS, id: due.select(:event_id))
+    where(status: OPEN_TO_ANSWERS, id: member.registrations.where(answer: Registration::UNSETTLED_ANSWERS).select(:event_id))
   end
 
   scope :preloaded, -> { includes(:address, :group, :registrations, creator: :profile, manager: :profile) }
@@ -107,16 +106,13 @@ class Event < ApplicationRecord
   # The tallies the event card draws, with a zero for an answer nobody holds so the card draws the
   # same tags whatever the answers are.
   #
-  # Ordered here rather than in the card, answers first, then the requested still unanswered, then the
-  # places with no response requested, so the set of counted answers has one home: a view spelling
-  # the same five out again would keep drawing five after a sixth value arrived.
+  # Ordered here rather than in the card, answers first and then the unanswered, so the set of counted answers has one home: a view spelling the values out again would leave out one added later.
   #
   # WHY: tallied from the `registrations` association rather than grouped in SQL, because every screen that draws the counts has already loaded it, so a list that preloads it draws every row's counts without a query per row.
   def answer_counts
     tallies = registrations.map(&:answer).tally
-    counted = (Registration::ANSWERS | Registration.answers.keys).excluding("reserved") + [ "reserved" ]
 
-    counted.index_with { tallies.fetch(it, 0) }
+    (Registration::ANSWERS | Registration.answers.keys).index_with { tallies.fetch(it, 0) }
   end
 
   # Which registration belongs to the reader, read from the loaded association rather than queried,
@@ -155,11 +151,11 @@ class Event < ApplicationRecord
   # WHY: `status` sorts by the registration's `answer` and keeps its name, because it is the value browsers hold in the permanent `roster_order` cookie.
   ROSTER_ORDERS = %w[ name status ].freeze
 
-  # Everyone on the list, by the name each row carries, whatever case it was typed in. By `status`, grouped by where each stands first: the answers in the order the answer row offers them, then the two unanswered values from the one nearest an answer - the enum declares them in the order a registration moves through, so that is their declaration reversed. `descending` turns either order round whole.
+  # Everyone on the list, by the name each row carries, whatever case it was typed in. By `status`, grouped by where each stands first: the answers in the order the answer row offers them, then the unanswered. `descending` turns either order round whole.
   #
   # WHY: the name order is the member's stored sort key, the members list's own order, so the two lists agree. An Array, so a caller asking `any?` before drawing the rows costs no second query.
   def roster(order: ROSTER_ORDERS.first, descending: false)
-    answers = Registration::ANSWERS + (Registration.answers.keys - Registration::ANSWERS).reverse
+    answers = Registration::ANSWERS | Registration.answers.keys
 
     # WHY: each member's group too, which the roster's per-row `allowed_to?(:show?, member)` reads, so the list loads the group once rather than once a row.
     sorted = registrations.preloaded.includes(member: :group).joins(:member)
@@ -169,15 +165,15 @@ class Event < ApplicationRecord
   end
 
   # Filling the event, all or nothing: a set refused part way through leaves nobody half-listed.
-  # `reserved` rather than a posted answer, because being put on the list holds a place and requests
-  # nothing; requesting a response is a separate act, and answering is the member's own move after that.
+  # Nobody's answer is written, because being put on the list holds a place and emails nobody;
+  # requesting a response is a separate act, and answering is the member's own move.
   #
   # Here rather than in the controller because creating several registrations at once is what the
   # event does, not what a request does; the controller decides who is in the set and this decides
   # what happens to them.
   def reserve(members)
     transaction do
-      members.map { registrations.create!(member: it, answer: :reserved) }
+      members.map { registrations.create!(member: it) }
     end
   end
 
@@ -189,7 +185,7 @@ class Event < ApplicationRecord
     end
   end
 
-  # WHY: every active member off the list gets a held place, and nothing else moves. Record by record through `reserve` rather than `insert_all`, so every registration runs its callbacks. The read happens inside the transaction, which SQLite opens immediate, so no registration can land between it and the writes. Returns how many places were reserved.
+  # WHY: every active member off the list gets a held place, and nothing else moves. Record by record through `reserve` rather than `insert_all`, so every registration runs its callbacks. The read happens inside the transaction, which SQLite opens immediate, so no registration can land between it and the writes. Returns how many members it added.
   def reserve_all_active_members
     reserve(unregistered_active_members).size
   end
@@ -203,7 +199,7 @@ class Event < ApplicationRecord
   # WHY: the form's choice of how to fill the list is a request to act after the save, not a fact about the event, so it is a virtual attribute `EventsController` passes on rather than a column.
   attribute :list_filling, :string
 
-  # WHY: requesting a response moves held places only, so requesting from everyone holds their places first, and both land or neither does. Anything else fills nothing, which is what the form's Not now posts.
+  # WHY: only a member on the list can be sent a request, so requesting from everyone holds their places first, and both land or neither does. Anything else fills nothing, which is what the form's Not now posts.
   def fill_list(by: nil, email: true)
     case list_filling
     when "reserve" then reserve_all_active_members
@@ -215,21 +211,21 @@ class Event < ApplicationRecord
     end
   end
 
-  # WHY: requests a response from every active member holding a place, in one transaction. Being off the list is a choice, so nobody joins it through a request. An answer is the member's own and is never overruled, and a paused or inactive member never gets a request. Record by record rather than `update_all`, so every place moves through `Registration#request_response`, which emails the member it asked unless `email` is false. The read and the writes share one transaction, which SQLite opens immediate, so no registration can land between them. Returns how many moved.
+  # WHY: requests a response from every active member on the list who is unanswered and was never asked, in one transaction. Being off the list is a choice, so nobody joins it through a request. An answer is the member's own and is never overruled, and a paused or inactive member never gets a request. Record by record rather than `update_all`, so every request goes through `Registration#request_response`, which emails the member it asked unless `email` is false. The read and the writes share one transaction, which SQLite opens immediate, so no registration can land between them. Returns how many were asked.
   def request_all_responses(by: nil, email: true)
     transaction do
-      active_members_reserved_registrations.count { it.request_response(by:, email:) }
+      active_members_unrequested_registrations.count { it.request_response(by:, email:) }
     end
   end
 
-  # Whether `request_all_responses` would move anybody, read by the roster before it offers
+  # Whether `request_all_responses` would ask anybody, read by the roster before it offers
   # "Request response for every reserved spot". Reads the same set and the same `open_to_answers?` rule `Registration#request_response` applies, so the offer and the action cannot disagree.
   def anyone_left_to_request?
-    open_to_answers? && active_members_reserved_registrations.exists?
+    open_to_answers? && active_members_unrequested_registrations.exists?
   end
 
-  # WHY: the roster's confirm sheet names this number before "Request response for every reserved spot" sends anything, so it counts the very set `request_all_responses` moves and the sheet cannot promise a different number than the confirm sends. Read only where `anyone_left_to_request?` already holds, which is what applies `open_to_answers?`.
-  def left_to_request_count = active_members_reserved_registrations.count
+  # WHY: the roster's confirm sheet names this number before "Request response for every reserved spot" sends anything, so it counts the very set `request_all_responses` asks and the sheet cannot promise a different number than the confirm sends. Read only where `anyone_left_to_request?` already holds, which is what applies `open_to_answers?`.
+  def left_to_request_count = active_members_unrequested_registrations.count
 
   # WHY: the roster's "Request response from all active members" does what the form's request option does to a new event, so it is offered only on a list as empty as a new event's: no registration at all, a paused member's spot included, on an event still open to answers, with an active member to ask.
   def empty_list_to_request? = open_to_answers? && registrations.empty? && anyone_left_to_reserve?
@@ -259,7 +255,7 @@ class Event < ApplicationRecord
   end
 
   private
-    def active_members_reserved_registrations = registrations.reserved.where(member: group.members.active).preloaded
+    def active_members_unrequested_registrations = registrations.unanswered.where(answer_requested_at: nil, member: group.members.active).preloaded
     def unregistered_active_members = group.members.active.without_registration_for(self)
 
     def preload_what_destroying_reads

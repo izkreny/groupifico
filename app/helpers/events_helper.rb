@@ -6,7 +6,7 @@ module EventsHelper
   DOT             = " · "
 
   # The Who's coming? tally's colours, which the tally, the roster, the event row and the answer buttons all paint an answer in. Whole class names, so Tailwind finds each one.
-  ANSWER_INKS = { "yes" => "text-success", "maybe" => "text-warning", "no" => "text-error", "response_requested" => "text-info" }.freeze
+  ANSWER_INKS = { "yes" => "text-success", "maybe" => "text-warning", "no" => "text-error" }.freeze
 
   def answer_ink(answer)
     ANSWER_INKS[answer]
@@ -78,6 +78,15 @@ module EventsHelper
   # that has not noticed.
   def answer_prompt(event)
     event.ended? ? "Did you go?" : "Are you coming?"
+  end
+
+  # What stands in the question's place once a member has said yes or no, in the same tense.
+  def answer_statement(registration)
+    if registration.event.ended?
+      registration.yes? ? "You went" : "You didn’t go"
+    else
+      registration.yes? ? "You’re coming" : "You’re not coming"
+    end
   end
 
   # Status and category on one line, the way every hero card and detail screen draws them. The
