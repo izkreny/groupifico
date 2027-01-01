@@ -16,7 +16,7 @@ module AddressesHelper
   def address_short(address, home:)
     # WHY: compared trimmed and in capitals, because the country is free text and addresses already saved carry it as it was typed.
     country, home_country = [ address, home ].map { it&.country_code.to_s.strip.upcase }
-    abroad = country if home_country.present? && home_country != country
+    abroad = address.country_code if home_country.present? && home_country != country
 
     [ address_street(address), address.city, abroad ].compact_blank.join(", ")
   end

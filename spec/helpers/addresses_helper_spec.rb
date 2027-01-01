@@ -50,6 +50,13 @@ RSpec.describe AddressesHelper, type: :helper do
       expect(helper.address_short(address, home: build_stubbed(:address, country_code: "HR"))).to eq "Obala 14, Zagreb"
     end
 
+    # WHY: GHI-522 AC8. Only the comparison ignores the spelling, so the line reads as the place's own screen does.
+    it "draws a country abroad as it was typed" do
+      address = build_stubbed(:address, city: "Trieste", country_code: "Italy")
+
+      expect(helper.address_short(address, home: build_stubbed(:address, country_code: "HR"))).to eq "Trieste, Italy"
+    end
+
     # WHY: GHI-522 AC8. The country is free text, so the same one typed two ways must not read as two.
     it "takes a country typed in lowercase, with a space, as the one the group is in" do
       address = build_stubbed(:address, city: "Zagreb", country_code: "hr ")
