@@ -99,9 +99,9 @@ module PrScreenshots
 
     def shots = sections.filter_map(&:shot)
 
-    def body
+    def body(head:)
       parts = sections.map { |section| [ "### #{section.heading}", section.text, section.shot&.table ].compact.join("\n\n") }
-      [ HEADER, intro, *parts ].compact.join("\n\n") + "\n"
+      [ HEADER, "After is served from #{head}.", intro, *parts ].compact.join("\n\n") + "\n"
     end
   end
 
@@ -135,6 +135,7 @@ module PrScreenshots
       shots = File.join(@out, "shots")
       FileUtils.rm_rf([ shots, export_dir("before"), export_dir("after") ])
       FileUtils.mkdir_p(shots)
+      File.write(File.join(shots, "comment.md"), comment.body(head:))
 
       sides = { "before" => base, "after" => head }.map { |name, sha| export(name, sha, key) }
       sides.each { serve(it) }
@@ -145,7 +146,6 @@ module PrScreenshots
         puts "shot #{shot.heading}"
       end
 
-      File.write(File.join(shots, "comment.md"), comment.body)
       post(File.join(shots, "comment.md"), comment.shots.flat_map(&:pngs).map { File.join(shots, it) })
     ensure
       @servers.each { stop(it) }
@@ -153,17 +153,19 @@ module PrScreenshots
     end
 
     private
+      # WHY: `gh pr view` can still name the previous head for some seconds after a push, so git answers instead, and the head is fetched alone because FETCH_HEAD names the first ref of a fetch.
       def shas
-        pr = JSON.parse(run!("gh", "pr", "view", @pr.to_s, "--json", "headRefOid,baseRefName"))
-        run!("git", "fetch", "--quiet", REMOTE, pr["baseRefName"], "refs/pull/#{@pr}/head")
-        head = pr["headRefOid"]
-        [ head, run!("git", "merge-base", "#{REMOTE}/#{pr["baseRefName"]}", head).strip ]
+        base_ref = JSON.parse(run!("gh", "pr", "view", @pr.to_s, "--json", "baseRefName"))["baseRefName"]
+        run!("git", "fetch", "--quiet", REMOTE, base_ref)
+        run!("git", "fetch", "--quiet", REMOTE, "refs/pull/#{@pr}/head")
+        head = run!("git", "rev-parse", "FETCH_HEAD").strip
+        [ head, run!("git", "merge-base", "#{REMOTE}/#{base_ref}", head).strip ]
       end
 
       def refuse_unless_same_schema(base, head)
         return if system("git", "diff", "--quiet", base, head, "--", "db/schema.rb", chdir: @checkout)
 
-        raise Error, "db/schema.rb differs between the merge base #{base[0, 7]} and the head #{head[0, 7]}, so Before cannot share the branch's development database."
+        raise Error, "db/schema.rb differs between the merge base #{base[0, 7]} and the head #{head[0, 7]}, so Before cannot run on a copy of the branch's development database."
       end
 
       def export_dir(name) = File.join(@out, name)
@@ -177,7 +179,7 @@ module PrScreenshots
         FileUtils.rm_f(tar)
         FileUtils.cp(key, File.join(dir, "config/master.key"))
         FileUtils.rm_rf(File.join(dir, "storage"))
-        FileUtils.ln_s(File.join(@checkout, "storage"), File.join(dir, "storage"))
+        FileUtils.cp_r(File.join(@checkout, "storage"), dir)
 
         unless system(env(dir), "bundle", "check", chdir: dir, out: File::NULL, err: File::NULL)
           raise Error, "`bundle check` fails in the #{name} export (#{sha[0, 7]}): its Gemfile.lock needs gems this machine does not have."

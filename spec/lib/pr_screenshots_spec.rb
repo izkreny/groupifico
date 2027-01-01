@@ -78,12 +78,14 @@ RSpec.describe PrScreenshots do
   end
 
   describe "the comment" do
-    it "opens with the disclaimer and the via line, then the intro, then the sections in order" do
-      expect(comment.body).to start_with "> 🤖 Written by AI --- read/modified by izkreny! 🤓\n>\n> via `bin/pr-screenshots`, screenshots per criterion\n\nSeen as an owner, on the development data.\n\n### AC1, AC3 - the dialog opens\n\n"
+    let(:body) { comment.body(head: "6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9") }
+
+    it "opens with the disclaimer and the via line, then the head, then the intro, then the sections in order" do
+      expect(body).to start_with "> 🤖 Written by AI --- read/modified by izkreny! 🤓\n>\n> via `bin/pr-screenshots`, screenshots per criterion\n\nAfter is served from 6d148a6c0f1b2e3d4a5968778695a4b3c2d1e0f9.\n\nSeen as an owner, on the development data.\n\n### AC1, AC3 - the dialog opens\n\n"
     end
 
     it "draws a shot state as a Before/After table of local images, each over its route path" do
-      expect(comment.body).to include <<~MARKDOWN
+      expect(body).to include <<~MARKDOWN
         | | Before | After |
         | --- | --- | --- |
         | Desktop | ![Before, desktop: no dialog](./s1-before-desktop.png)<br>`/groups/:group_id/events/:id` | ![After, desktop: the dialog](./s1-after-desktop.png)<br>`/groups/:group_id/events/:id` |
@@ -92,15 +94,15 @@ RSpec.describe PrScreenshots do
     end
 
     it "names each image by its side and size where the state gives no alt text" do
-      expect(comment.body).to include "| Desktop | ![Before, desktop](./s2-before-desktop.png)<br>`/session/new` | ![After, desktop](./s2-after-desktop.png)<br>`/session/new` |"
+      expect(body).to include "| Desktop | ![Before, desktop](./s2-before-desktop.png)<br>`/session/new` | ![After, desktop](./s2-after-desktop.png)<br>`/session/new` |"
     end
 
     it "puts a state's before text in the Before cell instead of an image" do
-      expect(comment.body).to include "| Phone | No such screen before this branch. | ![After, phone](./s3-after-phone.png)<br>`/groups/:id/history` |"
+      expect(body).to include "| Phone | No such screen before this branch. | ![After, phone](./s3-after-phone.png)<br>`/groups/:id/history` |"
     end
 
     it "draws a section's text under its heading, and a section without a url as prose alone" do
-      expect(comment.body).to include("### AC1, AC3 - the dialog opens\n\nThe dialog asks before it cancels.\n\n| |")
+      expect(body).to include("### AC1, AC3 - the dialog opens\n\nThe dialog asks before it cancels.\n\n| |")
         .and end_with("### AC5 - members who may not cancel\n\nAn absence, proven by `spec/requests/events_spec.rb`.\n")
     end
 
@@ -201,6 +203,68 @@ RSpec.describe PrScreenshots do
         expect { shooter.shoot(comment.shots.find { it.heading == "AC2 - the sign-in page" }, sides, chromium: "/usr/bin/chromium") }
           .to raise_error(PrScreenshots::Error, /BUNDLE_GEMFILE=unset\z/)
       end
+    end
+  end
+
+  describe PrScreenshots::Run do
+    around do |example|
+      original = ENV.to_h.slice("CAPTURE_PATH", "PATH")
+      ENV["CAPTURE_PATH"] = __FILE__
+      ENV["PATH"] = "#{dir}/bin:#{original["PATH"]}"
+      example.run
+      ENV["CAPTURE_PATH"] = original["CAPTURE_PATH"]
+      ENV["PATH"] = original["PATH"]
+    end
+
+    def git(*args)
+      out, status = Open3.capture2e({ "GIT_CONFIG_GLOBAL" => File::NULL }, "git", "-c", "user.name=Spec", "-c", "user.email=spec@example.com", *args, chdir: dir)
+      raise out unless status.success?
+
+      out.strip
+    end
+
+    def push(to:)
+      git("-C", "author", "commit", "--quiet", "--allow-empty", "--message", "a change")
+      git("-C", "author", "push", "--quiet", "../github.git", "HEAD:#{to}")
+      git("-C", "author", "rev-parse", "HEAD")
+    end
+
+    def fake(command, script) = File.write("#{dir}/bin/#{command}", "#!/bin/sh\n#{script}\n", perm: 0o755)
+
+    # WHY: real git in a temporary folder, because only git shows which commit FETCH_HEAD names. `github.git` stands for GitHub, `author` pushes to it, and `app` is the clone the script runs in. The fake `gh` still names the previous head, and the fake `bundle` saves to the database and fails, which stops the run before any server starts.
+    def run_right_after_a_push
+      FileUtils.mkdir_p([ "#{dir}/bin", "#{dir}/author/config" ])
+      FileUtils.touch("#{dir}/author/config/.keep")
+      git("init", "--quiet", "--bare", "github.git")
+      git("init", "--quiet", "author")
+      git("-C", "author", "add", ".")
+      push(to: "refs/heads/main")
+      previous = push(to: "refs/pull/1/head")
+      pushed = push(to: "refs/pull/1/head")
+      git("clone", "--quiet", "--branch", "main", "github.git", "app")
+      File.write("#{dir}/app/config/master.key", "key")
+      FileUtils.mkdir_p("#{dir}/app/storage")
+      File.write("#{dir}/app/storage/development.sqlite3", "development data")
+      fake("gh", %(echo '{"headRefOid":"#{previous}","baseRefName":"main"}'))
+      fake("bundle", "echo saved > storage/development.sqlite3; exit 1")
+      File.write("#{dir}/states.yml", "sections: []")
+
+      expect { described_class.new(pr: 1, states: "#{dir}/states.yml", checkout: "#{dir}/app", chromium: "/usr/bin/chromium").call }
+        .to raise_error(PrScreenshots::Error, /`bundle check` fails in the before export/)
+      pushed
+    end
+
+    # WHY: GHI-666 AC1, AC2.
+    it "names the pushed head in the comment while gh still answers with the previous one" do
+      pushed = run_right_after_a_push
+
+      expect(File.read("#{dir}/app/tmp/pr-screenshots/1/shots/comment.md")).to include "After is served from #{pushed}."
+    end
+
+    it "leaves the development database alone when an exported copy of the app saves" do
+      run_right_after_a_push
+
+      expect(File.read("#{dir}/app/storage/development.sqlite3")).to eq "development data"
     end
   end
 end
