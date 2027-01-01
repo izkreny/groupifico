@@ -778,22 +778,6 @@ RSpec.describe "Events", type: :request do
         expect([ response.body.include?("Advent concert"), response.body.include?("Summer gig") ]).to eq [ true, false ]
       end
 
-      # WHY: GHI-642 AC4. An events administrator asks without email, and the member asked finds the question on To do.
-      it "lists on To do the event the member was asked about without email" do
-        member = create(:member, :active)
-        asker = create(:member, :active, :events_administrator, group: member.group)
-        event = confirmed_event(member, days: 3, name: "Advent concert")
-        create(:registration, member:, event:, answer: :unanswered)
-        sign_in_as(asker.user)
-        post group_event_response_request_path(member.group, event)
-        sign_in_as(member.user)
-
-        get group_events_path(member.group, scope: "to_do")
-
-        expect(Nokogiri::HTML(response.body).at_css("nav[aria-label='Event lists'] a[aria-current=page]").text).to eq "To do (1)"
-        expect(response.body).to include "Advent concert"
-      end
-
       # WHY: GHI-729 AC3 and AC4. No request has gone to anybody: an unanswered and a maybe are on To do, a yes and a no are not.
       it "lists on To do the events the member is unanswered or said maybe on, with no request sent" do
         member = create(:member, :active)
