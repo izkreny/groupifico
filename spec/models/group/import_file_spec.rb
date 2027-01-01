@@ -30,27 +30,37 @@ RSpec.describe Group::ImportFile do
   end
 
   # WHY: GHI-571 AC6.
-  it "refuses a status, category or role the app does not know" do
+  it "refuses a status, answer, category or role the app does not know" do
     file["members"][0]["status_history"][0]["status"] = "invited"
     file["members"][0]["roles"] = [ "conductor" ]
     file["events"][0]["status"] = "postponed"
     file["events"][0]["category"] = "concert"
-    file["events"][0]["registrations"][0]["status"] = "attending"
+    file["events"][0]["registrations"][0]["answer"] = "attending"
 
     expect(errors(file)).to contain_exactly(
       a_string_including("`/members/0/status_history/0/status`"), a_string_including("`/members/0/roles/0`"), a_string_including("`/events/0/status`"),
-      a_string_including("`/events/0/category`"), a_string_including("`/events/0/registrations/0/status`")
+      a_string_including("`/events/0/category`"), a_string_including("`/events/0/registrations/0/answer`")
+    )
+  end
+
+  # WHY: GHI-727 AC3. The key's old name, so a file made before the rename is refused rather than imported without its answers.
+  it "refuses a registration giving its answer under status" do
+    registration = file["events"][0]["registrations"][0]
+    registration["status"] = registration.delete("answer")
+
+    expect(errors(file)).to contain_exactly(
+      a_string_including("`/events/0/registrations/0/status`"), a_string_ending_with("missing required properties: answer")
     )
   end
 
   # WHY: GHI-571 AC6. The app's own lists define what it knows, so a value the app adds and the schema lacks fails here.
-  it "accepts every status, category and role the app knows" do
+  it "accepts every status, answer, category and role the app knows" do
     event = file["events"][0]
     file["members"][0]["roles"] = Role::NAMES
     file["events"] = Event.statuses.keys.map { event.merge("status" => it) } + Event.categories.keys.map { event.merge("category" => it) }
-    file["events"][0]["registrations"] = Registration.answers.keys.map do |status|
-      file["members"] << { "email" => "#{status}@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-02-11" } ] }
-      { "member" => "#{status}@example.com", "status" => status }
+    file["events"][0]["registrations"] = Registration.answers.keys.map do |answer|
+      file["members"] << { "email" => "#{answer}@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-02-11" } ] }
+      { "member" => "#{answer}@example.com", "answer" => answer }
     end
 
     expect(errors(file)).to be_empty
@@ -190,7 +200,7 @@ RSpec.describe Group::ImportFile do
   # WHY: GHI-572 AC5.
   it "refuses an event creator, manager or registration naming no member of the file" do
     file["events"][0].merge!("creator" => "iva@example.com", "manager" => "eva@example.com")
-    file["events"][0]["registrations"] << { "member" => "mia@example.com", "status" => "no" }
+    file["events"][0]["registrations"] << { "member" => "mia@example.com", "answer" => "no" }
 
     expect(errors(file)).to contain_exactly(
       "value at `/events/0/creator` names no member in `/members`",
@@ -215,7 +225,7 @@ RSpec.describe Group::ImportFile do
 
   # WHY: GHI-572 AC5. `User` stores an email stripped and downcased, so the two spellings are one member.
   it "refuses two registrations of one member on one event, however the email is cased" do
-    file["events"][0]["registrations"] << { "member" => "Ana@Example.com", "status" => "no" }
+    file["events"][0]["registrations"] << { "member" => "Ana@Example.com", "answer" => "no" }
 
     expect(errors(file)).to contain_exactly("value at `/events/0/registrations/1/member` is the same member as `/events/0/registrations/0/member`")
   end

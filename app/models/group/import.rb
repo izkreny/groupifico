@@ -78,7 +78,7 @@ class Group::Import
         .merge(address: @addresses[attributes["address"]], creator: member(attributes["creator"]), manager: member(attributes["manager"])))
 
       if event.save
-        registrations = attributes.fetch("registrations", []).map { { member_id: member(it["member"]).id, answer: it["status"] } }
+        registrations = attributes.fetch("registrations", []).map { { member_id: member(it["member"]).id, answer: it["answer"] } }
         event.registrations.insert_all!(registrations) if registrations.any?
       else
         @errors << "value at `/events/#{index}` is refused: #{event.errors.full_messages.to_sentence}"

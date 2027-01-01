@@ -29,7 +29,7 @@
       "address": "hall",
       "creator": "ana@example.com",
       "manager": "ana@example.com",
-      "registrations": [{ "member": "ana@example.com", "status": "yes" }]
+      "registrations": [{ "member": "ana@example.com", "answer": "yes" }]
     }
   ]
 }

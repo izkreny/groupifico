@@ -176,8 +176,8 @@ RSpec.describe Group::Import do
 
   # WHY: GHI-572 AC3 and N1. `Registration` refuses an answer on a concluded or canceled event, and a maybe on an ended one.
   it "writes the registrations of concluded and canceled events as the file gives them" do
-    file["events"][0]["registrations"][0]["status"] = "maybe"
-    file["events"] << file["events"][0].merge("name" => "Koncert", "category" => "gig", "status" => "canceled", "registrations" => [ { "member" => "ana@example.com", "status" => "yes" } ])
+    file["events"][0]["registrations"][0]["answer"] = "maybe"
+    file["events"] << file["events"][0].merge("name" => "Koncert", "category" => "gig", "status" => "canceled", "registrations" => [ { "member" => "ana@example.com", "answer" => "yes" } ])
 
     expect(import(file).save).to be(true)
     expect(Registration.joins(:event).pluck("events.name", :answer)).to contain_exactly([ "Proba", "maybe" ], [ "Koncert", "yes" ])
@@ -207,7 +207,7 @@ RSpec.describe Group::Import do
 
   # WHY: GHI-572 AC7. A requested response on an event still open to answers is the one registration the app mails about.
   it "sends no email for a response requested in the file" do
-    file["events"] << file["events"][0].merge("status" => "unconfirmed", "registrations" => [ { "member" => "ana@example.com", "status" => "response_requested" } ])
+    file["events"] << file["events"][0].merge("status" => "unconfirmed", "registrations" => [ { "member" => "ana@example.com", "answer" => "response_requested" } ])
 
     expect { import(file).save }.not_to have_enqueued_job
     expect(Registration.response_requested.count).to eq 1

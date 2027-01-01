@@ -95,11 +95,11 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["member", "status"],
+              "required": ["member", "answer"],
               "additionalProperties": false,
               "properties": {
                 "member": { "$ref": "#/$defs/email" },
-                "status": { "enum": ["reserved", "response_requested", "yes", "maybe", "no"] }
+                "answer": { "enum": ["reserved", "response_requested", "yes", "maybe", "no"] }
               }
             }
           }
