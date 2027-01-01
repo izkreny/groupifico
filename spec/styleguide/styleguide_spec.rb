@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Outside `spec/system`, and out of a bare `bin/rspec` and of `bin/ci`, by the exclude pattern in
-# `.rspec`; naming the folder is what runs it, `bin/rspec spec/styleguide`.
+# Outside `spec/system`, and out of a bare `bin/rspec` by the exclude pattern in `.rspec` and of
+# `bin/ci` by the one in `config/ci.rb`; naming the folder is what runs it, `bin/rspec spec/styleguide`.
 #
 # The page sets its themes itself, one twin of each section under each, so both are on every load.
 # What makes "under each theme" falsifiable is the twin's own `color-scheme`, the property each
