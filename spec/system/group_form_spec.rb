@@ -165,7 +165,7 @@ RSpec.describe "The group form", type: :system do
 
       visit edit_group_path(member.group)
 
-      expect(gap_to_row_end("a[aria-label='Correct address']", "main .card-body")).to be >= 0
+      expect(gap_to_row_end("a[aria-label='Edit place']", "main .card-body")).to be >= 0
       expect(horizontal_overflow).to eq 0
     end
 
@@ -177,7 +177,7 @@ RSpec.describe "The group form", type: :system do
 
       visit edit_group_path(member.group)
 
-      expect(gap_to_row_end("a[aria-label='Correct address']", "main .card-body")).to be >= 0
+      expect(gap_to_row_end("a[aria-label='Edit place']", "main .card-body")).to be >= 0
       expect(horizontal_overflow).to eq 0
     end
 
@@ -209,7 +209,7 @@ RSpec.describe "The group form", type: :system do
       sign_in_as member.user
 
       visit edit_group_path(member.group)
-      find("a[aria-label='Correct address']").click
+      find("a[aria-label='Edit place']").click
 
       expect(page).to have_current_path edit_address_path(member.group.address, return_to: edit_group_path(member.group))
     end
@@ -220,7 +220,7 @@ RSpec.describe "The group form", type: :system do
       sign_in_as member.user
 
       visit edit_group_path(member.group)
-      find("a[aria-label='Correct address']").click
+      find("a[aria-label='Edit place']").click
       click_link "Cancel"
 
       expect(page).to have_current_path edit_group_path(member.group)
@@ -232,7 +232,7 @@ RSpec.describe "The group form", type: :system do
       sign_in_as member.user
 
       visit edit_group_path(member.group)
-      find("a[aria-label='Correct address']").click
+      find("a[aria-label='Edit place']").click
       fill_in "address_name", with: ""
       click_button "Save"
       expect(page).to have_css "#address_name_error"
@@ -247,7 +247,7 @@ RSpec.describe "The group form", type: :system do
 
       visit edit_group_path(member.group)
 
-      expect(width_of("a[aria-label='Correct address'] svg")).to eq 20
+      expect(width_of("a[aria-label='Edit place'] svg")).to eq 20
     end
 
     it "returns to the group home when the edit screen is cancelled" do

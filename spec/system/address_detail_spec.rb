@@ -13,8 +13,8 @@ RSpec.describe "The place screen", type: :system do
 
     visit address_path(member.group.address)
 
-    expect(width_of("a[aria-label='Correct address'] svg")).to eq 20
-    expect(glyph_contrast("a[aria-label='Correct address']")).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(width_of("a[aria-label='Edit place'] svg")).to eq 20
+    expect(glyph_contrast("a[aria-label='Edit place']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(page).to be_accessible
   end
 
@@ -26,8 +26,8 @@ RSpec.describe "The place screen", type: :system do
     visit address_path(member.group.address)
 
     expect(rendered_colour_scheme).to eq "dark"
-    expect(width_of("a[aria-label='Correct address'] svg")).to eq 20
-    expect(glyph_contrast("a[aria-label='Correct address']")).to be >= ContrastHelper::WCAG_NON_TEXT
+    expect(width_of("a[aria-label='Edit place'] svg")).to eq 20
+    expect(glyph_contrast("a[aria-label='Edit place']")).to be >= ContrastHelper::WCAG_NON_TEXT
     expect(page).to be_accessible
   end
 
@@ -104,7 +104,7 @@ RSpec.describe "The place screen", type: :system do
     sign_in_as member.user
 
     visit address_path(member.group.address)
-    click_link "Correct address"
+    click_link "Edit place"
 
     expect(page).to have_current_path edit_address_path(member.group.address)
   end

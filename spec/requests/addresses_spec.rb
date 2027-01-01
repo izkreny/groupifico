@@ -198,7 +198,7 @@ RSpec.describe "Addresses", type: :request do
         get address_path(address)
         document = Nokogiri::HTML(response.body)
 
-        expect(document.css("main a[aria-label='Correct address']").map { [ it["href"], it.text.strip ] }).to eq [ [ edit_address_path(address), "" ] ]
+        expect(document.css("main a[aria-label='Edit place']").map { [ it["href"], it.text.strip ] }).to eq [ [ edit_address_path(address), "" ] ]
         expect(document.at_css("form[action='#{address_path(address)}']")).to be_nil
       end
 
@@ -212,7 +212,7 @@ RSpec.describe "Addresses", type: :request do
         get address_path(address)
 
         expect(page_text(response.body)).to include "Community Hall"
-        expect(Nokogiri::HTML(response.body).at_css("main a[aria-label='Correct address']")).to be_nil
+        expect(Nokogiri::HTML(response.body).at_css("main a[aria-label='Edit place']")).to be_nil
       end
     end
 
@@ -295,7 +295,7 @@ RSpec.describe "Addresses", type: :request do
 
         get edit_address_path(address)
 
-        expect(response).to have_http_status :ok
+        expect(headings(response.body).first).to eq "Edit place"
       end
 
       it "goes back to the address it corrects" do

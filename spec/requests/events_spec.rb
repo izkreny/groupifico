@@ -2441,7 +2441,7 @@ RSpec.describe "Events", type: :request do
 
       # `Group#addresses` offers the group's home address beside the events' own, and correcting it
       # is the owner's alone, so the row is offered for use but not for correction.
-      it "offers Correct it on an event's address and not on the group's home address" do
+      it "offers the pencil on an event's address and not on the group's home address" do
         home  = create(:address, name: "Rehearsal Hall")
         actor = create(:member, :active, :events_administrator, group: create(:group, address: home))
         venue = create(:address, name: "Studio B")
@@ -2450,8 +2450,8 @@ RSpec.describe "Events", type: :request do
 
         get edit_group_event_path(event.group, event)
 
-        expect(response.body).to include "Rehearsal Hall", edit_address_path(venue)
-        expect(response.body).not_to include edit_address_path(home)
+        expect(response.body).to include "Rehearsal Hall"
+        expect(Nokogiri::HTML(response.body).css("a[aria-label='Edit place']").map { [ it["href"], it.text.strip ] }).to eq [ [ edit_address_path(venue), "" ] ]
       end
 
       # The saved address drawn into the new-address fields would be built afresh by every plain
