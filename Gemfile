@@ -113,6 +113,9 @@ group :test do
   gem "capybara"
   gem "cuprite"
 
+  # Runs the browser suite in several processes from `bin/ci` [https://github.com/grosser/parallel_tests]
+  gem "parallel_tests", require: false
+
   # The Capybara cops, which rubocop-rspec carried until its 3.0 and no longer does
   gem "rubocop-capybara", require: false
 
