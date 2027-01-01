@@ -80,15 +80,6 @@ module EventsHelper
     event.ended? ? "Did you go?" : "Are you coming?"
   end
 
-  # What stands in the question's place once a member has said yes or no, in the same tense.
-  def answer_statement(registration)
-    if registration.event.ended?
-      registration.yes? ? "You went" : "You didn’t go"
-    else
-      registration.yes? ? "You’re coming" : "You’re not coming"
-    end
-  end
-
   # Status and category on one line, the way every hero card and detail screen draws them. The
   # category is folded in rather than tagged separately, and `other` is the category that says
   # nothing, so it leaves the status standing alone.

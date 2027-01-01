@@ -211,7 +211,7 @@ RSpec.describe "The group home", type: :system do
   # daisyUI grows every paragraph in a card body, so the question would stretch and push the buttons to the card's far edge.
   it "sets the card's answer buttons 16px after the question, as on the event screen" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, answer: :maybe)
+    create(:registration, event: next_event_for(member), member:, answer: :yes)
     sign_in_as member.user
     resize_to [ 1280, 900 ]
 
@@ -332,7 +332,7 @@ RSpec.describe "The group home", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # An answer keeps the reader where they pressed it: the card morphs in place, its question turned into a statement of the answer.
+  # An answer keeps the reader where they pressed it: the card morphs in place, the pressed answer lit.
   # WHY: GHI-729 AC4.
   # WHY: #473 AC3. Staying on the home is also what proves the press reached the answer button rather than the card's link to its event.
   it "writes the card's answer and stays on the home" do
@@ -345,7 +345,7 @@ RSpec.describe "The group home", type: :system do
     visit group_path(member.group)
     click_button "Yes"
 
-    expect(page).to have_css "[id^=next_up] p", text: "You’re coming"
+    expect(page).to have_css "[id^=next_up] button[aria-current='true']", text: "Yes"
     expect(page).to have_current_path group_path(member.group)
     expect(registration.reload).to be_yes
   end

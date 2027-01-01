@@ -517,8 +517,8 @@ RSpec.describe "Groups", type: :request do
         expect([ card.ancestors("a").size, card.css("a[href='#{group_event_path(owner.group, event)}']").map { it.text.squish } ]).to eq [ 0, [ "Tuesday rehearsal" ] ]
       end
 
-      # WHY: GHI-729 AC4. The pills stay under the statement, lit on the answer, since a member holding no role changes an answer nowhere else.
-      it "states a no in the question's place for a plain member who has answered, with the pills and the counts" do
+      # WHY: GHI-729 AC4. The question stays once it is answered and the lit pill is the answer, since a member holding no role changes an answer nowhere else.
+      it "keeps the question for a plain member who has answered, with the no lit and the counts" do
         member = create(:member, :active, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Dean"))
         event = confirmed_rehearsal_spanning(member, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
         create(:registration, event:, member:, answer: :no)
@@ -526,8 +526,7 @@ RSpec.describe "Groups", type: :request do
 
         get group_path(member.group)
 
-        expect(response.body).to include "You’re not coming"
-        expect(response.body).not_to include "Are you coming?"
+        expect(response.body).to include "Are you coming?"
         expect(Nokogiri::HTML(response.body).css("button[aria-current='true']").map { it.text.strip }).to eq [ "No" ]
         expect(card_tally(event)).to eq [ [ "yes", "0" ], [ "maybe", "0" ], [ "no", "1" ], [ "unanswered", "0" ] ]
       end

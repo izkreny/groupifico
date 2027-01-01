@@ -1921,8 +1921,8 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include %(name="registration[answer]" value="maybe")
       end
 
-      # WHY: GHI-729 AC4. Nobody is asked what they have answered, and the buttons stay, since a member holding no role changes an answer nowhere else.
-      it "states a yes in the question's place on an upcoming event, with the buttons to change it" do
+      # WHY: GHI-729 AC4. The question stays once it is answered and the lit button is the answer, since a member holding no role changes an answer nowhere else.
+      it "keeps the question on an upcoming event once it is answered, with the yes lit" do
         travel_to Time.zone.parse("2026-09-01 12:00") do
           member = create(:member, :active)
           event = detailed_event(member, reader_answer: :yes)
@@ -1930,21 +1930,21 @@ RSpec.describe "Events", type: :request do
 
           get group_event_path(event.group, event)
 
-          expect(page_text(response.body)).to include "You’re coming"
-          expect(page_text(response.body)).not_to include "Are you coming?"
+          expect(page_text(response.body)).to include "Are you coming?"
+          expect(Nokogiri::HTML(response.body).css("button[aria-current='true']").map { it.text.strip }).to eq [ "Yes" ]
           expect(response.body).to include %(name="registration[answer]" value="yes"), %(name="registration[answer]" value="maybe"), %(name="registration[answer]" value="no")
         end
       end
 
-      it "states a yes given before the event once it has ended, with no maybe beside it" do
+      it "keeps a yes given before the event as the answer once it has ended, with no maybe beside it" do
         member = create(:member, :active)
         event = detailed_event(member)
         sign_in_as(member.user)
 
         get group_event_path(event.group, event)
 
-        expect(page_text(response.body)).to include "You went"
-        expect(page_text(response.body)).not_to include "Did you go?"
+        expect(page_text(response.body)).to include "Did you go?"
+        expect(Nokogiri::HTML(response.body).css("button[aria-current='true']").map { it.text.strip }).to eq [ "Yes" ]
         expect(response.body).not_to include %(name="registration[answer]" value="maybe")
       end
 
