@@ -1,4 +1,4 @@
-# Requesting a response from every active member holding a place, from the roster's "Request response for every reserved spot". It is the registering row, so it checks `RegistrationPolicy#create?` against a registration with no member on it, exactly as the roster does before drawing the button.
+# Requesting a response from every active member on the list who is unanswered and was never asked, from the roster's "Request response for every reserved spot". It is the registering row, so it checks `RegistrationPolicy#create?` against a registration with no member on it, exactly as the roster does before drawing the button.
 class Events::ResponseRequestsController < ApplicationController
   include EventScoped
   include ResponseRequestNotice

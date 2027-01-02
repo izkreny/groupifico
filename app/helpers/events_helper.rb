@@ -6,7 +6,7 @@ module EventsHelper
   DOT             = " · "
 
   # The Who's coming? tally's colours, which the tally, the roster, the event row and the answer buttons all paint an answer in. Whole class names, so Tailwind finds each one.
-  ANSWER_INKS = { "yes" => "text-success", "maybe" => "text-warning", "no" => "text-error", "response_requested" => "text-info" }.freeze
+  ANSWER_INKS = { "yes" => "text-success", "maybe" => "text-warning", "no" => "text-error" }.freeze
 
   def answer_ink(answer)
     ANSWER_INKS[answer]

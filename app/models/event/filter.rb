@@ -7,14 +7,11 @@ class Event::Filter
   TABS = { nil => "Upcoming", "past" => "Past", "to_do" => "To do", "canceled" => "Canceled" }.freeze
   # WHY: in the sheet's order rather than the enum's, so the chips read in the order the sheet offers them.
   CATEGORIES = { "gig" => "Gig", "rehearsal" => "Rehearsal", "other" => "Other" }.freeze
-  ANSWERS = { "yes" => "Yes", "maybe" => "Maybe", "no" => "No", "not_answered" => "Not answered" }.freeze
+  ANSWERS = { "yes" => "Yes", "maybe" => "Maybe", "no" => "No", "unanswered" => "Unanswered" }.freeze
   # WHY: "Created by me" leads "Managed by me", as the owner settled on PR #636, in the sheet and its chips alike.
   MISCELLANEOUS = { "created" => "Created by me", "managed" => "Managed by me" }.freeze
   # WHY: the tabs that read newest first, looking back rather than ahead.
   DESCENDING = %w[ past canceled ].freeze
-
-  # WHY: "Not answered" is a place on the event's list with no answer yet, so an event the reader is not listed on has no answer of theirs to match.
-  STORED_ANSWERS = Registration::ANSWERS.index_with { [ it ] }.merge("not_answered" => Registration.answers.keys - Registration::ANSWERS).freeze
 
   # WHY: the URL is the only place a filter lives, so a link shows exactly what it names and a plain visit opens on Upcoming with nothing on, with no remembered state to surprise anyone. Whether the member may answer their own registration, whether they may edit the group's events and whether they may edit the events they manage are the policy's answers, so the controller asks all three and hands them in, as it does for `Member::Filter`.
   def self.from(member, params, may_edit:, may_edit_managed:, may_answer:)
@@ -116,7 +113,8 @@ class Event::Filter
       events = events.where(category: categories) if categories.any?
       events = events.where(manager: member) if managed?
       events = events.where(creator: member) if created?
-      events = events.where(id: member.registrations.where(answer: answers.flat_map { STORED_ANSWERS[it] }).select(:event_id)) if answers.any?
+      # WHY: "Unanswered" is the member's own registration with no answer yet, so an event they are not listed on has nothing of theirs to match.
+      events = events.where(id: member.registrations.where(answer: answers).select(:event_id)) if answers.any?
       events
     end
 end

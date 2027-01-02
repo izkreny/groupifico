@@ -9,13 +9,13 @@ RSpec.describe "The events list", type: :system do
     member = create(:member, :owner)
     next_event_for(member)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :unanswered)
     sign_in_as member.user
 
     visit group_events_path(member.group)
-    within("##{ActionView::RecordIdentifier.dom_id(event)}") { click_button "Maybe" }
+    within("##{ActionView::RecordIdentifier.dom_id(event)}") { click_button "No" }
 
-    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(event)} > svg[aria-label='you said maybe']"
+    expect(page).to have_css "##{ActionView::RecordIdentifier.dom_id(event)} > svg[aria-label='you said no']"
     expect(page).to have_current_path group_events_path(member.group)
     expect(page).to have_no_css "##{ActionView::RecordIdentifier.dom_id(event)} form"
   end
@@ -50,7 +50,7 @@ RSpec.describe "The events list", type: :system do
   it "keeps every control on a row above the link to its event" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :unanswered)
     sign_in_as member.user
     page.current_window.resize_to(1280, 900)
 
@@ -124,7 +124,7 @@ RSpec.describe "The events list", type: :system do
   it "puts a row's question under its name when the row also carries the pencil" do
     member = create(:member, :owner)
     next_event_for(member)
-    registration = create(:registration, member:, answer: :response_requested, event: create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours))
+    registration = create(:registration, member:, answer: :unanswered, event: create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours))
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -256,7 +256,7 @@ RSpec.describe "The events list", type: :system do
   # WHY: GHI-502 AC1 and AC2. A member holding no role gets To do too, its count on the tab and the question on the row, and the open tab and the answer pills paint differently in each theme.
   it "passes axe on a member's To do with the question put to them, in organic" do
     member = create(:member, :active)
-    create(:registration, member:, event: next_event_for(member), answer: :response_requested)
+    create(:registration, member:, event: next_event_for(member), answer: :unanswered)
     sign_in_as member.user
     prefer_colour_scheme :light
 
@@ -267,7 +267,7 @@ RSpec.describe "The events list", type: :system do
 
   it "passes axe on a member's To do with the question put to them, in organic-dark" do
     member = create(:member, :active)
-    create(:registration, member:, event: next_event_for(member), answer: :response_requested)
+    create(:registration, member:, event: next_event_for(member), answer: :unanswered)
     sign_in_as member.user
     prefer_colour_scheme :dark
 
@@ -306,27 +306,27 @@ RSpec.describe "The events list", type: :system do
     expect(tops.uniq.size).to eq 1
   end
 
-  # WHY: GHI-527, on the owner's order. Where the five tags cannot share a line, the break falls between the answers and the places still waiting on one, never inside either. 320px, the narrowest phone width in common use, is where the tags stop fitting.
-  it "breaks a To do row's Who’s coming tags between the answers and the rest on a narrow phone" do
+  # WHY: GHI-527, on the owner's order. Where the tags cannot share a line, the break falls between the answers and the unanswered, never among the answers. They fit at 320px, the narrowest phone width in common use, so 240px, a phone zoomed in, is where they are read.
+  it "breaks a To do row's Who’s coming tags between the answers and the unanswered where they do not fit" do
     member = create(:member, :active, :events_administrator)
     event = create(:event, group: member.group, creator: member, status: :unconfirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
     create(:registration, event:, member: create(:member, :active, group: member.group), answer: :yes)
     sign_in_as member.user
-    resize_to [ 320, 640 ]
+    resize_to [ 240, 640 ]
 
     visit group_events_path(member.group, scope: "to_do")
 
     tops = settled.find_by_id(ActionView::RecordIdentifier.dom_id(event)).evaluate_script(<<~JS)
       [ ...this.querySelectorAll(".list-col-wrap > p svg[role=img]") ].map(tag => Math.round(tag.getBoundingClientRect().top))
     JS
-    expect([ tops[0..2].uniq.size, tops[3..4].uniq.size, tops[2] < tops[3] ]).to eq [ 1, 1, true ]
+    expect([ tops[0..2].uniq.size, tops[2] < tops[3] ]).to eq [ 1, true ]
   end
 
   # WHY: GHI-527 AC6. Where Yes, Maybe and No cannot share a line they take one each, never two and one; 320px is a phone width where they no longer fit.
   it "puts each answer button on its own line when the three do not fit" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :unanswered)
     sign_in_as member.user
     resize_to [ 320, 800 ]
 
@@ -340,7 +340,7 @@ RSpec.describe "The events list", type: :system do
   it "keeps the three answer buttons within the width the stacking switches at" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :unanswered)
     sign_in_as member.user
 
     visit group_events_path(member.group, scope: "to_do")
@@ -353,7 +353,7 @@ RSpec.describe "The events list", type: :system do
   it "keeps the three answer buttons in one row on a phone where they fit" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, status: :confirmed, starts_at: 9.days.from_now, ends_at: 9.days.from_now + 2.hours)
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :unanswered)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -367,7 +367,7 @@ RSpec.describe "The events list", type: :system do
   it "draws a To do row's Who’s coming line above its question" do
     member = create(:member, :owner)
     event = next_event_for(member)
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :unanswered)
     create(:registration, event:, member: create(:member, :active, group: member.group), answer: :yes)
     sign_in_as member.user
 
@@ -432,10 +432,10 @@ RSpec.describe "The events list", type: :system do
   # WHY: #460 AC4. Answering a row in place redraws the count, so the count Back shows has to be that one, not the count the page first loaded with.
   it "keeps a count redrawn by answering in place when the list is left and come back to" do
     member = create(:member, :owner)
-    create(:registration, member:, answer: :response_requested, event: next_event_for(member))
+    create(:registration, member:, answer: :unanswered, event: next_event_for(member))
     sign_in_as member.user
 
-    visit group_events_path(member.group, answer: %w[ not_answered ])
+    visit group_events_path(member.group, answer: %w[ unanswered ])
     click_button "Maybe"
     expect(page).to have_text "No events match these filters."
     leave_for_a_new_event_and_come_back(member.group)
@@ -446,10 +446,10 @@ RSpec.describe "The events list", type: :system do
   # WHY: #460 AC4. A pick left in the closed sheet must not decide the count Back shows once answering in place has redrawn it.
   it "keeps a count redrawn by answering in place with a pick left in the closed sheet" do
     member = create(:member, :owner)
-    create(:registration, member:, answer: :response_requested, event: next_event_for(member))
+    create(:registration, member:, answer: :unanswered, event: next_event_for(member))
     sign_in_as member.user
 
-    visit group_events_path(member.group, answer: %w[ not_answered ])
+    visit group_events_path(member.group, answer: %w[ unanswered ])
     pick_in_sheet "Gig"
     within("#event_filter_dialog") { click_button "Close" }
     click_button "Maybe"
@@ -475,7 +475,7 @@ RSpec.describe "The events list", type: :system do
     member = create(:member, :owner)
     sign_in_as member.user
 
-    visit group_events_path(member.group, category: %w[ rehearsal ], answer: %w[ not_answered ])
+    visit group_events_path(member.group, category: %w[ rehearsal ], answer: %w[ unanswered ])
 
     chips = measure(%(Array.from(document.querySelectorAll("a[aria-label^='Remove ']")).map(link => { const label = link.querySelector("span"), probe = document.createElement("span"); probe.style.display = "inline-block"; label.append(probe); const baseline = probe.getBoundingClientRect().bottom, chip = link.getBoundingClientRect(), icon = link.querySelector("svg").getBoundingClientRect(); probe.remove(); return [ Math.abs(icon.top + icon.height / 2 - (chip.top + chip.height / 2)) <= 0.1, Math.abs(icon.top + icon.height * 11.28 / 16 - baseline) <= 0.1, chip.height ] })))
     expect(chips).to eq [ [ true, true, 28 ], [ true, true, 28 ] ]
@@ -520,11 +520,11 @@ RSpec.describe "The events list", type: :system do
     sign_in_as member.user
 
     visit group_events_path(member.group)
-    pick_in_sheet "Rehearsal", "Not answered"
+    pick_in_sheet "Rehearsal", "Unanswered"
     click_button "Show 0 events"
     click_link "Remove Rehearsal"
 
-    expect(page).to have_no_link("Remove Rehearsal").and have_link("Remove Not answered")
+    expect(page).to have_no_link("Remove Rehearsal").and have_link("Remove Unanswered")
   end
 
   # WHY: #460 AC8. Clear all unticks the sheet's picks, not the list's, and the count follows; applying it leaves the tab as it is.
@@ -641,13 +641,13 @@ RSpec.describe "The events list", type: :system do
     expect(row_names).to eq (4..15).map { "Day #{it}" }
   end
 
-  # WHY: GHI-608 AC3. "Not answered" drops an answered event from any tab, Upcoming included.
-  it "skips no event on Upcoming with Not answered on when events answered there leave it before Load more" do
+  # WHY: GHI-608 AC3. "Unanswered" drops an answered event from any tab, Upcoming included.
+  it "skips no event on Upcoming with Unanswered on when events answered there leave it before Load more" do
     member = create(:member, :active)
     days = upcoming_days(member, 1..15, asked: true)
     sign_in_as member.user
 
-    visit group_events_path(member.group, answer: %w[ not_answered ])
+    visit group_events_path(member.group, answer: %w[ unanswered ])
     answer_yes days[0]
     answer_yes days[1]
     answer_yes days[2]
@@ -832,7 +832,7 @@ RSpec.describe "The events list", type: :system do
   def upcoming_days(member, days, asked: false)
     days.map do |day|
       create(:event, group: member.group, creator: member, name: "Day #{day}", status: :confirmed, starts_at: Time.utc(2030, 1, day, 18), ends_at: Time.utc(2030, 1, day, 19)).tap do |event|
-        create(:registration, event:, member:, answer: :response_requested) if asked
+        create(:registration, event:, member:, answer: :unanswered) if asked
       end
     end
   end

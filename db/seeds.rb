@@ -27,8 +27,10 @@ def answer_then_settle(event, answers)
   travel_to(event.starts_at - 1.day) if event.ends_at.past?
   event.update!(status: :confirmed)
 
-  answers.each do |member, answer|
-    FactoryBot.create(:registration, event:, member:, answer:, answer_requested_at: (Time.current if answer == "response_requested"))
+  # WHY: half the unanswered were sent a request, in blocks rather than every other one, because the styleguide's answers repeat at an even interval and would put all of an event's unanswered on one side.
+  answers.each_with_index do |(member, answer), index|
+    requested = answer == "unanswered" && member.active? && index % 8 < 4
+    FactoryBot.create(:registration, event:, member:, answer:, answer_requested_at: (Time.current if requested))
   end
 
   travel_to(now)

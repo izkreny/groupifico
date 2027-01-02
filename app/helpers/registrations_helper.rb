@@ -24,17 +24,4 @@ module RegistrationsHelper
 
     "#{parts.join(", and ")} #{total == 1 ? "member is" : "members are"} on the list too." if parts.any?
   end
-
-  # What a roster row's badge says to a screen reader, and on hover. An answer is its own word; the
-  # two unanswered values are not, because a bare "requested" and "reserved" read as facts about the
-  # member rather than as where the question stands.
-  def registration_answer_label(registration)
-    if registration.response_requested?
-      "Response requested"
-    elsif registration.reserved?
-      "Spot reserved, no response requested yet"
-    else
-      registration.answer.capitalize
-    end
-  end
 end

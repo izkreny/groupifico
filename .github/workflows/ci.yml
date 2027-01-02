@@ -95,10 +95,17 @@ jobs:
         with:
           bundler-cache: true
 
+      # WHY: four, one for each CPU GitHub gives a public repository's runner - #745.
+      - name: Prepare test databases
+        env:
+          RAILS_ENV: test
+        run: bundle exec parallel_test -n 4 -e 'bin/rails db:test:prepare'
+
+      # WHY: `parallel_rspec` never reads the exclude pattern in `.rspec`, so the two browser directories are named here, as in `config/ci.rb` - #745.
       - name: Run tests
         env:
           RAILS_ENV: test
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         # run: bin/rails db:test:prepare test
-        run: bin/rspec
+        run: bundle exec parallel_rspec -n 4 --exclude-pattern 'spec/(system|styleguide)/' spec

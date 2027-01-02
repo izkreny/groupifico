@@ -467,7 +467,7 @@ RSpec.describe Member, type: :model do
         on(2026, 11, 9)
         upcoming = event_ending_at(2026, 11, 12, 19)
         create(:registration, member:, event: upcoming, answer: :yes)
-        create(:registration, member:, event: event_ending_at(2026, 11, 14, 19, status: :unconfirmed), answer: :response_requested)
+        create(:registration, member:, event: event_ending_at(2026, 11, 14, 19, status: :unconfirmed), answer: :unanswered)
         create(:registration, member:, event: event_ending_at(2026, 11, 9, 12, 30), answer: :maybe)
         kept = create(:registration, member: owner, event: upcoming, answer: :yes)
 
@@ -479,7 +479,7 @@ RSpec.describe Member, type: :model do
       it "removes every registration of a deactivated member on every event that has not ended (#330 AC2)" do
         on(2026, 11, 9)
         create(:registration, member:, event: event_ending_at(2026, 11, 12, 19), answer: :yes)
-        create(:registration, member:, event: event_ending_at(2026, 11, 14, 19), answer: :reserved)
+        create(:registration, member:, event: event_ending_at(2026, 11, 14, 19), answer: :unanswered)
 
         member.change_status(:inactive, updater: owner)
 
@@ -496,9 +496,10 @@ RSpec.describe Member, type: :model do
         expect(Registration.where(member: paused)).to contain_exactly(registration)
       end
 
+      # WHY: GHI-729 AC10. Asked or not, an unanswered registration goes.
       it "removes the unanswered registrations on events that have ended since the start date and still take answers (#330 AC9)" do
-        create(:registration, member:, event: event_ending_at(2026, 11, 6, 19), answer: :reserved)
-        create(:registration, member:, event: event_ending_at(2026, 11, 7, 19, status: :unconfirmed), answer: :response_requested)
+        create(:registration, member:, event: event_ending_at(2026, 11, 6, 19), answer: :unanswered)
+        create(:registration, member:, event: event_ending_at(2026, 11, 7, 19, status: :unconfirmed), answer: :unanswered, answer_requested_at: Time.current)
 
         on(2026, 11, 9)
         member.change_status(:paused, starts_on: Date.new(2026, 11, 5), updater: owner)
@@ -523,7 +524,7 @@ RSpec.describe Member, type: :model do
         canceled = event_ending_at(2026, 11, 12, 19)
         on_canceled = create(:registration, member:, event: canceled, answer: :yes)
         canceled.update!(status: :canceled)
-        on_concluded = create(:registration, member:, event: event_ending_at(2026, 11, 6, 19, status: :concluded), answer: :reserved)
+        on_concluded = create(:registration, member:, event: event_ending_at(2026, 11, 6, 19, status: :concluded), answer: :unanswered)
 
         on(2026, 11, 9)
         member.change_status(:paused, starts_on: Date.new(2026, 11, 5), updater: owner)
@@ -532,7 +533,7 @@ RSpec.describe Member, type: :model do
       end
 
       it "keeps every registration on events that ended before the start date (#330 AC10)" do
-        before_the_start = create(:registration, member:, event: event_ending_at(2026, 11, 4, 19), answer: :response_requested)
+        before_the_start = create(:registration, member:, event: event_ending_at(2026, 11, 4, 19), answer: :unanswered)
 
         on(2026, 11, 9)
         member.change_status(:paused, starts_on: Date.new(2026, 11, 5), updater: owner)
@@ -541,8 +542,8 @@ RSpec.describe Member, type: :model do
       end
 
       it "reads the start date as the start of its day in the app's zone" do
-        create(:registration, member:, event: event_ending_at(2026, 11, 5, 0, 30), answer: :reserved)
-        day_before = create(:registration, member:, event: event_ending_at(2026, 11, 4, 23, 30), answer: :reserved)
+        create(:registration, member:, event: event_ending_at(2026, 11, 5, 0, 30), answer: :unanswered)
+        day_before = create(:registration, member:, event: event_ending_at(2026, 11, 4, 23, 30), answer: :unanswered)
 
         on(2026, 11, 9)
         member.change_status(:paused, starts_on: Date.new(2026, 11, 5), updater: owner)

@@ -6,7 +6,7 @@ require "rails_helper"
 #
 # What no request spec can reach: that the disclosure actually folds the roster away and unfolds it
 # when the counts are pressed, that the card and a row's lit pill paint against the surface behind
-# them in both themes, that a requested row's paper plane is tinted where a reserved row's is not,
+# them in both themes, that a requested row's paper plane is tinted where the row of a member never asked has a plain one,
 # that an owner's row of controls fits a phone, and where the roster's pill, its paper plane, Request
 # response for every reserved spot and the pencil land.
 #
@@ -138,8 +138,8 @@ RSpec.describe "The event detail", type: :system do
     expect(weights.uniq).to eq [ "600" ]
   end
 
-  # WHY: GHI-538 AC1. Which member is offered the buttons is `spec/requests/events_spec.rb`'s; that the press on a held place lands back on the event with Yes chosen is what a browser adds.
-  it "takes an answer on a held place and lands back on the event" do
+  # WHY: GHI-538 AC1. Which member is offered the buttons is `spec/requests/events_spec.rb`'s; that an unanswered member's press lands back on the event with Yes chosen is what a browser adds.
+  it "takes an unanswered member's answer and lands back on the event" do
     owner, event, ben = rostered_event
     sign_in_as ben.user
 
@@ -246,11 +246,11 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to be_accessible
   end
 
-  # A plain member's rows are answer icons alone, so this is the variant where the icon is the whole of what a row says, and a requested row's is drawn in the tally's info.
+  # A plain member's rows are answer icons alone, so this is the variant where the icon is the whole of what a row says.
   it "paints a plain member's answer icons, with no accessibility violations" do
     owner, event, ben = rostered_event
     member = create(:member, :active, group: owner.group)
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :maybe)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -441,7 +441,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long one-word name in Send again's dialog on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
+    long = create(:registration, event:, answer: :unanswered, answer_requested_at: 1.day.ago, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -456,7 +456,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long multi-word name in Send again's dialog on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
+    long = create(:registration, event:, answer: :unanswered, answer_requested_at: 1.day.ago, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -471,7 +471,7 @@ RSpec.describe "The event detail", type: :system do
   # WHY: #368; when the member stops being active between the page drawing and the press, Send again answers with an info flash that names them, so it wraps a long name and keeps Dismiss inside the alert.
   it "wraps a long one-word name in Send again's info on a phone" do
     owner = create(:member, :active, :owner)
-    registration = create(:registration, answer: :response_requested, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious")))
+    registration = create(:registration, answer: :unanswered, answer_requested_at: 1.day.ago, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious")))
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -486,7 +486,7 @@ RSpec.describe "The event detail", type: :system do
 
   it "wraps a long multi-word name in Send again's info on a phone" do
     owner = create(:member, :active, :owner)
-    registration = create(:registration, answer: :response_requested, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe")))
+    registration = create(:registration, answer: :unanswered, answer_requested_at: 1.day.ago, event: create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours), member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe")))
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -503,7 +503,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long one-word name in Send again's notice on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
+    long = create(:registration, event:, answer: :unanswered, answer_requested_at: 1.day.ago, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -518,7 +518,7 @@ RSpec.describe "The event detail", type: :system do
   it "wraps a long multi-word name in Send again's notice on a phone" do
     owner = create(:member, :active, :owner)
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    long = create(:registration, event:, answer: :response_requested, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
+    long = create(:registration, event:, answer: :unanswered, answer_requested_at: 1.day.ago, member: create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))).member
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -530,7 +530,7 @@ RSpec.describe "The event detail", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # Ben's row is the fullest an owner gets, the answer, the paper plane and the pills, so it is the one where the answer icons would fall into groups, and a phone is where they would wrap.
+  # Ben's row is the fullest an owner gets, the paper plane and the pills, so it is the one where the answer icons would fall into groups, and a phone is where they would wrap.
   it "spaces a roster row's answer icons evenly on a phone" do
     owner, event, ben = rostered_event
     sign_in_as owner.user
@@ -542,7 +542,7 @@ RSpec.describe "The event detail", type: :system do
     gaps = settled.find_by_id(roster_row(ben)).evaluate_script(<<~JS)
       [...this.querySelectorAll("svg")].map(icon => icon.getBoundingClientRect()).map((rect, i, rects) => i && Math.round(rect.left - rects[i - 1].right)).slice(1)
     JS
-    expect(gaps).to eq [ 20, 20, 20, 20 ]
+    expect(gaps).to eq [ 20, 20, 20 ]
   end
 
   it "draws a roster row's icons at 20px" do
@@ -599,16 +599,17 @@ RSpec.describe "The event detail", type: :system do
     JS
   end
 
-  # Which order the list is drawn in is `spec/requests/events_spec.rb`'s; that the header's press lands with the list still open is what a browser adds. Carla's requested place sorts ahead of Ben's reserved one by status, and behind it by name.
+  # Which order the list is drawn in is `spec/requests/events_spec.rb`'s; that the header's press lands with the list still open is what a browser adds. Dan's maybe sorts ahead of the unanswered Ben by response, and behind him by name.
   it "sorts the list by status from its header, the list still open, with no accessibility violations" do
     owner, event, = rostered_event
+    create(:registration, event:, answer: :maybe, member: create(:member, :active, group: owner.group, user: create(:user, :with_full_profile, first_name: "Dan", last_name: "Ellis")))
     sign_in_as owner.user
 
     visit group_event_path(event.group, event)
     open_roster(sorted_by: "Response")
 
     expect(page).to have_css "th[aria-sort='ascending']", text: "RESPONSE"
-    expect(roster_names.index("Carla Duke")).to be < roster_names.index("Ben Cole")
+    expect(roster_names.index("Dan Ellis")).to be < roster_names.index("Ben Cole")
     expect(page).to be_accessible
   end
 
@@ -676,9 +677,9 @@ RSpec.describe "The event detail", type: :system do
     expect(page).to have_css "button[aria-label='Maybe for Ben Cole'][aria-current='true']"
   end
 
-  # That the place moved is `spec/requests/registrations/response_requests_spec.rb`'s; the landing is
+  # That the request is recorded is `spec/requests/registrations/response_requests_spec.rb`'s; the landing is
   # what a browser adds.
-  it "requests a response from a reserved member through their row's paper plane and lands back on the event" do
+  it "requests a response from a member never asked through their row's paper plane and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
 
@@ -808,7 +809,7 @@ RSpec.describe "The event detail", type: :system do
     expect(page.evaluate_script("window.sent")).to eq []
   end
 
-  # WHY: GHI-612 AC3. Ben's held place moves, and the member off the list stays off it.
+  # WHY: GHI-612 AC3. Ben is asked, and the member off the list stays off it.
   it "requests a response for every reserved spot from the confirm sheet and lands back on the event" do
     owner, event, = rostered_event
     sign_in_as owner.user
@@ -1244,15 +1245,16 @@ RSpec.describe "The event detail", type: :system do
     expect(heading).to match [ a_string_starting_with("Alegreya"), "16px" ]
   end
 
-  # The theme's status colours, a tag's icon and number with no badge around them: yes in success, maybe in warning, no in error, no reply in info, and reserved in the page's ink.
+  # The theme's status colours, a tag's icon and number with no badge around them: yes in success, maybe in warning, no in error, and unanswered in the page's ink.
+  # WHY: GHI-729 AC6.
   it "colours each tally tag in its status colour" do
     owner, event, = rostered_event
     sign_in_as owner.user
 
     visit group_event_path(event.group, event)
 
-    inks = [ "yes", "maybe", "no", "no reply", "reserved" ].map { find("summary [aria-label='#{it}']").evaluate_script("getComputedStyle(this.parentElement).color") }
-    expect(inks).to eq [ "rgb(29, 102, 38)", "rgb(103, 83, 1)", "rgb(151, 38, 34)", "rgb(24, 90, 137)", "rgb(32, 30, 29)" ]
+    inks = [ "yes", "maybe", "no", "unanswered" ].map { find("summary [aria-label='#{it}']").evaluate_script("getComputedStyle(this.parentElement).color") }
+    expect(inks).to eq [ "rgb(29, 102, 38)", "rgb(103, 83, 1)", "rgb(151, 38, 34)", "rgb(32, 30, 29)" ]
   end
 
   # The page's ink at 60%: quieter than the words beside it, still clear of the 3:1 an icon needs.
@@ -1706,7 +1708,7 @@ RSpec.describe "The event detail", type: :system do
   it "points the chevron at the events list's root on Back to an event opened from the group's home before it was opened from a list" do
     member = create(:member, :active)
     event = create(:event, group: member.group, creator: member, name: "Concert", category: :gig, status: :confirmed, starts_at: Time.utc(2030, 1, 5, 18), ends_at: Time.utc(2030, 1, 5, 19))
-    create(:registration, event:, member:, answer: :response_requested)
+    create(:registration, event:, member:, answer: :unanswered)
     sign_in_as member.user
 
     visit group_path(member.group)
@@ -1864,7 +1866,7 @@ RSpec.describe "The event detail", type: :system do
     JAVASCRIPT
   end
 
-  # Ben is `rostered_event`'s one active member holding a reserved spot, so the sheet asks one member.
+  # Ben is `rostered_event`'s one active member never asked, so the sheet asks one member.
   def open_request_all(event)
     visit group_event_path(event.group, event)
     open_roster
@@ -1989,14 +1991,14 @@ RSpec.describe "The event detail", type: :system do
     create(:registration, event:, member: owner, answer: :yes)
     create(:registration, event:, member: ben, answer: :no)
     create(:registration, event:, member: carla, answer: :maybe)
-    create(:registration, event:, member: dan, answer: :response_requested)
+    create(:registration, event:, member: dan, answer: :unanswered, answer_requested_at: 1.day.ago)
 
     [ owner, event, ben, carla, dan ]
   end
 
-  # An owner who has answered, Ben, whose place is reserved, Carla, whose response is requested, and an active
-  # member off the list: a row with a lit pill, a plain member's badge on Ben's row, the tinted
-  # paper plane on Carla's, Request response for every reserved spot for Ben, and Reserve a spot for every active member for the member off the list. Named, because every row
+  # An owner who has answered, Ben, who was never asked, Carla, whose response is requested, and an active
+  # member off the list: a row with a lit pill, the plain paper plane on Ben's row, the tinted
+  # one on Carla's, Request response for every reserved spot for Ben, and Reserve a spot for every active member for the member off the list. Named, because every row
   # draws a name and the pills and planes are pressed by it.
   def rostered_event
     group = create(:group)
@@ -2006,18 +2008,18 @@ RSpec.describe "The event detail", type: :system do
     create(:member, :active, group:)
     event = create(:event, group:, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
     create(:registration, event:, member: owner, answer: :yes)
-    create(:registration, event:, member: ben, answer: :reserved)
-    create(:registration, event:, member: carla, answer: :response_requested, answer_requested_at: Time.current)
+    create(:registration, event:, member: ben, answer: :unanswered)
+    create(:registration, event:, member: carla, answer: :unanswered, answer_requested_at: Time.current)
 
     [ owner, event, ben ]
   end
 
-  # An open event whose roster holds one member under the given name, reserved, read by the group's owner.
+  # An open event whose roster holds one member under the given name, unanswered, read by the group's owner.
   def long_named_roster(first_name:, last_name:)
     owner = create(:member, :active, :owner)
     long = create(:member, :active, group: owner.group, user: create(:user, first_name:, last_name:))
     event = create(:event, group: owner.group, creator: owner, status: :confirmed, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
-    create(:registration, event:, member: long, answer: :reserved)
+    create(:registration, event:, member: long, answer: :unanswered)
 
     [ owner, event, long ]
   end

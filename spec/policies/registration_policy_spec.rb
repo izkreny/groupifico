@@ -169,26 +169,6 @@ RSpec.describe RegistrationPolicy, type: :policy do
     end
   end
 
-  # Which answers the actor may write, checked by the controller because a posted answer is not on
-  # the record when update? runs. `reserved` and `response_requested` are what somebody else puts you into.
-  describe_rule :manage_answers? do
-    let(:group)   { create(:group) }
-    let(:actor)   { create(:member, group:) }
-    let(:event)   { create(:event, group:) }
-    let(:record)  { create(:registration, event:, member: actor) }
-    let(:context) { { user: actor.user } }
-
-    failed "for a member holding no role, even on their own registration"
-
-    succeed "for an events administrator" do
-      let(:actor) { create(:member, :events_administrator, group:) }
-    end
-
-    succeed "for the event's manager, who fills the event" do
-      let(:event) { create(:event, group:, manager: actor) }
-    end
-  end
-
   describe "the relation scope" do
     it "excludes registrations on events of a group the user has left" do
       user = create(:user)

@@ -129,7 +129,7 @@ RSpec.describe "The event form", type: :system do
     owner = create(:member, :active, :owner)
     long = create(:member, :active, group: owner.group, user: create(:user, first_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious", last_name: "Simpsoncalifragilisticexpialaciousannoyedgruntcious"))
     event = create(:event, group: owner.group, creator: owner, manager: long, address: create(:address, name: "SimpsoncalifragilisticexpialaciousannoyedgruntciousSimpsoncalifragilisticexpialaciousannoyedgruntcious"))
-    create(:registration, event:, member: long, answer: :reserved)
+    create(:registration, event:, member: long, answer: :unanswered)
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -144,7 +144,7 @@ RSpec.describe "The event form", type: :system do
     owner = create(:member, :active, :owner)
     long = create(:member, :active, group: owner.group, user: create(:user, first_name: "Maximilian Bartholomew Featherstonehaugh", last_name: "Montgomery Worthington Smythe"))
     event = create(:event, group: owner.group, creator: owner, manager: long, address: create(:address, name: "The Extraordinarily Long Named Community Hall Of Greater Springfield"))
-    create(:registration, event:, member: long, answer: :reserved)
+    create(:registration, event:, member: long, answer: :unanswered)
     sign_in_as owner.user
     resize_to ViewportHelper::MOBILE
 
@@ -278,7 +278,7 @@ RSpec.describe "The event form", type: :system do
     expect(page).to have_unchecked_field "Reserve a spot for every active member"
   end
 
-  # WHY: GHI-613 AC3. Who is reserved or requested is `spec/requests/events_spec.rb`'s; that the sheet's confirm lands the save with the request picked is what a browser adds.
+  # WHY: GHI-613 AC3. Who is put on the list and asked is `spec/requests/events_spec.rb`'s; that the sheet's confirm lands the save with the request picked is what a browser adds.
   it "creates the copy with the request picked once the request's sheet is confirmed" do
     actor = create(:member, :active, :events_administrator)
     event = create(:event, group: actor.group)
@@ -290,7 +290,7 @@ RSpec.describe "The event form", type: :system do
     within("dialog[open]") { click_button "Create and send 2 requests" }
 
     expect(page).to have_text "Event was successfully created."
-    expect(Registration.where(event: actor.group.events.where.not(id: event.id)).pluck(:answer)).to eq %w[ response_requested response_requested ]
+    expect(Registration.where(event: actor.group.events.where.not(id: event.id)).pluck(:answer_requested_at)).to match [ be_present, be_present ]
   end
 
   # WHY: GHI-613 AC3.
@@ -495,7 +495,7 @@ RSpec.describe "The event form", type: :system do
     click_button "Create copy"
 
     expect(page).to have_text "Event was successfully created."
-    expect(Registration.where(event: actor.group.events.where.not(id: event.id)).pluck(:answer).uniq).to eq %w[ reserved ]
+    expect(Registration.where(event: actor.group.events.where.not(id: event.id)).pluck(:answer, :answer_requested_at).uniq).to eq [ [ "unanswered", nil ] ]
   end
 
   # Who lands on the list is `spec/requests/events_spec.rb`'s. That a press marks a row without saving and a second press unmarks it is what only a browser does.

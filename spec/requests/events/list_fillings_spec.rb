@@ -69,7 +69,7 @@ RSpec.describe "Events::ListFillings", type: :request do
 
         expect { post group_event_list_filling_path(event.group, event), params: { email: "1" } }.to have_enqueued_mail(RegistrationMailer, :response_requested).exactly(3).times
 
-        expect(event.registrations.pluck(:answer)).to eq %w[ response_requested response_requested response_requested ]
+        expect(event.registrations.pluck(:answer, :answer_requested_at)).to match [ [ "unanswered", be_present ] ] * 3
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:notice]).to eq "3 responses requested."
       end
@@ -84,7 +84,7 @@ RSpec.describe "Events::ListFillings", type: :request do
 
         expect { post group_event_list_filling_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
 
-        expect(event.registrations.pluck(:answer)).to eq %w[ response_requested response_requested response_requested ]
+        expect(event.registrations.pluck(:answer, :answer_requested_at)).to match [ [ "unanswered", be_present ] ] * 3
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:to_do]).to eq("lead" => "3 responses requested.", "text" => "Nobody was emailed, so share the To do link instead.", "to_do_url" => "http://www.example.com/groups/#{event.group.id}/events?scope=to_do")
       end
@@ -129,7 +129,7 @@ RSpec.describe "Events::ListFillings", type: :request do
 
   # WHY: a callback set for one request, as `racing_on` in `spec/requests/events_spec.rb` sets one, because only the persistence layer can fail a request that `Registration#request_response` itself would make.
   def failing_on_request
-    refuse = ->(registration) { raise ActiveRecord::RecordNotSaved, "refused" if registration.response_requested? }
+    refuse = ->(registration) { raise ActiveRecord::RecordNotSaved, "refused" if registration.answer_requested_at? }
 
     Registration.set_callback(:update, :before, refuse)
     yield

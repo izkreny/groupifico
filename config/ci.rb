@@ -15,10 +15,13 @@ CI.run do
 
   step "Tests: Uptime Worker", "node --test lib/cloudflare/"
   step "Tests: Seeds", "env RAILS_ENV=test bin/rails db:seed:replant"
-  # `db:seed:replant` leaves the seeds in the test database, so the suite starts from a reset one - #75.
-  # Reset before the suite, not after the seed step: delete it and this run goes red instead of the next one.
-  step "Tests: Reset database", "bin/rails db:test:prepare"
-  step "Tests: Rails", "bin/rspec"
+  # WHY: four, because on eight CPUs more processes saved next to nothing and slowed every example, and a file runs whole in one process, so past four the browser suite's largest one finishes last - #672.
+  processes = 4
+  # `db:seed:replant` leaves the seeds in the first process's database, so both suites start from reset ones - #75.
+  # Reset before the suites, not after the seed step: delete it and this run goes red instead of the next one.
+  step "Tests: Databases", "bundle exec parallel_test -n #{processes} -e 'bin/rails db:test:prepare'"
+  # WHY: `parallel_rspec` picks the files itself and never reads the exclude pattern in `.rspec`, so the two browser directories are named here as well - #745.
+  step "Tests: Rails", "bundle exec parallel_rspec -n #{processes} --exclude-pattern 'spec/(system|styleguide)/' spec"
 
   # `app/assets/builds` is gitignored, so a fresh checkout has no compiled CSS and every page the
   # browser loads renders unstyled - which makes a paint assertion pass for the wrong reason. The
@@ -26,8 +29,5 @@ CI.run do
   step "Tests: Stylesheet", "bin/rails tailwindcss:build"
   # Last, and after the RSpec step: the browser suite is the slowest thing in this gate and should
   # not sit in front of everything else's result.
-  # WHY: four, because on eight CPUs more processes saved next to nothing and slowed every example, and a file runs whole in one process, so past four the largest one finishes last - #672.
-  processes = 4
-  step "Tests: System databases", "bundle exec parallel_test -n #{processes} -e 'bin/rails db:test:prepare'"
   step "Tests: System", "bundle exec parallel_rspec -n #{processes} spec/system"
 end

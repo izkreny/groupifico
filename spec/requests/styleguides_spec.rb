@@ -58,7 +58,7 @@ RSpec.describe "The styleguide", type: :request do
         html = Nokogiri::HTML(response.body)
         expect(html.css("[id^='roster_registration_']").map { it.text.squish }).to include "Ivan Kovačević"
         expect(page_text(response.body)).to include "Managed by Ana H."
-        expect(html.css("[aria-label='no reply']")).not_to be_empty
+        expect(html.css("[aria-label='unanswered']")).not_to be_empty
       end
 
       # The owner may answer for every member.
