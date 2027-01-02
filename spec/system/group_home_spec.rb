@@ -332,6 +332,20 @@ RSpec.describe "The group home", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
+  # WHY: #522. Wrapped text takes the line's whole width, so without `flex-none` it squeezes the pin and starts left of the facts above it.
+  it "starts a long place name in line with the facts above it, its pin on the name's first line" do
+    member = create(:member, :active)
+    event = create(:event, :rehearsal, group: member.group, creator: member, status: :confirmed, address: create(:address, name: "The Extraordinarily Long Named Community Hall Of Greater Springfield"), starts_at: 2.days.from_now.change(hour: 19), ends_at: 2.days.from_now.change(hour: 21))
+    sign_in_as member.user
+    resize_to ViewportHelper::MOBILE
+
+    visit group_path(event.group)
+
+    place = settled.find("##{ActionView::RecordIdentifier.dom_id(event, :next_up)} p > span.wrap-anywhere")
+    expect(place.evaluate_script("(range => (range.selectNodeContents(this.parentElement.previousElementSibling.lastChild), this.getBoundingClientRect().left - range.getBoundingClientRect().left))(document.createRange())")).to be_within(0.5).of(0)
+    expect(place.evaluate_script("(pin => pin.top + pin.height / 2 - this.getClientRects()[0].top - parseFloat(getComputedStyle(this).lineHeight) / 2)(this.previousElementSibling.getBoundingClientRect())")).to be_within(0.5).of(0)
+  end
+
   # An answer keeps the reader where they pressed it: the card morphs in place, its question turned into the answer.
   # WHY: #473 AC3. Staying on the home is also what proves the press reached the answer button rather than the card's link to its event.
   it "writes the card's answer and stays on the home" do
