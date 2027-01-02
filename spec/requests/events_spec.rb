@@ -1219,6 +1219,43 @@ RSpec.describe "Events", type: :request do
       expect([ header.at_css("h1")&.text, header.at_css("a[aria-label='Back']")&.[]("href"), header.text.include?("Riverside Choir") ]).to eq [ "Event", group_events_path(event.group), false ]
     end
 
+    # WHY: GHI-522 AC5 and AC8. One link holds the name and the short address, so a member cannot press one line and land somewhere else than on the other; the country comes from comparing the place with the group's own address.
+    it "links the place's name and short address, the country of a place abroad included, to the map as one link" do
+      group = create(:group, address: create(:address, country_code: "HR"))
+      member = create(:member, :active, group:)
+      place = create(:address, name: "Community Hall", street_name: "Obala", building_number: "14", postal_code: "1000", city: "Ljubljana", country_code: "SI")
+      event = create(:event, group:, creator: member, address: place)
+      sign_in_as(member.user)
+
+      get group_event_path(group, event)
+
+      links = Nokogiri::HTML(response.body).css("main a[target='_blank']")
+      expect(links.map { [ it.text.squish, it["href"] ] }).to eq [ [ "Community Hall Obala 14, Ljubljana, SI", "https://www.google.com/maps/search/?api=1&query=Community+Hall%2C+Obala%2C+14%2C+Ljubljana%2C+SI" ] ]
+    end
+
+    # WHY: GHI-522 AC10.
+    it "draws a place with just a name as plain text" do
+      member = create(:member, :active)
+      event = create(:event, group: member.group, creator: member, address: create(:address, name: "Community Hall"))
+      sign_in_as(member.user)
+
+      get group_event_path(event.group, event)
+
+      expect(page_text(response.body)).to include "Community Hall"
+      expect(Nokogiri::HTML(response.body).css("main a[target='_blank']")).to be_empty
+    end
+
+    # WHY: GHI-522 AC10. The short address has no postcode, so this link is the name alone.
+    it "links the name alone for a place with a postcode and no street or city" do
+      member = create(:member, :active)
+      event = create(:event, group: member.group, creator: member, address: create(:address, name: "Community Hall", postal_code: "10000"))
+      sign_in_as(member.user)
+
+      get group_event_path(event.group, event)
+
+      expect(Nokogiri::HTML(response.body).css("main a[target='_blank'] span").map { it.text.squish }).to eq [ "Community Hall" ]
+    end
+
     # The header's tabs stay on a form, out of its way from the breakpoint up, while the dock a phone pins to the bottom leaves it, so it never crowds the form's buttons or the keyboard.
     it "keeps the header's tabs on the edit form and leaves the dock off it" do
       owner = create(:member, :active, :owner)

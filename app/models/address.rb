@@ -36,4 +36,8 @@ class Address < ApplicationRecord
   def owning_group
     group || Group.find_by(id: events.select(:group_id))
   end
+
+  def name_only?
+    [ street_name, building_number, city, postal_code, state_code, country_code, latitude, longitude ].none?(&:present?)
+  end
 end

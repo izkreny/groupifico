@@ -39,8 +39,9 @@
     </p>
 
     <% if event.address %>
-      <p class="flex items-center gap-icon-text">
-        <%= icon :where, class: "size-icon-inline text-icon-muted" %><span class="wrap-anywhere"><%= event.address.name %></span>
+      <%# WHY: `items-start` and the icon's `mt-px` hold the 16px icon to the middle of the name's first line, because a long name takes more than one. %>
+      <p class="flex items-start gap-icon-text">
+        <%= icon :where, class: "size-icon-inline flex-none mt-px text-icon-muted" %><span class="wrap-anywhere"><%= event.address.name %></span>
       </p>
     <% end %>
 
