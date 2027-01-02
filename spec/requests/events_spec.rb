@@ -1811,9 +1811,9 @@ RSpec.describe "Events", type: :request do
       end
 
       # The owner's rows with every control gone: the order is `Event#roster`'s, asserted here only as far as that this screen draws it.
-      # WHY: GHI-729 AC7. The unanswered rows draw nothing beside the name, and an answered one its icon.
+      # WHY: GHI-729 AC7.
       # WHY: GHI-523 AC5, which clamps each name without changing the order.
-      it "draws the same rows in roster order as the answers' icons, with nothing to press and no icon on an unanswered row" do
+      it "draws the same rows in roster order as the answers' icons, with nothing to press and the question mark on an unanswered row" do
         member = create(:member, :active, user: create(:user, first_name: "Dora"))
         event = detailed_event(member)
         sign_in_as(member.user)
@@ -1822,7 +1822,7 @@ RSpec.describe "Events", type: :request do
 
         expect(page_text(response.body)).to match(/Alice Bird.*Ben Cole.*Carla Duke/)
         rows = [ "Alice Bird", "Ben Cole", "Carla Duke" ].map { |name| Nokogiri::HTML(response.body).at_xpath("//tr[td[normalize-space()='#{name}']]") }
-        expect(rows.map { |row| row.css("svg[role='img']").map { it["aria-label"] } }).to eq [ [ "Yes" ], [], [] ]
+        expect(rows.map { |row| row.css("svg[role='img']").map { it["aria-label"] } }).to eq [ [ "Yes" ], [ "Unanswered" ], [ "Unanswered" ] ]
         expect(response.body).not_to include "Yes for Ben Cole"
         expect(response.body).not_to include "Yes for #{member.full_name}", "Request a response from Ben Cole", "Request response for every reserved spot", "Reserve a spot for every active member"
       end

@@ -8,7 +8,7 @@
   would hand a plain member controls on their own row. `Registration.new(event:)` rather than
   `event.registrations.new`, which would join the loaded association `events/_counts` sizes.
 
-  A row whose pills already say where it stands draws no answer icon beside them, and an unanswered row draws none at all, for any reader, because silence is no answer to draw. A reader who may request gets the paper plane on an unanswered row: plain while `answer_requested_at` is empty, when a press sends the first request, and tinted once one has gone. The tinted plane opens `events/request_again`, which says when that member was last asked and asks them once more on Send again. A paused or inactive member never gets a request, so their row has no plane, and neither has any row of an event no longer open to answers.
+  A row whose pills already say where it stands draws no answer icon beside them, and a row with no pills draws its answer's icon, an unanswered one included. A reader who may request gets the paper plane on an unanswered row: plain while `answer_requested_at` is empty, when a press sends the first request, and tinted once one has gone. The tinted plane opens `events/request_again`, which says when that member was last asked and asks them once more on Send again. A paused or inactive member never gets a request, so their row has no plane, and neither has any row of an event no longer open to answers.
 
   The pills are `Event#available_registration_answers`, so once the event has ended a maybe given before it has no pill to light, and its row keeps the answer icon.
 
@@ -67,7 +67,7 @@
               <%# WHY: one strip at one gap, so every answer icon on the row sits the same distance from its neighbours whichever controls the reader gets. %>
               <div class="flex items-center justify-end gap-controls">
                 <% requestable = may_fill && event.open_to_answers? && registration.unanswered? && registration.member.active? %>
-                <% if registration.answered? && (!may_answer || answers.exclude?(registration.answer)) %>
+                <% if !may_answer || (registration.answered? && answers.exclude?(registration.answer)) %>
                   <span class="inline-flex size-control items-center justify-center <%= answer_ink(registration.answer) %>" title="<%= registration.answer.capitalize %>">
                     <%= answer_icon registration, label: registration.answer.capitalize, class: "size-icon-control" %>
                   </span>
