@@ -1,6 +1,6 @@
 <%# locals: (event:, registration: nil, classes: nil) %>
 <%#
-  The member's own row, as a question or an answer. A `reserved` place is asked too, before any response is requested, wherever the event is looked at: the event screen and the group home's hero card. The events list row renders this only where `Registration#response_due?` puts the question, so there a reserved place stays an icon until the event ends. Once it has ended `Registration#response_due?` puts whether they went to a held place, together with a question nobody answered and a maybe, and the pills are `Event#available_registration_answers`, which leaves the maybe out.
+  The member's own row: the question, with the answer they have given lit. The question stays once they have said yes or no, because the lit button is the answer and this row is the only place a member holding no role can change it. The events list row renders this only while `Registration#response_due?`. The pills are `Event#available_registration_answers`, which leaves the maybe out once the event has ended.
 
   Nothing is drawn on an event that no longer takes answers, because `Registration` refuses every pill there. No registration draws nothing either, and so does one the policy will not let this reader write.
 

@@ -205,11 +205,11 @@ RSpec.describe Group::Import do
     expect(import.errors).to eq [ "value at `/events/1` is refused: Name can't be blank" ]
   end
 
-  # WHY: GHI-572 AC7. A requested response on an event still open to answers is the one registration the app mails about.
-  it "sends no email for a response requested in the file" do
-    file["events"] << file["events"][0].merge("status" => "unconfirmed", "registrations" => [ { "member" => "ana@example.com", "answer" => "response_requested" } ])
+  # WHY: GHI-572 AC7. An unanswered registration on an event still open to answers is the one the app mails about.
+  it "sends no email for an unanswered registration in the file" do
+    file["events"] << file["events"][0].merge("status" => "unconfirmed", "registrations" => [ { "member" => "ana@example.com", "answer" => "unanswered" } ])
 
     expect { import(file).save }.not_to have_enqueued_job
-    expect(Registration.response_requested.count).to eq 1
+    expect(Registration.unanswered.count).to eq 1
   end
 end

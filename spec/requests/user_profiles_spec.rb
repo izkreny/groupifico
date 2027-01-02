@@ -89,7 +89,7 @@ RSpec.describe "UserProfiles", type: :request do
       # WHY: GHI-556 N3. An account screen belongs to no group, so it reminds of none.
       it "shows no To do reminder" do
         member = create(:member, :active)
-        create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :response_requested)
+        create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :unanswered)
         sign_in_as(member.user)
 
         get edit_user_profile_path

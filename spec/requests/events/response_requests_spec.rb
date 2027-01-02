@@ -36,7 +36,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
       it "emails nobody" do
         event = create(:event)
         member = create(:member, :active, group: event.group)
-        create(:registration, event:, member:, answer: :reserved)
+        create(:registration, event:, member:, answer: :unanswered)
         sign_in_as(member.user)
 
         expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
@@ -66,16 +66,16 @@ RSpec.describe "Events::ResponseRequests", type: :request do
     end
 
     context "when signed in as the event's manager" do
-      it "requests a response from every active member holding a place" do
+      it "requests a response from every active member never asked" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
-        create(:registration, event:, member: actor, answer: :reserved)
-        create(:registration, event:, member: create(:member, :active, group: event.group), answer: :reserved)
+        create(:registration, event:, member: actor, answer: :unanswered)
+        create(:registration, event:, member: create(:member, :active, group: event.group), answer: :unanswered)
         sign_in_as(actor.user)
 
         post group_event_response_request_path(event.group, event), params: { email: "1" }
 
-        expect(event.registrations.response_requested.count).to eq 2
+        expect(event.registrations.where.not(answer_requested_at: nil).count).to eq 2
         expect(response).to redirect_to group_event_path(event.group, event)
         expect(flash[:notice]).to eq "2 responses requested."
       end
@@ -83,30 +83,30 @@ RSpec.describe "Events::ResponseRequests", type: :request do
       it "emails each member asked with the switch on" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
-        create(:registration, event:, member: actor, answer: :reserved)
-        create(:registration, event:, member: create(:member, :active, group: event.group), answer: :reserved)
+        create(:registration, event:, member: actor, answer: :unanswered)
+        create(:registration, event:, member: create(:member, :active, group: event.group), answer: :unanswered)
         sign_in_as(actor.user)
 
         expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.to have_enqueued_mail(RegistrationMailer, :response_requested).twice
       end
 
-      # WHY: GHI-642 AC3. The same two held places move as with email, and nobody is emailed.
+      # WHY: GHI-642 AC3. The same two members are asked as with email, and nobody is emailed.
       it "requests the same responses and emails nobody with the switch off" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
-        create(:registration, event:, member: actor, answer: :reserved)
-        create(:registration, event:, member: create(:member, :active, group: event.group), answer: :reserved)
+        create(:registration, event:, member: actor, answer: :unanswered)
+        create(:registration, event:, member: create(:member, :active, group: event.group), answer: :unanswered)
         sign_in_as(actor.user)
 
         expect { post group_event_response_request_path(event.group, event) }.not_to have_enqueued_mail(RegistrationMailer, :response_requested)
-        expect(event.registrations.response_requested.count).to eq 2
+        expect(event.registrations.where.not(answer_requested_at: nil).count).to eq 2
       end
 
       # WHY: GHI-642 AC5. The alert says how many were asked and that nobody was emailed, and offers the To do tab's address to copy beside its Dismiss.
       it "lands on an info alert offering the To do link after a request with the switch off" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
-        create(:registration, event:, member: actor, answer: :reserved)
+        create(:registration, event:, member: actor, answer: :unanswered)
         sign_in_as(actor.user)
 
         post group_event_response_request_path(event.group, event)
@@ -122,7 +122,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
       it "leaves the copy button's own status the only live region in the To do alert" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
-        create(:registration, event:, member: actor, answer: :reserved)
+        create(:registration, event:, member: actor, answer: :unanswered)
         sign_in_as(actor.user)
 
         post group_event_response_request_path(event.group, event)
@@ -148,7 +148,7 @@ RSpec.describe "Events::ResponseRequests", type: :request do
       it "returns to the page it was pressed on" do
         actor = create(:member, :active)
         event = create(:event, group: actor.group, creator: actor, manager: actor)
-        create(:registration, event:, member: actor, answer: :reserved)
+        create(:registration, event:, member: actor, answer: :unanswered)
         sign_in_as(actor.user)
 
         post group_event_response_request_path(event.group, event), headers: { "HTTP_REFERER" => styleguide_url }
@@ -159,17 +159,17 @@ RSpec.describe "Events::ResponseRequests", type: :request do
 
     context "when signed in as an events administrator" do
       # Upcoming, because an event that has ended takes no `maybe` and the factory's date is random.
-      it "requests a response from a held place, leaves an answer as it was, and leaves a member off the list off it" do
+      it "requests a response from a member never asked, leaves an answer as it was, and leaves a member off the list off it" do
         actor = create(:member, :active, :events_administrator)
         event = create(:event, group: actor.group, creator: actor, status: :confirmed, starts_at: 1.day.from_now)
-        held = create(:registration, event:, member: actor, answer: :reserved)
+        unasked = create(:registration, event:, member: actor, answer: :unanswered)
         answered = create(:registration, event:, member: create(:member, :active, group: event.group), answer: :maybe)
         off_the_list = create(:member, :active, group: event.group)
         sign_in_as(actor.user)
 
         post group_event_response_request_path(event.group, event), params: { email: "1" }
 
-        expect([ held.reload.answer, answered.reload.answer ]).to eq %w[ response_requested maybe ]
+        expect([ unasked, answered ].map { it.reload.slice(:answer, :answer_requested_at).values }).to match [ [ "unanswered", be_present ], [ "maybe", nil ] ]
         expect(event.registrations.where(member: off_the_list)).to be_empty
         expect(flash[:notice]).to eq "1 response requested."
       end
@@ -189,10 +189,10 @@ RSpec.describe "Events::ResponseRequests", type: :request do
       it "names the member who pressed Request all, not the event's manager, in the email it sends" do
         actor = create(:member, :active, :events_administrator, user: create(:user, :with_full_profile, first_name: "Carla", last_name: "Duke"))
         event = create(:event, group: actor.group, manager: create(:member, :active, group: actor.group))
-        held = create(:registration, event:, member: create(:member, :active, group: event.group), answer: :reserved)
+        unasked = create(:registration, event:, member: create(:member, :active, group: event.group), answer: :unanswered)
         sign_in_as(actor.user)
 
-        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ held ]).once
+        expect { post group_event_response_request_path(event.group, event), params: { email: "1" } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with("RegistrationMailer", "response_requested", "deliver_now", params: { asker_name: "Carla Duke" }, args: [ unasked ]).once
       end
     end
   end

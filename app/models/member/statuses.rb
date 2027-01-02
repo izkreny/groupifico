@@ -141,6 +141,6 @@ module Member::Statuses
       return if status_starts_on.blank?
 
       from_the_start = registrations.joins(:event).where(events: { status: Event::OPEN_TO_ANSWERS, ends_at: status_starts_on.beginning_of_day.. })
-      from_the_start.where(events: { ends_at: Time.current.. }).or(from_the_start.where.not(answer: Registration::ANSWERS)).destroy_all
+      from_the_start.where(events: { ends_at: Time.current.. }).or(from_the_start.unanswered).destroy_all
     end
 end

@@ -99,7 +99,7 @@
               "additionalProperties": false,
               "properties": {
                 "member": { "$ref": "#/$defs/email" },
-                "answer": { "enum": ["reserved", "response_requested", "yes", "maybe", "no"] }
+                "answer": { "enum": ["unanswered", "yes", "maybe", "no"] }
               }
             }
           }

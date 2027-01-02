@@ -14,13 +14,13 @@ RSpec.describe "Registrations", type: :request do
 
     context "when signed in as a non-member" do
       it "returns 404 and leaves the registration unchanged" do
-        registration = create(:registration, answer: "reserved")
+        registration = create(:registration, answer: "unanswered")
         sign_in_as(create(:user))
 
         patch group_event_registration_path(registration.event.group, registration.event, registration), params: { registration: { answer: "yes" } }
 
         expect(response).to have_http_status :not_found
-        expect(registration.reload.answer).to eq "reserved"
+        expect(registration.reload.answer).to eq "unanswered"
       end
     end
 
@@ -102,7 +102,7 @@ RSpec.describe "Registrations", type: :request do
       it "lets a member change their own answer while holding no role" do
         event = create(:event)
         actor = create(:member, :active, group: event.group)
-        registration = create(:registration, answer: "reserved", event:, member: actor)
+        registration = create(:registration, answer: "unanswered", event:, member: actor)
         sign_in_as(actor.user)
 
         patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "yes" } }
@@ -110,16 +110,40 @@ RSpec.describe "Registrations", type: :request do
         expect(registration.reload.answer).to eq "yes"
       end
 
-      it "refuses a member writing response_requested onto their own registration" do
-        event = create(:event)
+      # WHY: GHI-729 AC5.
+      it "refuses a posted unanswered with a message" do
+        event = create(:event, status: :confirmed)
+        registration = create(:registration, answer: "yes", event:, member: create(:member, group: event.group))
+        sign_in_as(create(:member, :active, :events_administrator, group: event.group).user)
+
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "unanswered" } }
+
+        expect(response).to redirect_to group_event_path(event.group, event)
+        expect(flash[:alert]).to eq "An answer can't be set to unanswered."
+        expect(registration.reload.answer).to eq "yes"
+      end
+
+      it "refuses a member posting unanswered onto their own registration with a message" do
+        event = create(:event, status: :confirmed)
         actor = create(:member, :active, group: event.group)
         registration = create(:registration, answer: "yes", event:, member: actor)
         sign_in_as(actor.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "response_requested" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "unanswered" } }
 
-        expect(response).to redirect_to root_path
+        expect(flash[:alert]).to eq "An answer can't be set to unanswered."
         expect(registration.reload.answer).to eq "yes"
+      end
+
+      it "refuses a posted unanswered with a message on a registration still unanswered" do
+        event = create(:event, status: :confirmed)
+        actor = create(:member, :active, group: event.group)
+        registration = create(:registration, answer: "unanswered", event:, member: actor)
+        sign_in_as(actor.user)
+
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "unanswered" } }
+
+        expect(flash[:alert]).to eq "An answer can't be set to unanswered."
       end
 
       it "ignores a posted event_id, leaving the registration on its own event" do
@@ -149,16 +173,17 @@ RSpec.describe "Registrations", type: :request do
         expect(registration.reload.answer).to eq "no"
       end
 
-      # WHY: GHI-530 AC1. Any value, so a held place too, which no member may write about themselves.
-      it "puts another member's answer back to a held place" do
+      # WHY: GHI-729 AC5. Correcting an answer moves it between yes, maybe and no alone.
+      it "refuses to put another member's answer back to unanswered, with a message" do
         manager = create(:member, :active)
         event = create(:event, group: manager.group, manager:)
         registration = create(:registration, answer: "yes", event:, member: create(:member, group: event.group))
         sign_in_as(manager.user)
 
-        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "reserved" } }
+        patch group_event_registration_path(event.group, event, registration), params: { registration: { answer: "unanswered" } }
 
-        expect(registration.reload.answer).to eq "reserved"
+        expect(flash[:alert]).to eq "An answer can't be set to unanswered."
+        expect(registration.reload.answer).to eq "yes"
       end
 
       # WHY: GHI-530 AC3. Managing one event corrects nothing on another.
@@ -192,7 +217,7 @@ RSpec.describe "Registrations", type: :request do
     context "when signed in as a paused member" do
       it "refuses with a redirect carrying an alert, and leaves the registration unchanged" do
         event = create(:event)
-        registration = create(:registration, event:, member: create(:member, group: event.group), answer: "reserved")
+        registration = create(:registration, event:, member: create(:member, group: event.group), answer: "unanswered")
         actor = create(:member, :paused, group: event.group)
         sign_in_as(actor.user)
 
@@ -200,7 +225,7 @@ RSpec.describe "Registrations", type: :request do
 
         expect(response).to redirect_to root_path
         expect(flash[:alert]).to be_present
-        expect(registration.reload.answer).to eq "reserved"
+        expect(registration.reload.answer).to eq "unanswered"
       end
     end
 
@@ -213,7 +238,7 @@ RSpec.describe "Registrations", type: :request do
         event = create(:event)
         actor = create(:member, :active, group: event.group)
         other = create(:member, group: event.group)
-        registration = create(:registration, answer: "reserved", event:, member: actor)
+        registration = create(:registration, answer: "unanswered", event:, member: actor)
         sign_in_as(actor.user)
 
         patch group_event_registration_path(event.group, event, registration),

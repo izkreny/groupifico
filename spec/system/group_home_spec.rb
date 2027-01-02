@@ -292,7 +292,7 @@ RSpec.describe "The group home", type: :system do
   # can tell the two apart.
   it "fits the card inside the page at both widths" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
-    create(:registration, event: next_event_for(member), member:, answer: :response_requested)
+    create(:registration, event: next_event_for(member), member:, answer: :unanswered)
     sign_in_as member.user
 
     [ ViewportHelper::MOBILE, ViewportHelper::DESKTOP ].each do |viewport|
@@ -332,19 +332,20 @@ RSpec.describe "The group home", type: :system do
     expect(horizontal_overflow).to eq 0
   end
 
-  # An answer keeps the reader where they pressed it: the card morphs in place, its question turned into the answer.
+  # An answer keeps the reader where they pressed it: the card morphs in place, the pressed answer lit.
+  # WHY: GHI-729 AC4.
   # WHY: #473 AC3. Staying on the home is also what proves the press reached the answer button rather than the card's link to its event.
   it "writes the card's answer and stays on the home" do
     member = create(:member, :owner, group: create(:group, name: "Riverside Choir"))
     event = next_event_for(member)
-    registration = create(:registration, event:, member:, answer: :response_requested)
+    registration = create(:registration, event:, member:, answer: :unanswered)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
     visit group_path(member.group)
     click_button "Yes"
 
-    expect(page).to have_css "[id^=next_up] p", text: "Are you coming?"
+    expect(page).to have_css "[id^=next_up] button[aria-current='true']", text: "Yes"
     expect(page).to have_current_path group_path(member.group)
     expect(registration.reload).to be_yes
   end
@@ -501,7 +502,7 @@ RSpec.describe "The group home", type: :system do
   # WHY: GHI-556 AC1. That the reminder paints is what only a browser shows.
   it "paints the To do reminder, with no accessibility violations" do
     member = create(:member, :active, group: create(:group))
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :response_requested)
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :unanswered)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 
@@ -527,7 +528,7 @@ RSpec.describe "The group home", type: :system do
   # WHY: GHI-556 AC2. That the reminder's link arrives on To do is what only a browser shows.
   it "leads the To do reminder to To do" do
     member = create(:member, :active, group: create(:group))
-    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :response_requested)
+    create(:registration, member:, event: create(:event, :from_the_future, group: member.group, status: :confirmed), answer: :unanswered)
     sign_in_as member.user
     resize_to ViewportHelper::MOBILE
 

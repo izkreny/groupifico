@@ -14,9 +14,9 @@ RSpec.describe Event::Filter do
   describe ".from" do
     # WHY: #460 AC10. The URL is the only place a filter lives, so a link's parameters are the whole filter.
     it "reads the list and filters from the URL's parameters" do
-      filter = described_class.from(member, ActionController::Parameters.new(scope: "past", category: %w[ rehearsal gig ], answer: %w[ not_answered ]), may_edit: false, may_edit_managed: false, may_answer: true)
+      filter = described_class.from(member, ActionController::Parameters.new(scope: "past", category: %w[ rehearsal gig ], answer: %w[ unanswered ]), may_edit: false, may_edit_managed: false, may_answer: true)
 
-      expect([ filter.scope, filter.categories, filter.answers ]).to eq [ "past", %w[ gig rehearsal ], %w[ not_answered ] ]
+      expect([ filter.scope, filter.categories, filter.answers ]).to eq [ "past", %w[ gig rehearsal ], %w[ unanswered ] ]
     end
 
     # WHY: #460 AC9. A URL with no filter in it is Upcoming with nothing on.
@@ -141,13 +141,15 @@ RSpec.describe Event::Filter do
       expect(names(described_class.new(member, answers: %w[ yes ]))).to eq [ "Advent concert" ]
     end
 
-    # WHY: "Not answered" is a place on the list with no answer yet, so an event the member is not listed on has nothing of theirs to match.
-    it "counts a held place and a waiting request as not answered, and an event the member is not listed on as neither" do
-      create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 10.days.from_now), answer: :reserved)
-      create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 20.days.from_now), answer: :response_requested)
+    # WHY: "Unanswered" is a place on the list with no answer yet, so an event the member is not listed on has nothing of theirs to match.
+    # WHY: GHI-729 AC8.
+    it "lists under Unanswered the member's registrations with no answer yet, asked or not, and no event they are not listed on" do
+      create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 10.days.from_now), answer: :unanswered)
+      create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 20.days.from_now), answer: :unanswered, answer_requested_at: 1.day.ago)
+      create(:registration, member:, event: upcoming(name: "Epiphany concert", starts_at: 30.days.from_now), answer: :maybe)
       upcoming(name: "New year's gig")
 
-      expect(names(described_class.new(member, answers: %w[ not_answered ]))).to eq [ "Advent concert", "Christmas concert" ]
+      expect(names(described_class.new(member, answers: %w[ unanswered ]))).to eq [ "Advent concert", "Christmas concert" ]
     end
 
     it "keeps the filters on another list" do
@@ -195,16 +197,16 @@ RSpec.describe Event::Filter do
     end
 
     context "with the questions put to the member" do
-      # WHY: an ended event still confirmed and an unconfirmed one ahead, which wait on whoever runs the events, beside a question this member has not answered on each side of today, a maybe on an ended event and a held place ahead, which asks nothing yet.
+      # WHY: an ended event still confirmed and an unconfirmed one ahead, which wait on whoever runs the events, beside this member's own registrations: a maybe on an ended event, two unanswered ones ahead, and a no ahead, which asks nothing.
       before do
         create(:event, :from_the_past, group: member.group, creator: member, name: "Harvest gig", status: :confirmed, starts_at: 5.days.ago.change(hour: 18))
         upcoming(name: "Winter gala", status: :unconfirmed, starts_at: 9.days.from_now.change(hour: 18))
-        create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 20.days.from_now.change(hour: 18)), answer: :response_requested)
-        create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 30.days.from_now.change(hour: 18)), answer: :reserved)
+        create(:registration, member:, event: upcoming(name: "Advent concert", starts_at: 20.days.from_now.change(hour: 18)), answer: :unanswered)
+        create(:registration, member:, event: upcoming(name: "Christmas concert", starts_at: 30.days.from_now.change(hour: 18)), answer: :no)
         unsure = create(:event, group: member.group, creator: member, name: "Autumn fair", status: :confirmed, starts_at: 20.days.ago.change(hour: 18), ends_at: 20.days.ago.change(hour: 20))
         travel_to(unsure.starts_at - 1.day) { create(:registration, member:, event: unsure, answer: :maybe) }
         requested = upcoming(name: "New year's gig", status: :unconfirmed, starts_at: 40.days.from_now.change(hour: 18))
-        create(:registration, member:, event: requested, answer: :response_requested)
+        create(:registration, member:, event: requested, answer: :unanswered)
       end
 
       # WHY: GHI-502 AC2, AC3 and AC6. A member who does not oversee the events gets the events whose row asks them a question, oldest first, and none of the events waiting on whoever runs them.

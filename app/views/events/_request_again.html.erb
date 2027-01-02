@@ -6,7 +6,7 @@
 <%= render layout: "shared/confirm_scope" do %>
   <%= button_to group_event_registration_response_request_path(event.group, event, registration),
         class: "btn btn-ghost btn-sm btn-square text-info",
-        title: registration_answer_label(registration),
+        title: "Response requested",
         form: { id: "#{id}_form" },
         data: { dialog_target: "trigger" },
         aria: { label: "Response requested from #{name}" } do %>
@@ -18,14 +18,7 @@
           data-dialog-target="sheet">
     <div class="modal-box text-start">
       <h3 id="<%= id %>_title" class="text-lg font-bold wrap-anywhere">Ask <%= name %> again?</h3>
-      <%# WHY: an imported row, or one whose answer somebody posted, is requested without any request having gone from here, so the sentence says neither that one went out nor, under "again", that none ever did. %>
-      <p id="<%= id %>_body" class="py-4">
-        <% if registration.answer_requested_at? %>
-          The last request went out <%= response_requested_at(registration) %>.
-        <% else %>
-          There is no record of a request going out.
-        <% end %>
-      </p>
+      <p id="<%= id %>_body" class="py-4">The last request went out <%= response_requested_at(registration) %>.</p>
 
       <div class="modal-action">
         <form method="dialog">

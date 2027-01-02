@@ -53,6 +53,16 @@ RSpec.describe Group::ImportFile do
     )
   end
 
+  # WHY: GHI-729 AC9. The answers a file made before `unanswered` carries, refused rather than read as anything.
+  it "refuses the retired answers reserved and response_requested" do
+    registrations = file["events"][0]["registrations"]
+    file["members"] << { "email" => "mia@example.com", "status_history" => [ { "status" => "active", "starts_on" => "2020-02-11" } ] }
+    registrations[0]["answer"] = "reserved"
+    registrations << { "member" => "mia@example.com", "answer" => "response_requested" }
+
+    expect(errors(file)).to contain_exactly(a_string_including("`/events/0/registrations/0/answer`"), a_string_including("`/events/0/registrations/1/answer`"))
+  end
+
   # WHY: GHI-571 AC6. The app's own lists define what it knows, so a value the app adds and the schema lacks fails here.
   it "accepts every status, answer, category and role the app knows" do
     event = file["events"][0]

@@ -62,5 +62,13 @@ RSpec.describe IconsHelper, type: :helper do
     it "draws the glyph the legend gives a registration's answer" do
       expect(helper.answer_icon(build(:registration, answer: :maybe), class: "size-icon-standalone")).to include(path_of("solid", "clock"))
     end
+
+    # WHY: GHI-729 AC6. The tally draws it at 16px and an events list row at 20px.
+    it "draws an unanswered registration as a question mark circle at the tally's and the row's sizes" do
+      registration = build(:registration, answer: :unanswered)
+
+      expect([ helper.answer_icon(registration, class: "size-icon-inline"), helper.answer_icon(registration, class: "size-icon-control") ])
+        .to match [ including(path_of("micro", "question-mark-circle")), including(path_of("mini", "question-mark-circle")) ]
+    end
   end
 end

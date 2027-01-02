@@ -10,11 +10,11 @@
 <%
   soon = 2.days.from_now.change(hour: 19)
 
-  question = @next_up.registrations.find(&:response_requested?)
+  question = @next_up.registrations.find(&:unanswered?)
   answer   = @next_up.registrations.find(&:yes?)
 
   rows = [
-    [ @unconfirmed, @unconfirmed.registrations.find(&:response_requested?) ],
+    [ @unconfirmed, @unconfirmed.registrations.find(&:unanswered?) ],
     [ @ongoing,     @ongoing.registrations.find(&:yes?) ],
     [ @concluded,   nil ],
     [ @canceled,    nil ]

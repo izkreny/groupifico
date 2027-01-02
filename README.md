@@ -50,8 +50,9 @@ For more information, check out the [backlog](https://github.com/izkreny/groupif
 - Main organizational group entity
 
 #### Registration
-- A place at an Event is reserved for a Member by whoever fills the event, who may then request a response from the Member
-- The Member answers with yes, maybe or no, while the Event is still open to answers
+- A Member's place at an Event, given by whoever fills the event
+- Being on the Event's list asks the Member for an answer; requesting a response emails them about it and records when
+- The answer starts as unanswered, and the Member answers with yes, maybe or no while the Event is still open to answers; once given, an answer moves between those three and never back
 
 ### Other Domain Models
 
@@ -179,7 +180,7 @@ erDiagram
   %% UNIQUE INDEX (member_id, event_id): a Member cannot register for the same Event twice
   %% FK: member_id and event_id both ON DELETE CASCADE, ON UPDATE CASCADE
   REGISTRATION {
-    %% ENUM answer options: reserved | response_requested | yes | maybe | no. Default: reserved
+    %% ENUM answer options: unanswered | yes | maybe | no. Default: unanswered
     INTEGER  answer              "ENUM, NN"
     DATETIME answer_requested_at "NULL"
   }
