@@ -1,22 +1,3 @@
-# ## Schema Information
-#
-# Table name: `users`
-#
-# ### Columns
-#
-# Name                      | Type               | Attributes
-# ------------------------- | ------------------ | ---------------------------
-# **`id`**                  | `integer`          | `not null, primary key`
-# **`email`**               | `string(250)`      | `not null`
-# **`first_signed_in_at`**  | `datetime`         |
-# **`created_at`**          | `datetime`         | `not null`
-# **`updated_at`**          | `datetime`         | `not null`
-#
-# ### Indexes
-#
-# * `index_users_on_email` (_unique_):
-#     * **`email`**
-#
 FactoryBot.define do
   factory :user do
     transient do

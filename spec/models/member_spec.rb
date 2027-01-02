@@ -1,42 +1,5 @@
 require 'rails_helper'
 
-# ## Schema Information
-#
-# Table name: `members`
-#
-# ### Columns
-#
-# Name                        | Type               | Attributes
-# --------------------------- | ------------------ | ---------------------------
-# **`id`**                    | `integer`          | `not null, primary key`
-# **`sort_key`**              | `binary`           |
-# **`sort_key_icu_version`**  | `string`           |
-# **`status`**                | `integer`          | `not null`
-# **`created_at`**            | `datetime`         | `not null`
-# **`updated_at`**            | `datetime`         | `not null`
-# **`group_id`**              | `integer`          | `not null`
-# **`user_id`**               | `integer`          | `not null`
-#
-# ### Indexes
-#
-# * `index_members_on_group_id`:
-#     * **`group_id`**
-# * `index_members_on_sort_key_and_id`:
-#     * **`sort_key`**
-#     * **`id`**
-# * `index_members_on_user_id`:
-#     * **`user_id`**
-# * `index_members_on_user_id_and_group_id` (_unique_):
-#     * **`user_id`**
-#     * **`group_id`**
-#
-# ### Foreign Keys
-#
-# * `group_id` (_ON DELETE => cascade ON UPDATE => cascade_):
-#     * **`group_id => groups.id`**
-# * `user_id` (_ON DELETE => cascade ON UPDATE => cascade_):
-#     * **`user_id => users.id`**
-#
 RSpec.describe Member, type: :model do
   describe "(associations)" do
     it { is_expected.to belong_to(:user) }
