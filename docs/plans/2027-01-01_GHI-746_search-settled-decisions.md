@@ -6,7 +6,7 @@ Issue #746 holds the acceptance criteria. The text goes in the `### FRONT-END` s
 
 ## Approach
 
-One bullet closes the section, after the one about JavaScript. It names the places a decision can sit, `docs/plans/`, `docs/adr/` and the comments on #366, then says who may change one and what to do where an acceptance criterion seems to contradict it. The owner approved the wording.
+One bullet closes the section, after the one about JavaScript. It names the places a decision can sit, `docs/` and all commit messages, then says who may change one and what to do where an acceptance criterion seems to contradict it. The owner approved the wording.
 
 It stands in `AGENTS.md` itself rather than in a file under `.agents/`, because it has to be read before an agent knows that a decision exists.
 
