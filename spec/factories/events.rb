@@ -1,37 +1,3 @@
-# ## Schema Information
-#
-# Table name: `events`
-#
-# ### Columns
-#
-# Name               | Type               | Attributes
-# ------------------ | ------------------ | ---------------------------
-# **`id`**           | `integer`          | `not null, primary key`
-# **`category`**     | `integer`          |
-# **`description`**  | `text(100000)`     |
-# **`ends_at`**      | `datetime`         | `not null`
-# **`name`**         | `string(250)`      | `not null`
-# **`starts_at`**    | `datetime`         | `not null`
-# **`status`**       | `integer`          | `not null`
-# **`created_at`**   | `datetime`         | `not null`
-# **`updated_at`**   | `datetime`         | `not null`
-# **`address_id`**   | `integer`          |
-# **`creator_id`**   | `bigint`           | `not null`
-# **`group_id`**     | `integer`          | `not null`
-# **`manager_id`**   | `bigint`           |
-#
-# ### Indexes
-#
-# * `index_events_on_group_id`:
-#     * **`group_id`**
-#
-# ### Foreign Keys
-#
-# * `address_id` (_ON DELETE => restrict ON UPDATE => cascade_):
-#     * **`address_id => addresses.id`**
-# * `group_id` (_ON DELETE => cascade ON UPDATE => cascade_):
-#     * **`group_id => groups.id`**
-#
 FactoryBot.define do
   factory :event do
     transient do
